@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
@@ -40,6 +41,19 @@ fun DebloatScreen(
         if (connected && state.debloatList.isEmpty()) onLoad()
     }
 
+    val safeCount = remember(state.debloatList) {
+        state.debloatList.count { it.tier == DebloatTier.SAFE && it.isInstalled }
+    }
+    val ecoCount = remember(state.debloatList) {
+        state.debloatList.count { it.tier == DebloatTier.CAUTION_ECOSYSTEM && it.isInstalled }
+    }
+    val lockedCount = remember(state.debloatList) {
+        state.debloatList.count { it.tier == DebloatTier.PROTECTED_LOCKED }
+    }
+    val trashCount = remember(state.debloatList) {
+        state.debloatList.count { !it.isInstalled && it.tier != DebloatTier.PROTECTED_LOCKED }
+    }
+
     val filtered = remember(state.debloatList, selectedFilter) {
         when (selectedFilter) {
             "SAFE" -> state.debloatList.filter { it.tier == DebloatTier.SAFE && it.isInstalled }
@@ -59,8 +73,8 @@ fun DebloatScreen(
         item {
             SectionHeader(
                 icon = Icons.Rounded.CleaningServices,
-                title = "Debloat Inteligente (UAD-NG)",
-                subtitle = "Vía Shizuku + fallback stay_stopped en Android 17",
+                title = "Debloat Seguro",
+                subtitle = "Quita apps basura y telemetría sin riesgo",
                 accent = ObsidianColors.EmeraldCool,
                 trailing = {
                     IconButton(onClick = onLoad, enabled = connected && !state.isBusy) {
@@ -70,181 +84,228 @@ fun DebloatScreen(
             )
         }
 
-        // Filter Chips
+        // Symmetrical 4-segment visual bar with semantic icons + live counters
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                val tabs = listOf(
-                    "SAFE" to "Seguro",
-                    "CAUTION" to "Ecosistema",
-                    "LOCKED" to "Protegidos",
-                    "TRASH" to "Papelera"
-                )
-                tabs.forEach { (key, label) ->
-                    val active = selectedFilter == key
-                    val color = when (key) {
-                        "SAFE" -> ObsidianColors.EmeraldCool
-                        "CAUTION" -> ObsidianColors.AmberWarn
-                        "LOCKED" -> ObsidianColors.CoralDanger
-                        else -> ObsidianColors.CyanNeon
-                    }
-                    FilterChip(
-                        selected = active,
-                        onClick = { selectedFilter = key },
-                        label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
-                        modifier = Modifier.weight(1f),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = color.copy(alpha = 0.2f),
-                            selectedLabelColor = color
-                        )
-                    )
-                }
-            }
+            ObsidianSegmentedBar(
+                options = listOf(
+                    SegmentOption("SAFE", "Seguro", Icons.Rounded.CheckCircle, ObsidianColors.EmeraldCool, safeCount),
+                    SegmentOption("CAUTION", "Ecosistema", Icons.Rounded.DevicesOther, ObsidianColors.AmberWarn, ecoCount),
+                    SegmentOption("LOCKED", "Protegidos", Icons.Rounded.Shield, ObsidianColors.CoralDanger, lockedCount),
+                    SegmentOption("TRASH", "Papelera", Icons.Rounded.RestoreFromTrash, ObsidianColors.CyanNeon, trashCount)
+                ),
+                selected = selectedFilter,
+                onSelect = { selectedFilter = it }
+            )
         }
 
-        // Contextual Tier Advice Banner (especially Yellow Ecosystem warning requested by user!)
+        // Compact 1-line zone strip (full explanation disclosed on (i) tap)
         item {
-            val (bannerTitle, bannerBody, bannerColor) = when (selectedFilter) {
-                "SAFE" -> Triple(
-                    "Zona Verde · 100 % Seguro",
+            val (zoneIcon, zoneTitle, zoneDetail, zoneColor) = when (selectedFilter) {
+                "SAFE" -> QuadInfo(
+                    Icons.Rounded.Verified,
+                    "100% seguro quitarlos",
                     DebloatTier.SAFE.bannerNote,
                     ObsidianColors.EmeraldCool
                 )
-                "CAUTION" -> Triple(
-                    "Zona Amarilla · Solo si NO usas ecosistema Xiaomi",
+                "CAUTION" -> QuadInfo(
+                    Icons.Rounded.WarningAmber,
+                    "Solo si NO usas ecosistema Xiaomi",
                     DebloatTier.CAUTION_ECOSYSTEM.bannerNote,
                     ObsidianColors.AmberWarn
                 )
-                "LOCKED" -> Triple(
-                    "Zona Roja · Candado Anti-Bootloop",
+                "LOCKED" -> QuadInfo(
+                    Icons.Rounded.Lock,
+                    "Candado anti-bootloop activo",
                     DebloatTier.PROTECTED_LOCKED.bannerNote,
                     ObsidianColors.CoralDanger
                 )
-                else -> Triple(
-                    "Papelera · Restauración en 1 Toque",
-                    "Paquetes del catálogo que ya no están instalados en tu usuario 0. Puedes restaurarlos al instante si alguna vez los necesitas.",
+                else -> QuadInfo(
+                    Icons.Rounded.History,
+                    "Restaura cualquier app en 1 toque",
+                    "Paquetes eliminados de tu usuario. Puedes recuperarlos al instante sin perder datos del sistema.",
                     ObsidianColors.CyanNeon
                 )
             }
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(bannerColor.copy(alpha = 0.12f))
-                    .border(1.dp, bannerColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                    .padding(12.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(zoneColor.copy(alpha = 0.11f))
+                    .border(1.dp, zoneColor.copy(alpha = 0.35f), RoundedCornerShape(13.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(bannerTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = bannerColor)
-                Spacer(Modifier.height(4.dp))
-                Text(bannerBody, style = MaterialTheme.typography.bodySmall, color = ObsidianColors.TextPrimary)
+                Icon(zoneIcon, contentDescription = null, tint = zoneColor, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = zoneTitle,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = zoneColor,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                InfoIconButton(onClick = {
+                    onShowInfo(
+                        InfoDialogContent(
+                            title = zoneTitle,
+                            whatItDoes = zoneDetail,
+                            whatItAffects = if (selectedFilter == "CAUTION")
+                                "Afecta funciones entre dispositivos Xiaomi (tablet, PC, reloj, Cast o Galería IA)."
+                            else
+                                "Sin impacto negativo en estabilidad ni actualizaciones.",
+                            howToRevert = "Usa la pestaña Papelera para reinstalar en 1 toque."
+                        )
+                    )
+                })
             }
         }
 
-        if (filtered.isEmpty()) {
+        // Skeleton loading state while scanning packages
+        if (state.isBusy && state.debloatList.isEmpty()) {
+            items(5) { ShimmerSkeletonCard() }
+        } else if (filtered.isEmpty()) {
             item {
                 ObsidianGlassCard {
-                    Text(
-                        text = if (selectedFilter == "SAFE")
-                            "Tu equipo ya está limpio en esta categoría. Cero bloatware activo aquí."
-                        else
-                            "No hay paquetes en esta lista ahora mismo.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-        }
-
-        items(filtered, key = { it.packageName }) { entry ->
-            val accent = when (entry.tier) {
-                DebloatTier.SAFE -> ObsidianColors.EmeraldCool
-                DebloatTier.CAUTION_ECOSYSTEM -> ObsidianColors.AmberWarn
-                DebloatTier.PROTECTED_LOCKED -> ObsidianColors.CoralDanger
-            }
-            ObsidianGlassCard(accentBorder = accent.copy(alpha = 0.45f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(entry.name, style = MaterialTheme.typography.titleMedium)
-                        Text(entry.packageName, style = MaterialTheme.typography.bodySmall, color = ObsidianColors.TextMuted)
-                        Spacer(Modifier.height(4.dp))
-                        Text(entry.whatItDoes, style = MaterialTheme.typography.bodySmall, color = ObsidianColors.TextSecondary)
-                        if (entry.tier == DebloatTier.CAUTION_ECOSYSTEM) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = entry.ecosystemWarning,
-                                fontSize = 11.sp,
-                                color = ObsidianColors.AmberWarn
-                            )
-                        }
-                        if (entry.isAppOpsNeutralized && entry.isInstalled) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Neutralizado con appops + stay_stopped (0 % consumo)",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ObsidianColors.CyanNeon
-                            )
-                        }
-                    }
-                    InfoIconButton(onClick = {
-                        onShowInfo(
-                            InfoDialogContent(
-                                title = entry.name,
-                                whatItDoes = entry.whatItDoes,
-                                whatItAffects = entry.ecosystemWarning,
-                                howToRevert = if (entry.tier == DebloatTier.PROTECTED_LOCKED)
-                                    "No se puede eliminar (bloqueado por seguridad)."
-                                else
-                                    "Desde la pestaña Papelera de HyperSuck en 1 toque (cmd package install-existing --user 0)."
-                            )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LeadingIconBadge(
+                            icon = Icons.Rounded.DoneAll,
+                            accent = ObsidianColors.EmeraldCool,
+                            size = 40.dp
                         )
-                    })
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = if (selectedFilter == "SAFE")
+                                "Todo limpio aquí. Cero bloatware activo."
+                            else
+                                "No hay paquetes en esta sección.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ObsidianColors.TextPrimary
+                        )
+                    }
                 }
-                Spacer(Modifier.height(10.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    when {
-                        entry.tier == DebloatTier.PROTECTED_LOCKED -> {
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(ObsidianColors.CoralDanger.copy(alpha = 0.16f))
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Rounded.Lock, contentDescription = null, tint = ObsidianColors.CoralDanger, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text("Bloqueado Anti-Bootloop", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CoralDanger)
+            }
+        } else {
+            items(filtered, key = { it.packageName }) { entry ->
+                val accent = when (entry.tier) {
+                    DebloatTier.SAFE -> ObsidianColors.EmeraldCool
+                    DebloatTier.CAUTION_ECOSYSTEM -> ObsidianColors.AmberWarn
+                    DebloatTier.PROTECTED_LOCKED -> ObsidianColors.CoralDanger
+                }
+                val fallbackIcon = when (entry.tier) {
+                    DebloatTier.SAFE -> Icons.Rounded.Extension
+                    DebloatTier.CAUTION_ECOSYSTEM -> Icons.Rounded.DevicesOther
+                    DebloatTier.PROTECTED_LOCKED -> Icons.Rounded.Shield
+                }
+
+                ObsidianGlassCard(accentBorder = accent.copy(alpha = 0.4f)) {
+                    // Row 1: Real App Icon + Large Crisp Name + 1-line summary + (i)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RealAppIcon(
+                            packageName = entry.packageName,
+                            fallbackIcon = fallbackIcon,
+                            accent = accent,
+                            size = 46.dp
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = entry.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontSize = 15.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = entry.whatItDoes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ObsidianColors.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        InfoIconButton(onClick = {
+                            onShowInfo(
+                                InfoDialogContent(
+                                    title = "${entry.name}\n(${entry.packageName})",
+                                    whatItDoes = entry.whatItDoes,
+                                    whatItAffects = entry.ecosystemWarning,
+                                    howToRevert = if (entry.tier == DebloatTier.PROTECTED_LOCKED)
+                                        "Bloqueado por seguridad para evitar bootloop."
+                                    else
+                                        "Desde la pestaña Papelera de HyperSuck en 1 toque."
+                                )
+                            )
+                        })
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // Row 2: Symmetrical bottom bar — Left Status Pill, Right Action Pill
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        when {
+                            entry.tier == DebloatTier.PROTECTED_LOCKED -> {
+                                StatusPill("Vital para HyperOS", ObsidianColors.CoralDanger, Icons.Rounded.Security)
+                            }
+                            entry.isAppOpsNeutralized && entry.isInstalled -> {
+                                StatusPill("Dormida · 0% consumo", ObsidianColors.CyanNeon, Icons.Rounded.Bedtime)
+                            }
+                            entry.tier == DebloatTier.CAUTION_ECOSYSTEM -> {
+                                StatusPill("Solo sin ecosistema", ObsidianColors.AmberWarn, Icons.Rounded.DevicesOther)
+                            }
+                            selectedFilter == "TRASH" -> {
+                                StatusPill("Eliminada", ObsidianColors.CyanNeon, Icons.Rounded.DeleteOutline)
+                            }
+                            else -> {
+                                StatusPill("Seguro de quitar", ObsidianColors.EmeraldCool, Icons.Rounded.CheckCircle)
                             }
                         }
-                        selectedFilter == "TRASH" -> {
-                            OutlinedButton(
-                                onClick = { onRestore(entry) },
-                                enabled = connected && !state.isBusy,
-                                border = BorderStroke(1.dp, ObsidianColors.CyanNeon),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Restaurar", fontSize = 12.sp)
+
+                        when {
+                            entry.tier == DebloatTier.PROTECTED_LOCKED -> {
+                                StatusPill("Bloqueada", ObsidianColors.CoralDanger, Icons.Rounded.Lock)
                             }
-                        }
-                        else -> {
-                            Button(
-                                onClick = { onRemove(entry) },
-                                enabled = connected && !state.isBusy,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = accent.copy(alpha = 0.22f),
-                                    contentColor = accent
-                                ),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Quitar / Neutralizar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            selectedFilter == "TRASH" -> {
+                                OutlinedButton(
+                                    onClick = { onRestore(entry) },
+                                    enabled = connected && !state.isBusy,
+                                    border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.7f)),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(16.dp), tint = ObsidianColors.CyanNeon)
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("Restaurar", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
+                                }
+                            }
+                            else -> {
+                                Button(
+                                    onClick = { onRemove(entry) },
+                                    enabled = connected && !state.isBusy,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = accent.copy(alpha = 0.22f),
+                                        contentColor = accent
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = if (entry.isAppOpsNeutralized) "Re-aplicar" else "Quitar",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
                     }
@@ -253,3 +314,10 @@ fun DebloatScreen(
         }
     }
 }
+
+private data class QuadInfo(
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val title: String,
+    val detail: String,
+    val color: androidx.compose.ui.graphics.Color
+)

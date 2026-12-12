@@ -4,8 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,9 +14,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
@@ -47,6 +45,16 @@ fun ContainmentScreen(
         if (connected && state.containmentApps.isEmpty()) onLoadApps()
     }
 
+    val targetCount = remember(state.containmentApps) {
+        state.containmentApps.count { !it.isProtectedCritical }
+    }
+    val strictCount = remember(state.containmentApps) {
+        state.containmentApps.count { it.recommendedLevel == ContainmentLevel.STRICT_RESTRICTED }
+    }
+    val protectedCount = remember(state.containmentApps) {
+        state.containmentApps.count { it.isProtectedCritical }
+    }
+
     val shown = remember(state.containmentApps, filter) {
         when (filter) {
             "TARGET" -> state.containmentApps.filter { !it.isProtectedCritical }
@@ -66,8 +74,8 @@ fun ContainmentScreen(
         item {
             SectionHeader(
                 icon = Icons.Rounded.AcUnit,
-                title = "Contención de Apps (stay_stopped)",
-                subtitle = "Quedan restringidas aunque apagues Shizuku después",
+                title = "Control de Apps",
+                subtitle = "Duerme apps en 2.º plano sin dejar Shizuku activo",
                 accent = ObsidianColors.CyanNeon,
                 trailing = {
                     IconButton(onClick = onLoadApps, enabled = connected && !state.isBusy) {
@@ -77,51 +85,61 @@ fun ContainmentScreen(
             )
         }
 
-        // Zero-Background-Shizuku Workflow Card (specifically requested by user!)
+        // Clean symmetrical quick-action card (details tucked inside (i))
         item {
-            ObsidianGlassCard(accentBorder = ObsidianColors.CyanNeon.copy(alpha = 0.55f)) {
+            ObsidianGlassCard(accentBorder = ObsidianColors.CyanNeon.copy(alpha = 0.45f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Sin Shizuku en Segundo Plano", style = MaterialTheme.typography.titleMedium, color = ObsidianColors.CyanNeon)
+                    LeadingIconBadge(icon = Icons.Rounded.Bolt, accent = ObsidianColors.CyanNeon, size = 38.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Contención en 1 Toque", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
+                        Text(
+                            "Persiste aunque apagues Shizuku después",
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Cómo dejarlas restringidas sin Shizuku activo",
-                                whatItDoes = "Al pulsar 'Congelar Recomendadas', HyperSuck aplica la pila máxima de Android 17: appops RUN_ANY_IN_BACKGROUND=ignore, RUN_IN_BACKGROUND=ignore, WAKE_LOCK=ignore (en juegos conserva wake_lock para que no duerma pantalla), bucket restricted/rare y am force-stop (stay_stopped=true).",
-                                whatItAffects = "Las restricciones appops sobreviven reinicios en HyperOS 4. Además, el botón 'PowerKeeper' en cada app abre directo su menú nativo de Batería por si quieres fijar 'Restringir actividad en segundo plano' de forma eterna, y luego puedes apagar Shizuku por completo.",
-                                howToRevert = "Pon cualquier app en 'Libre' aquí mismo o cambia su perfil en Ajustes > Batería."
+                                title = "Cómo funcionan los 3 niveles",
+                                whatItDoes = "• Libre: la app puede abrirse sola en segundo plano.\n• Dormida: no corre en segundo plano ni despierta el sistema hasta que la abras.\n• Congelada: restricción máxima de Android 17 (ideal para redes sociales y tiendas que drenan batería).",
+                                whatItAffects = "Las restricciones sobreviven reinicios y no requieren dejar Shizuku activo. El botón de batería en cada app abre el menú nativo de Xiaomi.",
+                                howToRevert = "Toca 'Libre' en cualquier app cuando quieras."
                             )
                         )
                     })
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "1) Aplica el congelado estricto (stay_stopped). 2) Si una app es terca, toca el ícono de Batería para fijarla en PowerKeeper. 3) Desconecta/apaga Shizuku sin miedo.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Button(
                         onClick = onApplyAllRecommended,
                         enabled = connected && !state.isBusy,
-                        modifier = Modifier.weight(1.3f),
+                        modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CobaltElectric),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(11.dp)
                     ) {
                         Icon(Icons.Rounded.AcUnit, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Congelar Recomendadas", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(5.dp))
+                        Text("Optimizar Todas", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = onDisconnectShizuku,
                         enabled = connected,
+                        modifier = Modifier.weight(1f),
                         border = BorderStroke(1.dp, ObsidianColors.BorderSubtle),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(11.dp)
                     ) {
-                        Text("Apagar Shizuku", fontSize = 11.sp)
+                        Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("Apagar Shizuku", fontSize = 12.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -129,113 +147,133 @@ fun ContainmentScreen(
                     onClick = onCleanLockedApps,
                     enabled = connected && !state.isBusy,
                     modifier = Modifier.fillMaxWidth(),
-                    border = BorderStroke(1.dp, ObsidianColors.AmberWarn.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, ObsidianColors.AmberWarn.copy(alpha = 0.45f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.AmberWarn),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(11.dp)
                 ) {
                     Icon(Icons.Rounded.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Limpiar Candados RAM (dejar solo BatteryGuru)", fontSize = 12.sp)
+                    Text("Limpiar Candados RAM", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
 
-        // Filter Chips
+        // Symmetrical 3-segment filter bar with icons & counts
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("TARGET" to "Optimizables", "STRICT" to "Drenadoras", "PROTECTED" to "Protegidas").forEach { (k, lbl) ->
-                    FilterChip(
-                        selected = filter == k,
-                        onClick = { filter = k },
-                        label = { Text(lbl, fontSize = 12.sp) }
-                    )
-                }
-            }
+            ObsidianSegmentedBar(
+                options = listOf(
+                    SegmentOption("TARGET", "Optimizables", Icons.Rounded.Tune, ObsidianColors.CyanNeon, targetCount),
+                    SegmentOption("STRICT", "Drenadoras", Icons.Rounded.LocalFireDepartment, ObsidianColors.AmberWarn, strictCount),
+                    SegmentOption("PROTECTED", "Protegidas", Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool, protectedCount)
+                ),
+                selected = filter,
+                onSelect = { filter = it }
+            )
         }
 
-        items(shown, key = { it.packageName }) { item ->
-            val isContained = item.currentBgMode == "ignore"
-            ObsidianGlassCard(
-                accentBorder = when {
-                    item.isProtectedCritical -> ObsidianColors.EmeraldCool.copy(alpha = 0.5f)
-                    isContained -> ObsidianColors.CyanNeon.copy(alpha = 0.5f)
-                    else -> ObsidianColors.BorderSubtle
+        // Shimmer Skeleton loading state
+        if (state.isBusy && state.containmentApps.isEmpty()) {
+            items(6) { ShimmerSkeletonCard(showBottomBar = true) }
+        } else {
+            items(shown, key = { it.packageName }) { item ->
+                val currentLevel = when {
+                    item.currentBgMode == "allow" -> ContainmentLevel.FREE
+                    item.currentBucket >= 45 -> ContainmentLevel.STRICT_RESTRICTED
+                    else -> ContainmentLevel.ON_DEMAND_RARE
                 }
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+
+                // Human-readable semantic status (NO cryptic bg=ignore / wl=ignore / bucket=40!)
+                val (statusLabel, statusIcon, statusColor) = when {
+                    item.isProtectedCritical -> Triple("Protegida · sin cortes", Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool)
+                    currentLevel == ContainmentLevel.STRICT_RESTRICTED -> Triple("Congelada", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
+                    currentLevel == ContainmentLevel.ON_DEMAND_RARE -> Triple("Dormida en 2.º plano", Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric)
+                    else -> Triple("Activa en 2.º plano", Icons.Rounded.Bolt, ObsidianColors.AmberWarn)
+                }
+
+                ObsidianGlassCard(
+                    accentBorder = when {
+                        item.isProtectedCritical -> ObsidianColors.EmeraldCool.copy(alpha = 0.45f)
+                        currentLevel != ContainmentLevel.FREE -> statusColor.copy(alpha = 0.42f)
+                        else -> ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
+                    }
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(item.label, style = MaterialTheme.typography.titleMedium)
-                            if (item.isProtectedCritical) {
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    "ESCUDO",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ObsidianColors.EmeraldCool
-                                )
-                            } else if (item.isGame) {
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    "JUEGO",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ObsidianColors.VioletCyber
-                                )
-                            }
-                        }
-                        Text(
-                            "bg=${item.currentBgMode} · wl=${item.currentWakeLockMode} · bucket=${item.currentBucket}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isContained) ObsidianColors.CyanNeon else ObsidianColors.TextMuted
-                        )
-                    }
-                    // Direct shortcut to native HyperOS App Info / Battery (PowerKeeper)
-                    IconButton(
-                        onClick = {
-                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.parse("package:${item.packageName}")
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            context.startActivity(intent)
-                        }
+                    // Top Row: Real App Icon + Large App Name + Human Status Pill + Battery shortcut
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            Icons.Rounded.BatterySaver,
-                            contentDescription = "Abrir Batería en PowerKeeper",
-                            tint = ObsidianColors.AmberWarn,
-                            modifier = Modifier.size(20.dp)
+                        RealAppIcon(
+                            packageName = item.packageName,
+                            fallbackIcon = if (item.isGame) Icons.Rounded.SportsEsports else Icons.Rounded.Apps,
+                            accent = statusColor,
+                            size = 46.dp
                         )
-                    }
-                }
-                if (!item.isProtectedCritical) {
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ContainmentLevel.entries.forEach { lvl ->
-                            val selected = when (lvl) {
-                                ContainmentLevel.FREE -> item.currentBgMode == "allow"
-                                ContainmentLevel.ON_DEMAND_RARE -> item.currentBgMode == "ignore" && item.currentBucket in 35..42
-                                ContainmentLevel.STRICT_RESTRICTED -> item.currentBgMode == "ignore" && item.currentBucket >= 45
-                            }
-                            FilterChip(
-                                selected = selected,
-                                enabled = connected && !state.isBusy,
-                                onClick = { onSetLevel(item, lvl) },
-                                label = {
-                                    Text(
-                                        text = when (lvl) {
-                                            ContainmentLevel.FREE -> "Libre"
-                                            ContainmentLevel.ON_DEMAND_RARE -> "Rare"
-                                            ContainmentLevel.STRICT_RESTRICTED -> "Strict"
-                                        },
-                                        fontSize = 11.sp
-                                    )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = item.label,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontSize = 15.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (item.isGame) {
+                                    Spacer(Modifier.width(6.dp))
+                                    StatusPill("Juego", ObsidianColors.VioletCyber, Icons.Rounded.SportsEsports)
                                 }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
+                        }
+
+                        // Compact (i) for curious users who want raw technical values + Battery shortcut
+                        InfoIconButton(onClick = {
+                            onShowInfo(
+                                InfoDialogContent(
+                                    title = item.label,
+                                    whatItDoes = "Estado actual: $statusLabel.\nPaquete: ${item.packageName}\nTécnico: 2.º plano=${item.currentBgMode} · WakeLock=${item.currentWakeLockMode} · Nivel Standby=${item.currentBucket}.",
+                                    whatItAffects = if (item.isGame)
+                                        "Al ser juego, HyperSuck mantiene WakeLock activo para que la pantalla no se apague jugando."
+                                    else
+                                        "En 'Dormida' o 'Congelada', la app solo trabaja cuando la abres.",
+                                    howToRevert = "Toca 'Libre' en la barra inferior de esta tarjeta."
+                                )
+                            )
+                        })
+                        IconButton(
+                            onClick = {
+                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                    data = Uri.parse("package:${item.packageName}")
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(intent)
+                            }
+                        ) {
+                            Icon(
+                                Icons.Rounded.BatterySaver,
+                                contentDescription = "Batería Xiaomi",
+                                tint = ObsidianColors.AmberWarn,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
+                    }
+
+                    // Bottom Row: 100% Symmetrical 3-segment control bar!
+                    if (!item.isProtectedCritical) {
+                        Spacer(Modifier.height(10.dp))
+                        ObsidianSegmentedBar(
+                            options = listOf(
+                                SegmentOption(ContainmentLevel.FREE, "Libre", Icons.Rounded.Bolt, ObsidianColors.AmberWarn),
+                                SegmentOption(ContainmentLevel.ON_DEMAND_RARE, "Dormida", Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric),
+                                SegmentOption(ContainmentLevel.STRICT_RESTRICTED, "Congelada", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
+                            ),
+                            selected = currentLevel,
+                            enabled = connected && !state.isBusy,
+                            compact = true,
+                            onSelect = { lvl -> onSetLevel(item, lvl) }
+                        )
                     }
                 }
             }

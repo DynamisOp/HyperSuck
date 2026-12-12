@@ -392,7 +392,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         celebrationJob?.cancel()
         _state.update { it.copy(showCelebrationMascot = true) }
         celebrationJob = viewModelScope.launch {
-            delay(5_000L)
+            delay(13_000L)
             _state.update { it.copy(showCelebrationMascot = false) }
         }
     }

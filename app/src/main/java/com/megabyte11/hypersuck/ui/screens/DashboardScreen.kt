@@ -345,17 +345,18 @@ fun DashboardScreen(
                         )
                     })
                 }
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ChartMetric.entries.forEach { m ->
-                        FilterChip(
-                            selected = selectedChartMetric == m,
-                            onClick = { selectedChartMetric = m },
-                            label = { Text(m.label, fontSize = 11.sp) }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(10.dp))
+                ObsidianSegmentedBar(
+                    options = listOf(
+                        SegmentOption(ChartMetric.RAM, "RAM libre", Icons.Rounded.Memory, ObsidianColors.CyanNeon),
+                        SegmentOption(ChartMetric.TEMP, "Batería", Icons.Rounded.Thermostat, ObsidianColors.AmberWarn),
+                        SegmentOption(ChartMetric.SERVICES, "Servicios", Icons.Rounded.Layers, ObsidianColors.VioletCyber)
+                    ),
+                    selected = selectedChartMetric,
+                    onSelect = { selectedChartMetric = it },
+                    compact = true
+                )
+                Spacer(Modifier.height(8.dp))
                 TelemetryAreaChart(
                     samples = state.telemetryHistory,
                     metric = selectedChartMetric
@@ -363,43 +364,52 @@ fun DashboardScreen(
             }
         }
 
-        // ==================== TRANSPARENT QUICK PROFILES ====================
+        // ==================== QUICK PROFILES ====================
         item {
             SectionHeader(
                 icon = Icons.Rounded.AutoAwesome,
-                title = "Perfiles Rápidos Transparentes",
-                subtitle = "Toca 'Ver qué cambia' antes de aplicar cualquiera",
+                title = "Perfiles Rápidos",
+                subtitle = "Preajustes completos para optimizar en 1 toque sin ir ajuste por ajuste",
                 accent = ObsidianColors.CyanNeon
             )
         }
 
         items(QuickProfilesCatalog.profiles, key = { it.id }) { profile ->
-            ObsidianGlassCard(accentBorder = ObsidianColors.BorderSubtle) {
+            val (profIcon, profAccent) = when {
+                profile.runPostRebootCleanup -> Icons.Rounded.RestartAlt to ObsidianColors.CyanNeon
+                profile.runStrictContainment -> Icons.Rounded.Bolt to ObsidianColors.CobaltElectric
+                else -> Icons.Rounded.PrivacyTip to ObsidianColors.EmeraldCool
+            }
+            ObsidianGlassCard(accentBorder = profAccent.copy(alpha = 0.4f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    LeadingIconBadge(icon = profIcon, accent = profAccent, size = 42.dp)
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(profile.name, style = MaterialTheme.typography.titleMedium)
-                            Spacer(Modifier.width(8.dp))
                             Text(
-                                text = profile.badge,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ObsidianColors.CyanNeon,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(ObsidianColors.CyanNeon.copy(alpha = 0.14f))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                text = profile.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontSize = 15.5.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
+                            Spacer(Modifier.width(8.dp))
+                            StatusPill(label = profile.badge, accent = profAccent)
                         }
-                        Spacer(Modifier.height(2.dp))
-                        Text(profile.tagline, style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = profile.tagline,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -407,24 +417,27 @@ fun DashboardScreen(
                     OutlinedButton(
                         onClick = { onPreviewProfile(profile) },
                         modifier = Modifier.weight(1f),
-                        border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.CyanNeon),
-                        shape = RoundedCornerShape(10.dp)
+                        border = BorderStroke(1.dp, profAccent.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = profAccent),
+                        shape = RoundedCornerShape(11.dp)
                     ) {
                         Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Ver qué cambia", fontSize = 12.sp)
+                        Spacer(Modifier.width(5.dp))
+                        Text("Ver cambios", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                     Button(
                         onClick = { onPreviewProfile(profile) },
                         enabled = connected && !state.isBusy,
+                        modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ObsidianColors.CobaltElectric,
                             contentColor = ObsidianColors.TextPrimary
                         ),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(11.dp)
                     ) {
-                        Text("Revisar y Aplicar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Aplicar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

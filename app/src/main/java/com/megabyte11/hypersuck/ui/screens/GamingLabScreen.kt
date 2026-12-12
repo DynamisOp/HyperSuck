@@ -1,6 +1,7 @@
 package com.megabyte11.hypersuck.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,7 +12,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
@@ -48,8 +53,8 @@ fun GamingLabScreen(
         item {
             SectionHeader(
                 icon = Icons.Rounded.SportsEsports,
-                title = "Gaming Lab · MediaTek & Joyose",
-                subtitle = "Cada ajuste incluye botón (i) con explicación completa",
+                title = "Gaming Lab",
+                subtitle = "Drivers gráficos, GPU Mali y stack MediaTek",
                 accent = ObsidianColors.VioletCyber,
                 trailing = {
                     IconButton(onClick = onLoad, enabled = connected && !state.isBusy) {
@@ -59,66 +64,94 @@ fun GamingLabScreen(
             )
         }
 
-        // ==================== LIVE JOYOSE & MEDIATEK STACK INSPECTOR ====================
+        // ==================== VISUAL 2x2 HARDWARE STACK GRID ====================
         item {
-            ObsidianGlassCard(accentBorder = ObsidianColors.VioletCyber.copy(alpha = 0.6f)) {
+            ObsidianGlassCard(accentBorder = ObsidianColors.VioletCyber.copy(alpha = 0.55f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Inspector en Vivo · Joyose + Dimensity", style = MaterialTheme.typography.titleMedium, color = ObsidianColors.VioletCyber)
+                    LeadingIconBadge(icon = Icons.Rounded.Memory, accent = ObsidianColors.VioletCyber, size = 36.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "Motor Gráfico en Vivo",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontSize = 15.5.sp,
+                        modifier = Modifier.weight(1f)
+                    )
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Cómo trabajan Joyose + MediaTek en tu equipo",
-                                whatItDoes = "Lee en vivo dumpsys activity service com.xiaomi.joyose y los demonios del kernel de MediaTek: FPSGO (estabiliza frame pacing), MAGT 3.0 (eficiencia adaptativa), TurboSched v2 (reparto de núcleos Cortex-A725) y el techo térmico de Joyose.",
-                                whatItAffects = "Solo auditoría informativa. Te permite comprobar que tu stack de gaming está vivo y sin conflictos.",
+                                title = "Motor Joyose + MediaTek Dimensity",
+                                whatItDoes = "Verifica en tiempo real tus servicios gráficos:\n• Joyose ${joy.installedVersion} (Cloud ${joy.cloudVersion}, techo ${joy.thermalThresholdRaw})\n• FPSGO: estabiliza los FPS\n• MAGT ${joy.magtVersion} & TurboSched v2: reparto inteligente de núcleos\n• Lista HighFPS: ${joy.highFpsGamesCount} juegos.",
+                                whatItAffects = "Solo auditoría visual en vivo; no altera protecciones térmicas.",
                                 howToRevert = "No modifica nada."
                             )
                         )
                     })
                 }
+                Spacer(Modifier.height(10.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MiniStackTile(
+                        label = "FPSGO",
+                        value = if (joy.fpsgoRunning) "Activo" else "Inactivo",
+                        icon = Icons.Rounded.Speed,
+                        accent = if (joy.fpsgoRunning) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MiniStackTile(
+                        label = "TurboSched v2",
+                        value = if (joy.turboSchedV2) "Activo" else "Inactivo",
+                        icon = Icons.Rounded.DeveloperBoard,
+                        accent = if (joy.turboSchedV2) ObsidianColors.CyanNeon else ObsidianColors.TextMuted,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "Joyose ${joy.installedVersion} · Cloud ${joy.cloudVersion} · Techo ${joy.thermalThresholdRaw}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ObsidianColors.TextPrimary
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "FPSGO: ${if (joy.fpsgoRunning) "ACTIVO" else "OFF"} · MAGT: ${joy.magtVersion} · TurboSched v2: ${if (joy.turboSchedV2) "ON" else "OFF"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ObsidianColors.CyanNeon
-                )
-                Text(
-                    "mt6989.gamedriver: ${if (joy.mtkGameDriverInstalled) "Instalado" else "No"} · ANGLE: ${if (joy.angleInstalled) "Instalado" else "No"} · Lista HighFPS: ${joy.highFpsGamesCount} juegos",
-                    style = MaterialTheme.typography.bodySmall
-                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MiniStackTile(
+                        label = "Driver MTK",
+                        value = if (joy.mtkGameDriverInstalled) "Listo" else "No hallado",
+                        icon = Icons.Rounded.GraphicEq,
+                        accent = if (joy.mtkGameDriverInstalled) ObsidianColors.VioletCyber else ObsidianColors.AmberWarn,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MiniStackTile(
+                        label = "Joyose",
+                        value = joy.thermalThresholdRaw.ifBlank { "Activo" },
+                        icon = Icons.Rounded.Thermostat,
+                        accent = ObsidianColors.AmberWarn,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
         // ==================== MASTER ACTION: MEDIATEK GAME DRIVER ====================
         item {
-            ObsidianGlassCard(accentBorder = ObsidianColors.CyanNeon.copy(alpha = 0.5f)) {
+            ObsidianGlassCard(accentBorder = ObsidianColors.CyanNeon.copy(alpha = 0.45f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    LeadingIconBadge(icon = Icons.Rounded.RocketLaunch, accent = ObsidianColors.VioletCyber, size = 40.dp)
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("MediaTek Game Driver (Mali-G720)", style = MaterialTheme.typography.titleMedium)
+                        Text("Driver MediaTek (Mali-G720)", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
                         Text(
-                            "Inyecta com.mediatek.mt6989.gamedriver en todos tus juegos y emuladores.",
-                            style = MaterialTheme.typography.bodySmall
+                            "Actívalo en todos tus juegos y emuladores",
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "MediaTek Updatable Game Driver (mt6989)",
-                                whatItDoes = "Agrega tus juegos/emuladores a global.updatable_driver_production_opt_in_apps para cargar las librerías Vulkan/OpenGL ES optimizadas de MediaTek en vez de la ruta genérica.",
-                                whatItAffects = "NO choca con Game Turbo ni con WildBoost. Reduce micro-tirones al compilar shaders en juegos y emuladores que Xiaomi no incluyó en su lista blanca.",
-                                howToRevert = "Apaga el interruptor en cualquier juego o cámbialo en Opciones de desarrollador > Preferencias del controlador de gráficos."
+                                title = "MediaTek Updatable Game Driver",
+                                whatItDoes = "Usa las librerías Vulkan/OpenGL ES optimizadas de MediaTek en vez de la ruta genérica.",
+                                whatItAffects = "No choca con Game Turbo ni WildBoost. Reduce micro-tirones al compilar shaders.",
+                                howToRevert = "Apaga el interruptor en cualquier juego."
                             )
                         )
                     })
@@ -129,122 +162,185 @@ fun GamingLabScreen(
                     enabled = connected && state.gamesList.isNotEmpty() && !state.isBusy,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.VioletCyber),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(11.dp)
                 ) {
-                    Icon(Icons.Rounded.RocketLaunch, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Activar Driver MediaTek en Todos (${state.gamesList.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Activar en Todos (${state.gamesList.size})", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }
 
-        // ==================== PER-GAME CONTROLS ====================
-        items(state.gamesList, key = { it.packageName }) { game ->
-            ObsidianGlassCard(accentBorder = ObsidianColors.BorderSubtle) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+        // ==================== PER-GAME CARDS WITH REAL ICONS ====================
+        if (state.isBusy && state.gamesList.isEmpty()) {
+            items(4) { ShimmerSkeletonCard(showBottomBar = true) }
+        } else {
+            items(state.gamesList, key = { it.packageName }) { game ->
+                val currentProfileKey = when {
+                    game.downscaleInfo.contains("0.85") -> "0.85"
+                    game.downscaleInfo.contains("0.80") || game.downscaleInfo.contains("0.8") -> "0.80"
+                    else -> "native"
+                }
+
+                ObsidianGlassCard(
+                    accentBorder = if (game.mtkDriverEnabled) ObsidianColors.VioletCyber.copy(alpha = 0.45f)
+                    else ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(game.label, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Modo: ${game.gameMode} · Resolución: ${game.downscaleInfo}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ObsidianColors.CyanNeon
+                    // Header: Real Game Icon + Title + Resolution Status Pill
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RealAppIcon(
+                            packageName = game.packageName,
+                            fallbackIcon = Icons.Rounded.SportsEsports,
+                            accent = ObsidianColors.VioletCyber,
+                            size = 46.dp
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = game.label,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontSize = 15.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            StatusPill(
+                                label = game.downscaleInfo,
+                                accent = ObsidianColors.CyanNeon,
+                                icon = Icons.Rounded.HighQuality
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    // Toggle 1: MediaTek Driver
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Rounded.Memory,
+                            contentDescription = null,
+                            tint = if (game.mtkDriverEnabled) ObsidianColors.VioletCyber else ObsidianColors.TextMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Driver MediaTek", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        ObsidianGlowSwitch(
+                            checked = game.mtkDriverEnabled,
+                            enabled = connected && !state.isBusy,
+                            activeColor = ObsidianColors.VioletCyber,
+                            onCheckedChange = { onToggleMtk(game, it) }
                         )
                     }
-                }
-                Spacer(Modifier.height(10.dp))
 
-                // Switch 1: MediaTek Driver
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Driver MediaTek (mt6989)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    ObsidianGlowSwitch(
-                        checked = game.mtkDriverEnabled,
-                        enabled = connected && !state.isBusy,
-                        activeColor = ObsidianColors.VioletCyber,
-                        onCheckedChange = { onToggleMtk(game, it) }
-                    )
-                }
+                    Spacer(Modifier.height(8.dp))
 
-                Spacer(Modifier.height(8.dp))
-
-                // Switch 2: Google ANGLE with dedicated (i) button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Google ANGLE (OpenGL → Vulkan)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    InfoIconButton(onClick = {
-                        onShowInfo(
-                            InfoDialogContent(
-                                title = "Google ANGLE (OpenGL ES sobre Vulkan)",
-                                whatItDoes = "Traduce llamadas gráficas OpenGL ES antiguas a Vulkan nativo en tu Mali-G720 MC7.",
-                                whatItAffects = "Útil SOLO en juegos o emuladores viejos hechos en OpenGL ES que sufren tirones. Déjalo APAGADO en juegos modernos que ya usan Vulkan.",
-                                howToRevert = "Apaga este interruptor para volver inmediatamente al driver nativo."
-                            )
+                    // Toggle 2: Google ANGLE
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Rounded.AutoFixHigh,
+                            contentDescription = null,
+                            tint = if (game.angleEnabled) ObsidianColors.CyanNeon else ObsidianColors.TextMuted,
+                            modifier = Modifier.size(18.dp)
                         )
-                    })
-                    ObsidianGlowSwitch(
-                        checked = game.angleEnabled,
-                        enabled = connected && !state.isBusy,
-                        activeColor = ObsidianColors.CyanNeon,
-                        onCheckedChange = { onToggleAngle(game, it) }
-                    )
-                }
-
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
-                Spacer(Modifier.height(8.dp))
-
-                // Optional cmd game profile (default stays 100% Native!)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Perfil cmd game (Opcional)", style = MaterialTheme.typography.bodySmall, color = ObsidianColors.TextSecondary)
-                    InfoIconButton(onClick = {
-                        onShowInfo(
-                            InfoDialogContent(
-                                title = "Escalado y Techo de FPS Nativo (cmd game)",
-                                whatItDoes = "Usa el GameManager oficial de Android 17 para bajar opcionalmente la resolución interna (ej. 0.85 ≈ 1080p) y fijar FPS.",
-                                whatItAffects = "Si prefieres resolución nativa 1.5K al 100 %, déjalo en 'Nativo'. Usar 0.85 + 60 FPS baja ~4–5 °C jugando sin cooler.",
-                                howToRevert = "Pulsa 'Nativo 100 %' en cualquier momento."
+                        Spacer(Modifier.width(8.dp))
+                        Text("Google ANGLE", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        InfoIconButton(onClick = {
+                            onShowInfo(
+                                InfoDialogContent(
+                                    title = "Google ANGLE (OpenGL → Vulkan)",
+                                    whatItDoes = "Traduce juegos/emuladores antiguos de OpenGL ES a Vulkan nativo.",
+                                    whatItAffects = "Útil solo en títulos viejos con tirones. Déjalo apagado en juegos modernos.",
+                                    howToRevert = "Apaga este interruptor."
+                                )
                             )
+                        })
+                        ObsidianGlowSwitch(
+                            checked = game.angleEnabled,
+                            enabled = connected && !state.isBusy,
+                            activeColor = ObsidianColors.CyanNeon,
+                            onCheckedChange = { onToggleAngle(game, it) }
                         )
-                    })
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(
-                        onClick = { onSetCmdGame(game, "disable", 120) },
-                        enabled = connected && !state.isBusy,
-                        border = BorderStroke(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.6f)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(8.dp)
-                    ) { Text("Nativo 100 %", fontSize = 11.sp, color = ObsidianColors.EmeraldCool) }
+                    }
 
-                    OutlinedButton(
-                        onClick = { onSetCmdGame(game, "0.85", 60) },
-                        enabled = connected && !state.isBusy,
-                        border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(8.dp)
-                    ) { Text("1080p · 60 FPS", fontSize = 11.sp, color = ObsidianColors.CyanNeon) }
+                    Spacer(Modifier.height(10.dp))
 
-                    OutlinedButton(
-                        onClick = { onSetCmdGame(game, "0.80", 90) },
+                    // Symmetrical 3-segment Resolution/FPS bar
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Resolución y FPS",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ObsidianColors.TextSecondary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        InfoIconButton(onClick = {
+                            onShowInfo(
+                                InfoDialogContent(
+                                    title = "Resolución y FPS (cmd game)",
+                                    whatItDoes = "Permite elegir entre resolución nativa 100 % o reducirla ligeramente para bajar 4–5 °C jugando sin cooler.",
+                                    whatItAffects = "Por defecto mantiene 100 % resolución nativa 1.5K.",
+                                    howToRevert = "Selecciona 'Nativo' aquí mismo."
+                                )
+                            )
+                        })
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    ObsidianSegmentedBar(
+                        options = listOf(
+                            SegmentOption("native", "Nativo", Icons.Rounded.Hd, ObsidianColors.EmeraldCool),
+                            SegmentOption("0.85", "1080p·60", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon),
+                            SegmentOption("0.80", "0.80·90", Icons.Rounded.Speed, ObsidianColors.VioletCyber)
+                        ),
+                        selected = currentProfileKey,
                         enabled = connected && !state.isBusy,
-                        border = BorderStroke(1.dp, ObsidianColors.VioletCyber.copy(alpha = 0.5f)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(8.dp)
-                    ) { Text("0.80 · 90 FPS", fontSize = 11.sp, color = ObsidianColors.VioletCyber) }
+                        compact = true,
+                        onSelect = { sel ->
+                            when (sel) {
+                                "0.85" -> onSetCmdGame(game, "0.85", 60)
+                                "0.80" -> onSetCmdGame(game, "0.80", 90)
+                                else -> onSetCmdGame(game, "disable", 120)
+                            }
+                        }
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MiniStackTile(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(ObsidianColors.BgDeep.copy(alpha = 0.72f))
+            .border(1.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(label, fontSize = 10.5.sp, color = ObsidianColors.TextMuted, maxLines = 1)
+            Text(value, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
