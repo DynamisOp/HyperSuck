@@ -248,7 +248,7 @@ private fun CategoryIconPill(
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) accent.copy(alpha = 0.22f) else ObsidianColors.BgCard)
+            .background(if (selected) accent.copy(alpha = 0.22f) else ObsidianColors.SurfaceGlass)
             .border(
                 width = 1.dp,
                 color = if (selected) accent.copy(alpha = 0.7f) else ObsidianColors.BorderSubtle,

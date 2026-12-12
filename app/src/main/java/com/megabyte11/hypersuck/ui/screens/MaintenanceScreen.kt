@@ -371,7 +371,7 @@ private fun CompactHealthTile(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(ObsidianColors.BgCard)
+            .background(ObsidianColors.SurfaceGlass)
             .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
             .clickable { onClick() }
             .padding(13.dp)
