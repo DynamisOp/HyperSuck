@@ -15,9 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,7 +28,7 @@ import com.megabyte11.hypersuck.core.debug.LogLevel
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 
 /**
- * Hidden 3-tap Diagnostics & Debug Log Console.
+ * 3-tap Diagnostics & Persistent Audit Log Console with 1-tap .txt export to Downloads.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,9 +38,12 @@ fun DebugConsoleSheet(
     onForceDirectEngine: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     val entries by DebugLogger.entries.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
     var copiedNotice by remember { mutableStateOf(false) }
+    var exportStatus by remember { mutableStateOf<String?>(null) }
+    var exportIsError by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -48,7 +53,7 @@ fun DebugConsoleSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 380.dp, max = 600.dp)
+                .heightIn(min = 420.dp, max = 640.dp)
                 .padding(horizontal = 16.dp)
                 .navigationBarsPadding()
         ) {
@@ -85,40 +90,116 @@ fun DebugConsoleSheet(
 
             Spacer(Modifier.height(10.dp))
 
+            // Primary Row: Export .txt to Downloads + Copy to Clipboard (50/50 symmetrical)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
-                    onClick = onForceDirectEngine,
-                    border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.6f)),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(8.dp)
-                ) { Text("Forzar Direct", fontSize = 11.sp, color = ObsidianColors.CyanNeon) }
-
-                OutlinedButton(
-                    onClick = onRunSelfTest,
-                    border = BorderStroke(1.dp, ObsidianColors.VioletCyber.copy(alpha = 0.6f)),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(8.dp)
-                ) { Text("Test id", fontSize = 11.sp, color = ObsidianColors.VioletCyber) }
+                Button(
+                    onClick = {
+                        DebugLogger.exportToDownloads(context, diagnosticsLine)
+                            .onSuccess { path ->
+                                exportIsError = false
+                                exportStatus = "Guardado en $path"
+                            }
+                            .onFailure { err ->
+                                exportIsError = true
+                                exportStatus = "Error al exportar: ${err.message}"
+                            }
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ObsidianColors.EmeraldCool.copy(alpha = 0.22f),
+                        contentColor = ObsidianColors.EmeraldCool
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Exportar .txt", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
 
                 OutlinedButton(
                     onClick = {
                         clipboard.setText(AnnotatedString("$diagnosticsLine\n\n${DebugLogger.exportAllText()}"))
                         copiedNotice = true
                     },
-                    border = BorderStroke(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.6f)),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.weight(1f),
+                    border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.6f)),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp), tint = ObsidianColors.CyanNeon)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (copiedNotice) "Copiado ✓" else "Copiar", fontSize = 12.sp, color = ObsidianColors.CyanNeon)
+                }
+            }
+
+            // Export status notice
+            exportStatus?.let { msg ->
+                Spacer(Modifier.height(8.dp))
+                val noticeColor = if (exportIsError) ObsidianColors.CoralDanger else ObsidianColors.EmeraldCool
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(noticeColor.copy(alpha = 0.14f))
+                        .border(1.dp, noticeColor.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        if (exportIsError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = noticeColor,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = msg,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = noticeColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Secondary Tools Row (3 equal symmetrical buttons)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onForceDirectEngine,
+                    modifier = Modifier.weight(1f),
+                    border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(8.dp)
-                ) { Text(if (copiedNotice) "Copiado" else "Copiar", fontSize = 11.sp, color = ObsidianColors.EmeraldCool) }
+                ) { Text("Forzar Direct", fontSize = 11.sp, color = ObsidianColors.CyanNeon, maxLines = 1) }
 
                 OutlinedButton(
-                    onClick = { DebugLogger.clear() },
-                    border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.5f)),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    onClick = onRunSelfTest,
+                    modifier = Modifier.weight(1f),
+                    border = BorderStroke(1.dp, ObsidianColors.VioletCyber.copy(alpha = 0.5f)),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(8.dp)
-                ) { Text("Limpiar", fontSize = 11.sp, color = ObsidianColors.CoralDanger) }
+                ) { Text("Test id", fontSize = 11.sp, color = ObsidianColors.VioletCyber, maxLines = 1) }
+
+                OutlinedButton(
+                    onClick = {
+                        DebugLogger.clear()
+                        exportStatus = null
+                    },
+                    modifier = Modifier.weight(1f),
+                    border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.5f)),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(8.dp)
+                ) { Text("Limpiar", fontSize = 11.sp, color = ObsidianColors.CoralDanger, maxLines = 1) }
             }
 
             Spacer(Modifier.height(10.dp))
