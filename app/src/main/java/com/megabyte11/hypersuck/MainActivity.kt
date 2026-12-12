@@ -15,7 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.screens.*
 import com.megabyte11.hypersuck.ui.theme.HyperSuckTheme
@@ -38,6 +41,13 @@ class MainActivity : ComponentActivity() {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 val snackbarHostState = remember { SnackbarHostState() }
                 var currentTab by remember { mutableStateOf(AppTab.DASHBOARD) }
+                val lifecycleOwner = LocalLifecycleOwner.current
+
+                LaunchedEffect(lifecycleOwner) {
+                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        viewModel.runForegroundLiveAuditLoop()
+                    }
+                }
 
                 LaunchedEffect(Unit) {
                     viewModel.snackbar.collect { msg ->
@@ -80,6 +90,7 @@ class MainActivity : ComponentActivity() {
                                     onApplyProfile = viewModel::applyQuickProfile,
                                     onDismissProfilePreview = viewModel::closeProfilePreview,
                                     onRestoreBackup = viewModel::restoreOriginalBackup,
+                                    onToggleLiveAudit = viewModel::toggleLiveAutoAudit,
                                     onOpenDebugConsole = viewModel::openDebugConsole,
                                     onShowInfo = viewModel::showInfo
                                 )

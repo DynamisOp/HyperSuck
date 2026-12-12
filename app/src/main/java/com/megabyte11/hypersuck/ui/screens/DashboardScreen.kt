@@ -41,6 +41,7 @@ fun DashboardScreen(
     onApplyProfile: (QuickProfile) -> Unit,
     onDismissProfilePreview: () -> Unit,
     onRestoreBackup: () -> Unit,
+    onToggleLiveAudit: () -> Unit,
     onOpenDebugConsole: () -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
@@ -308,23 +309,34 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text("Tendencia de RAM Disponible", style = MaterialTheme.typography.titleMedium)
                         Text(
                             text = if (state.telemetryHistory.size >= 2)
-                                "${state.telemetryHistory.size} lecturas en vivo en esta sesión"
+                                "${state.telemetryHistory.size} lecturas · ${if (state.liveAutoAuditEnabled) "Auto-auditoría silenciosa cada 8 s" else "Auto-auditoría pausada"}"
                             else
-                                "Pulsa 'Auditar ahora' o aplica un perfil para graficar cambios en vivo",
+                                "Auto-auditoría silenciosa cada 8 s y tras cada optimización",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
+                    FilterChip(
+                        selected = state.liveAutoAuditEnabled,
+                        onClick = onToggleLiveAudit,
+                        label = {
+                            Text(
+                                text = if (state.liveAutoAuditEnabled) "En vivo · 8s" else "Pausado",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    )
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Gráfica de Telemetría en Sesión",
-                                whatItDoes = "Registra cada lectura de RAM libre (MB) que realizas en esta sesión para que veas visualmente la ganancia tras congelar apps o ejecutar el perfil Post-Reinicio.",
-                                whatItAffects = "Cero consumo en segundo plano: solo actualiza cuando tú abres la app o pulsas Auditar.",
-                                howToRevert = "Se limpia al cerrar HyperSuck."
+                                title = "Auto-Auditoría Silenciosa en Vivo (8 s)",
+                                whatItDoes = "Actualiza sin bloquear la pantalla tu temperatura, RAM libre, ZRAM y servicios cada 8 segundos (y automáticamente tras cada optimización) SOLO mientras HyperSuck está abierta.",
+                                whatItAffects = "Consumo mínimo (~0.1 % CPU cada 8 s). Al minimizar o cerrar HyperSuck se detiene al instante (0 % consumo en segundo plano).",
+                                howToRevert = "Toca el chip 'En vivo · 8s' para pausarla cuando quieras."
                             )
                         )
                     })

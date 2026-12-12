@@ -8,6 +8,7 @@ import com.megabyte11.hypersuck.core.debug.DebugLogger
 import com.megabyte11.hypersuck.core.shizuku.ShizukuEngineMode
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
 import com.megabyte11.hypersuck.domain.model.*
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -28,7 +29,9 @@ data class MainUiState(
     val backupDate: String? = null,
     val activeInfoSheet: InfoDialogContent? = null,
     val activeProfilePreview: QuickProfile? = null,
-    val showDebugConsole: Boolean = false
+    val showDebugConsole: Boolean = false,
+    val liveAutoAuditEnabled: Boolean = true,
+    val isSilentAuditing: Boolean = false
 )
 
 class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
@@ -67,6 +70,47 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     fun openDebugConsole() = _state.update { it.copy(showDebugConsole = true) }
 
     fun closeDebugConsole() = _state.update { it.copy(showDebugConsole = false) }
+
+    fun toggleLiveAutoAudit() {
+        _state.update { it.copy(liveAutoAuditEnabled = !it.liveAutoAuditEnabled) }
+    }
+
+    /**
+     * Gentle silent background-of-foreground telemetry poll (every 8s) with ZERO modal spinner
+     * and ZERO execution when app is minimized (driven by foreground LaunchedEffect).
+     */
+    suspend fun runForegroundLiveAuditLoop() {
+        while (true) {
+            delay(8_000L)
+            val st = _state.value
+            if (st.shizukuStatus == ShizukuStatus.CONNECTED && st.liveAutoAuditEnabled && !st.isBusy && !st.isSilentAuditing) {
+                silentRefreshTelemetryOnly()
+            }
+        }
+    }
+
+    private suspend fun silentRefreshTelemetryOnly() {
+        _state.update { it.copy(isSilentAuditing = true) }
+        try {
+            val telemetry = app.telemetryRepository.readTelemetry()
+            val sample = TelemetrySample(
+                timestampMs = System.currentTimeMillis(),
+                batteryTempC = telemetry.batteryTempC,
+                ramAvailableMb = telemetry.memAvailableMb,
+                runningServices = telemetry.runningServicesCount
+            )
+            _state.update { cur ->
+                cur.copy(
+                    telemetry = telemetry,
+                    telemetryHistory = (cur.telemetryHistory + sample).takeLast(18)
+                )
+            }
+        } catch (_: Throwable) {
+            // Silent poll never interrupts UI
+        } finally {
+            _state.update { it.copy(isSilentAuditing = false) }
+        }
+    }
 
     fun getShizukuDiagnostics(): String = app.shizukuClient.diagnosticsSummary()
 
@@ -159,6 +203,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
                 backupDate = app.optimizationRepository.backupDate()
             )
         }
+        silentRefreshTelemetryOnly()
         val verified = states[item.id] == enableOptimized
         _snackbar.tryEmit(
             if (verified) "Verificado: ${item.title}" else "Aplicado (verifica si HyperOS lo protege en tu build)."
@@ -217,6 +262,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         val res = app.debloatRepository.removeOrNeutralize(entry)
         val updated = app.debloatRepository.loadCatalogStatus()
         _state.update { it.copy(debloatList = updated) }
+        silentRefreshTelemetryOnly()
         _snackbar.tryEmit(res.message)
     }
 
@@ -224,6 +270,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         val (_, msg) = app.debloatRepository.restorePackage(entry.packageName)
         val updated = app.debloatRepository.loadCatalogStatus()
         _state.update { it.copy(debloatList = updated) }
+        silentRefreshTelemetryOnly()
         _snackbar.tryEmit("${entry.name}: $msg")
     }
 
@@ -232,6 +279,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             app.containmentRepository.applyContainment(item, level)
             val updated = app.containmentRepository.loadUserAppsContainment()
             _state.update { it.copy(containmentApps = updated) }
+            silentRefreshTelemetryOnly()
             _snackbar.tryEmit("${item.label} → ${level.label} (stay_stopped aplicado)")
         }
 
