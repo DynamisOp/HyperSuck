@@ -264,9 +264,17 @@ fun MascotSlot(
         modifier = Modifier
             .size(size)
             .clip(RoundedCornerShape(18.dp))
-            .background(ObsidianColors.BgDeep.copy(alpha = 0.65f))
-            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(18.dp)),
-        contentAlignment = Alignment.Center
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        accent.copy(alpha = 0.30f),
+                        Color(0xFF15294D),
+                        ObsidianColors.BgDeep
+                    )
+                )
+            )
+            .border(1.2.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(18.dp)),
+        contentAlignment = Alignment.BottomCenter
     ) {
         Image(
             painter = painterResource(id = drawableRes),
@@ -274,7 +282,7 @@ fun MascotSlot(
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(6.dp)
+                .padding(top = 4.dp, start = 2.dp, end = 2.dp)
         )
     }
 }
