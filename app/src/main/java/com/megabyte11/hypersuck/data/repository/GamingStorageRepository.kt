@@ -116,7 +116,12 @@ class GamingStorageRepository(
     suspend fun applyCmdGameProfile(packageName: String, downscale: String, fps: Int): Pair<Boolean, String> {
         val dsArg = if (downscale == "disable") "--downscale disable" else "--downscale $downscale"
         val res = shell.exec("cmd game set --mode 4 $dsArg --fps $fps $packageName")
-        return res.isSuccess to res.combinedOutput.ifBlank { "Perfil aplicado ($downscale / $fps FPS)." }
+        if (!res.isSuccess && res.exitCode == 255) {
+            return false to "Esta app no declara categoría de juego en Android; cmd game solo aplica a juegos oficiales."
+        }
+        return res.isSuccess to res.combinedOutput.ifBlank {
+            if (downscale == "disable") "Restaurado a Nativo 100 %." else "Perfil aplicado ($downscale · $fps FPS)."
+        }
     }
 
     suspend fun runFstrimAndArtCleanup(): String {

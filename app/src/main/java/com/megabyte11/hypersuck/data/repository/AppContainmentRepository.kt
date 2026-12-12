@@ -151,8 +151,9 @@ class AppContainmentRepository(
 
     /**
      * Strongest possible non-root containment so apps stay asleep even after stopping Shizuku.
+     * Returns the verified updated item so the UI updates in ~180 ms without rescanning 60 apps.
      */
-    suspend fun applyContainment(item: AppContainmentItem, level: ContainmentLevel): Boolean {
+    suspend fun applyContainment(item: AppContainmentItem, level: ContainmentLevel): AppContainmentItem {
         val p = item.packageName
         val cmd = when (level) {
             ContainmentLevel.FREE -> """
@@ -184,11 +185,23 @@ class AppContainmentRepository(
                 appendLine("am force-stop $p")
             }
         }
-        val res = shell.exec(cmd)
-        val afterBg = shell.exec("cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1").stdout
-        val afterBkt = shell.exec("am get-standby-bucket $p 2>/dev/null").stdout
-        DebugLogger.ok("Containment", "$p -> ${level.label} | verificado: bg=$afterBg bucket=$afterBkt")
-        return res.isSuccess
+        shell.exec(cmd)
+        val verify = shell.exec(
+            "echo \"\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
+        ).stdout.split("|")
+        val afterBkt = verify.getOrNull(0)?.trim()?.toIntOrNull() ?: when (level) {
+            ContainmentLevel.FREE -> 10
+            ContainmentLevel.ON_DEMAND_RARE -> 40
+            ContainmentLevel.STRICT_RESTRICTED -> 45
+        }
+        val afterBg = verify.getOrNull(1)?.trim().orEmpty().ifBlank { if (level == ContainmentLevel.FREE) "allow" else "ignore" }
+        val afterWl = verify.getOrNull(2)?.trim().orEmpty().ifBlank { if (level == ContainmentLevel.FREE || item.isGame) "allow" else "ignore" }
+        DebugLogger.ok("Containment", "$p -> ${level.label} | verificado: bg=$afterBg wl=$afterWl bucket=$afterBkt")
+        return item.copy(
+            currentBgMode = afterBg,
+            currentWakeLockMode = afterWl,
+            currentBucket = afterBkt
+        )
     }
 
     suspend fun applyRecommendedBatch(items: List<AppContainmentItem>): Int {

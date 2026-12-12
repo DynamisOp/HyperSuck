@@ -228,6 +228,17 @@ fun DebloatScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            if (entry.tier == DebloatTier.CAUTION_ECOSYSTEM && selectedFilter != "TRASH") {
+                                Spacer(Modifier.height(3.dp))
+                                Text(
+                                    text = entry.ecosystemWarning,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = ObsidianColors.AmberWarn,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                         InfoIconButton(onClick = {
                             onShowInfo(

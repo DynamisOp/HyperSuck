@@ -288,11 +288,16 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
 
     fun setAppContainment(item: AppContainmentItem, level: ContainmentLevel) =
         runBusy("Aplicando ${level.label} a ${item.label}...", celebrate = true) {
-            app.containmentRepository.applyContainment(item, level)
-            val updated = app.containmentRepository.loadUserAppsContainment()
-            _state.update { it.copy(containmentApps = updated) }
+            val updatedItem = app.containmentRepository.applyContainment(item, level)
+            _state.update { cur ->
+                cur.copy(
+                    containmentApps = cur.containmentApps.map {
+                        if (it.packageName == updatedItem.packageName) updatedItem else it
+                    }
+                )
+            }
             silentRefreshTelemetryOnly()
-            _snackbar.tryEmit("${item.label} → ${level.label} (stay_stopped aplicado)")
+            _snackbar.tryEmit("${item.label} → ${level.label}")
         }
 
     fun applyAllRecommendedContainment() = runBusy("Aplicando contención estricta + stay_stopped...", celebrate = true) {

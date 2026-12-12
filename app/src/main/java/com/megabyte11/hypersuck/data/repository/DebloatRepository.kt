@@ -78,10 +78,10 @@ class DebloatRepository(
             )
         }
 
-        // Tier 1: Official Shizuku Binder IPackageInstaller (same mechanism as Canta)
+        // Tier 1: Official Shizuku Binder PackageInstaller (same mechanism as Canta)
         val (binderOk, binderMsg) = shizukuPm.uninstallForUser0ViaBinder(entry.packageName)
         if (binderOk) {
-            val check = shell.exec("pm path ${entry.packageName}")
+            val check = shell.exec("pm list packages | grep -x 'package:${entry.packageName}' || true")
             if (check.stdout.isBlank()) {
                 DebugLogger.ok("Debloat", "Nivel 1 (Shizuku Binder) desinstaló ${entry.packageName}")
                 return DebloatActionResult(
@@ -89,7 +89,7 @@ class DebloatRepository(
                     uninstalled = true,
                     suspended = false,
                     neutralizedViaAppOps = false,
-                    message = "Desinstalado limpiamente vía Shizuku Binder (restaurable en Papelera)."
+                    message = "Desinstalado limpiamente vía Shizuku (restaurable en Papelera)."
                 )
             }
         } else {
