@@ -3,6 +3,9 @@
 -keep class com.megabyte11.hypersuck.shizuku.IShellService$* { *; }
 -keep class rikka.shizuku.** { *; }
 -dontwarn rikka.shizuku.**
+-keep class org.lsposed.hiddenapibypass.** { *; }
+-dontwarn org.lsposed.hiddenapibypass.**
+-keep class com.megabyte11.hypersuck.core.shizuku.ShizukuPackageManager { *; }
 
 # Kotlinx Serialization
 -keepattributes *Annotation*, InnerClasses

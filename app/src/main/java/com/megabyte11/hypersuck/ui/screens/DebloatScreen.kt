@@ -42,24 +42,24 @@ fun DebloatScreen(
     }
 
     val safeCount = remember(state.debloatList) {
-        state.debloatList.count { it.tier == DebloatTier.SAFE && it.isInstalled }
+        state.debloatList.count { it.tier == DebloatTier.SAFE && it.isInstalled && !it.isSuspended }
     }
     val ecoCount = remember(state.debloatList) {
-        state.debloatList.count { it.tier == DebloatTier.CAUTION_ECOSYSTEM && it.isInstalled }
+        state.debloatList.count { it.tier == DebloatTier.CAUTION_ECOSYSTEM && it.isInstalled && !it.isSuspended }
     }
     val lockedCount = remember(state.debloatList) {
         state.debloatList.count { it.tier == DebloatTier.PROTECTED_LOCKED }
     }
     val trashCount = remember(state.debloatList) {
-        state.debloatList.count { !it.isInstalled && it.tier != DebloatTier.PROTECTED_LOCKED }
+        state.debloatList.count { (!it.isInstalled || it.isSuspended) && it.tier != DebloatTier.PROTECTED_LOCKED }
     }
 
     val filtered = remember(state.debloatList, selectedFilter) {
         when (selectedFilter) {
-            "SAFE" -> state.debloatList.filter { it.tier == DebloatTier.SAFE && it.isInstalled }
-            "CAUTION" -> state.debloatList.filter { it.tier == DebloatTier.CAUTION_ECOSYSTEM && it.isInstalled }
+            "SAFE" -> state.debloatList.filter { it.tier == DebloatTier.SAFE && it.isInstalled && !it.isSuspended }
+            "CAUTION" -> state.debloatList.filter { it.tier == DebloatTier.CAUTION_ECOSYSTEM && it.isInstalled && !it.isSuspended }
             "LOCKED" -> state.debloatList.filter { it.tier == DebloatTier.PROTECTED_LOCKED }
-            else -> state.debloatList.filter { !it.isInstalled && it.tier != DebloatTier.PROTECTED_LOCKED }
+            else -> state.debloatList.filter { (!it.isInstalled || it.isSuspended) && it.tier != DebloatTier.PROTECTED_LOCKED }
         }
     }
 
@@ -263,7 +263,11 @@ fun DebloatScreen(
                                 StatusPill("Solo sin ecosistema", ObsidianColors.AmberWarn, Icons.Rounded.DevicesOther)
                             }
                             selectedFilter == "TRASH" -> {
-                                StatusPill("Eliminada", ObsidianColors.CyanNeon, Icons.Rounded.DeleteOutline)
+                                if (entry.isSuspended) {
+                                    StatusPill("Congelada (HyperOS 4)", ObsidianColors.VioletCyber, Icons.Rounded.AcUnit)
+                                } else {
+                                    StatusPill("Desinstalada", ObsidianColors.CyanNeon, Icons.Rounded.DeleteOutline)
+                                }
                             }
                             else -> {
                                 StatusPill("Seguro de quitar", ObsidianColors.EmeraldCool, Icons.Rounded.CheckCircle)

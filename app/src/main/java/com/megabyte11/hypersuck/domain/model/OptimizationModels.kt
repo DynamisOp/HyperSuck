@@ -55,6 +55,7 @@ data class DebloatEntry(
     val whatItDoes: String,
     val ecosystemWarning: String,
     val isInstalled: Boolean = false,
+    val isSuspended: Boolean = false,
     val isAppOpsNeutralized: Boolean = false
 )
 

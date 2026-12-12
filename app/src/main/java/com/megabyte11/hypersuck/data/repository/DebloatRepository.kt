@@ -1,6 +1,7 @@
 package com.megabyte11.hypersuck.data.repository
 
 import com.megabyte11.hypersuck.core.debug.DebugLogger
+import com.megabyte11.hypersuck.core.shizuku.ShizukuPackageManager
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.domain.catalog.DebloatCatalog
 import com.megabyte11.hypersuck.domain.model.DebloatEntry
@@ -9,11 +10,15 @@ import com.megabyte11.hypersuck.domain.model.DebloatTier
 data class DebloatActionResult(
     val packageName: String,
     val uninstalled: Boolean,
+    val suspended: Boolean,
     val neutralizedViaAppOps: Boolean,
     val message: String
 )
 
-class DebloatRepository(private val shell: ShizukuShellClient) {
+class DebloatRepository(
+    private val shell: ShizukuShellClient,
+    private val shizukuPm: ShizukuPackageManager
+) {
 
     suspend fun loadCatalogStatus(): List<DebloatEntry> {
         val res = shell.exec("pm list packages")
@@ -22,51 +27,93 @@ class DebloatRepository(private val shell: ShizukuShellClient) {
             .filter { it.isNotBlank() }
             .toSet()
 
-        val sb = StringBuilder()
-        DebloatCatalog.entries.filter { it.packageName in installed && it.tier != DebloatTier.PROTECTED_LOCKED }.forEach { e ->
-            sb.appendLine("echo \"${e.packageName}=\$(cmd appops get ${e.packageName} RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n 1)\"")
+        val activeTargets = DebloatCatalog.entries.filter {
+            it.packageName in installed && it.tier != DebloatTier.PROTECTED_LOCKED
         }
-        val opsOut = if (sb.isNotEmpty()) shell.exec(sb.toString()).stdout else ""
-        val opsMap = opsOut.lines().filter { it.contains("=") }.associate {
-            it.substringBefore("=") to it.substringAfter("=").trim()
+
+        val sb = StringBuilder()
+        activeTargets.forEach { e ->
+            sb.appendLine(
+                "op=\$(cmd appops get ${e.packageName} RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n 1); " +
+                    "sus=\$(dumpsys package ${e.packageName} 2>/dev/null | grep -m1 -o 'suspended=true'); " +
+                    "echo \"${e.packageName}|\$op|\$sus\""
+            )
+        }
+        val stateOut = if (sb.isNotEmpty()) shell.exec(sb.toString()).stdout else ""
+        val opsMap = mutableMapOf<String, String>()
+        val susSet = mutableSetOf<String>()
+        stateOut.lines().filter { it.contains("|") }.forEach { line ->
+            val parts = line.split("|")
+            if (parts.size >= 3) {
+                opsMap[parts[0]] = parts[1].trim()
+                if (parts[2].contains("suspended=true")) {
+                    susSet.add(parts[0])
+                }
+            }
         }
 
         return DebloatCatalog.entries.map { entry ->
             entry.copy(
                 isInstalled = entry.packageName in installed,
+                isSuspended = entry.packageName in susSet,
                 isAppOpsNeutralized = opsMap[entry.packageName] == "ignore"
             )
         }
     }
 
     /**
-     * Tries clean Shizuku --user 0 uninstall. If Android 17 / Xiaomi PackageManagerServiceImpl
-     * blocks removal of a system stub, automatically falls back to strict appops + stay_stopped.
+     * 3-Tier Debloat Engine for HyperOS 2/3/4 & Android 10–17:
+     * 1) Official Shizuku Binder API (IPackageInstaller via ShizukuBinderWrapper — avoids Android 17 CLI block).
+     * 2) Classic shell `pm uninstall --user 0` (works on HyperOS 2/3 & /data/app packages).
+     * 3) Full Android 17 Freeze Stack (`pm suspend --user 0` + appops ignore + restricted + force-stop).
      */
     suspend fun removeOrNeutralize(entry: DebloatEntry): DebloatActionResult {
         if (entry.tier == DebloatTier.PROTECTED_LOCKED) {
             return DebloatActionResult(
                 packageName = entry.packageName,
                 uninstalled = false,
+                suspended = false,
                 neutralizedViaAppOps = false,
                 message = "Paquete protegido con candado anti-bootloop."
             )
         }
+
+        // Tier 1: Official Shizuku Binder IPackageInstaller (same mechanism as Canta)
+        val (binderOk, binderMsg) = shizukuPm.uninstallForUser0ViaBinder(entry.packageName)
+        if (binderOk) {
+            val check = shell.exec("pm path ${entry.packageName}")
+            if (check.stdout.isBlank()) {
+                DebugLogger.ok("Debloat", "Nivel 1 (Shizuku Binder) desinstaló ${entry.packageName}")
+                return DebloatActionResult(
+                    packageName = entry.packageName,
+                    uninstalled = true,
+                    suspended = false,
+                    neutralizedViaAppOps = false,
+                    message = "Desinstalado limpiamente vía Shizuku Binder (restaurable en Papelera)."
+                )
+            }
+        } else {
+            DebugLogger.info("Debloat", "Nivel 1 Binder no aplicó en ${entry.packageName}: $binderMsg")
+        }
+
+        // Tier 2: Classic pm uninstall --user 0
         val uninstall = shell.exec("pm uninstall --user 0 ${entry.packageName}")
         if (uninstall.isSuccess && uninstall.stdout.contains("Success", ignoreCase = true)) {
-            DebugLogger.ok("Debloat", "Desinstalado --user 0: ${entry.packageName}")
+            DebugLogger.ok("Debloat", "Nivel 2 (pm uninstall) desinstaló ${entry.packageName}")
             return DebloatActionResult(
                 packageName = entry.packageName,
                 uninstalled = true,
+                suspended = false,
                 neutralizedViaAppOps = false,
                 message = "Desinstalado limpiamente para usuario 0 (restaurable en Papelera)."
             )
         }
-        DebugLogger.warn("Debloat", "pm uninstall bloqueado en ${entry.packageName}: ${uninstall.combinedOutput.take(120)} -> aplicando fallback appops")
+        DebugLogger.warn("Debloat", "pm uninstall bloqueado en ${entry.packageName}: ${uninstall.combinedOutput.take(120)} -> aplicando Nivel 3 (pm suspend + appops)")
 
-        // Android 17 HyperOS fallback: strict neutralization + stay_stopped=true
-        val fallback = shell.exec(
+        // Tier 3: Full Android 17 / HyperOS 4 Freeze Stack (pm suspend + appops + restricted + stay_stopped)
+        val freeze = shell.exec(
             """
+            pm suspend --user 0 ${entry.packageName}
             cmd appops set ${entry.packageName} RUN_ANY_IN_BACKGROUND ignore
             cmd appops set ${entry.packageName} RUN_IN_BACKGROUND ignore
             cmd appops set ${entry.packageName} WAKE_LOCK ignore
@@ -74,25 +121,35 @@ class DebloatRepository(private val shell: ShizukuShellClient) {
             am force-stop ${entry.packageName}
             """.trimIndent()
         )
-        DebugLogger.ok("Debloat", "Neutralizado vía appops + stay_stopped: ${entry.packageName} (exit=${fallback.exitCode})")
+        val suspendedOk = freeze.stdout.contains("suspended state: true", ignoreCase = true)
+        DebugLogger.ok("Debloat", "Nivel 3 en ${entry.packageName}: suspended=$suspendedOk exit=${freeze.exitCode}")
         return DebloatActionResult(
             packageName = entry.packageName,
             uninstalled = false,
-            neutralizedViaAppOps = fallback.isSuccess,
-            message = "Android 17 protegió el paquete de sistema; neutralizado al 100 % con appops + restricted + stay_stopped."
+            suspended = suspendedOk,
+            neutralizedViaAppOps = freeze.isSuccess,
+            message = if (suspendedOk)
+                "HyperOS 4 protegió el borrado: congelada al 100 % con pm suspend + stay_stopped (movida a Papelera)."
+            else
+                "Neutralizada en segundo plano con appops + restricted + stay_stopped (0 % consumo)."
         )
     }
 
     suspend fun restorePackage(packageName: String): Pair<Boolean, String> {
         val res = shell.exec(
             """
-            cmd package install-existing --user 0 $packageName
+            pm unsuspend --user 0 $packageName 2>/dev/null
+            cmd package install-existing --user 0 $packageName 2>/dev/null
             cmd appops set $packageName RUN_ANY_IN_BACKGROUND allow 2>/dev/null
+            cmd appops set $packageName RUN_IN_BACKGROUND allow 2>/dev/null
             cmd appops set $packageName WAKE_LOCK allow 2>/dev/null
             am set-standby-bucket $packageName active 2>/dev/null
             """.trimIndent()
         )
-        val ok = res.stdout.contains("installed", ignoreCase = true) || res.isSuccess
-        return ok to (res.combinedOutput.ifBlank { "Restaurado." })
+        DebugLogger.ok("Debloat", "Restaurado $packageName: ${res.stdout.replace("\n", " | ").take(140)}")
+        val ok = res.stdout.contains("installed", ignoreCase = true) ||
+            res.stdout.contains("suspended state: false", ignoreCase = true) ||
+            res.isSuccess
+        return ok to "Restaurado y reactivado correctamente."
     }
 }

@@ -13,8 +13,8 @@ android {
         applicationId = "com.megabyte11.hypersuck"
         minSdk = 29
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.0.8-beta"
+        versionCode = 10
+        versionName = "1.0.9-beta"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -99,6 +99,7 @@ dependencies {
     val shizukuVersion = "13.1.5"
     implementation("dev.rikka.shizuku:api:$shizukuVersion")
     implementation("dev.rikka.shizuku:provider:$shizukuVersion")
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

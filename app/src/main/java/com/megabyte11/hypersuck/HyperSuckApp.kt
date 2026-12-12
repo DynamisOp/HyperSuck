@@ -1,17 +1,22 @@
 package com.megabyte11.hypersuck
 
 import android.app.Application
+import android.os.Build
 import com.megabyte11.hypersuck.core.backup.SnapshotManager
 import com.megabyte11.hypersuck.core.debug.DebugLogger
+import com.megabyte11.hypersuck.core.shizuku.ShizukuPackageManager
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.data.repository.AppContainmentRepository
 import com.megabyte11.hypersuck.data.repository.DebloatRepository
 import com.megabyte11.hypersuck.data.repository.GamingStorageRepository
 import com.megabyte11.hypersuck.data.repository.OptimizationRepository
 import com.megabyte11.hypersuck.data.repository.SystemTelemetryRepository
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 class HyperSuckApp : Application() {
     lateinit var shizukuClient: ShizukuShellClient
+        private set
+    lateinit var shizukuPackageManager: ShizukuPackageManager
         private set
     lateinit var snapshotManager: SnapshotManager
         private set
@@ -28,12 +33,16 @@ class HyperSuckApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            runCatching { HiddenApiBypass.addHiddenApiExemptions("") }
+        }
         DebugLogger.init(this)
         shizukuClient = ShizukuShellClient(this)
+        shizukuPackageManager = ShizukuPackageManager(this)
         snapshotManager = SnapshotManager(this)
         telemetryRepository = SystemTelemetryRepository(shizukuClient)
         optimizationRepository = OptimizationRepository(shizukuClient, snapshotManager)
-        debloatRepository = DebloatRepository(shizukuClient)
+        debloatRepository = DebloatRepository(shizukuClient, shizukuPackageManager)
         containmentRepository = AppContainmentRepository(this, shizukuClient)
         gamingStorageRepository = GamingStorageRepository(this, shizukuClient)
     }
