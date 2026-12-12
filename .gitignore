@@ -1,0 +1,21 @@
+# Gradle & Build
+.gradle/
+build/
+app/build/
+captures/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Keystores & secrets
+*.jks
+*.keystore
+keystore.properties
+
+# Logs & temporary files
+*.log
+*.apk
+!docs/*.apk

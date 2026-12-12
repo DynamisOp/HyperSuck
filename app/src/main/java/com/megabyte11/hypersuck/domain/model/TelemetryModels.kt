@@ -1,0 +1,60 @@
+package com.megabyte11.hypersuck.domain.model
+
+data class TelemetrySample(
+    val timestampMs: Long,
+    val batteryTempC: Float,
+    val ramAvailableMb: Int,
+    val runningServices: Int
+)
+
+data class DeviceTelemetry(
+    val deviceModel: String = "Desconocido",
+    val osVersion: String = "HyperOS",
+    val androidVersion: String = "",
+    val kernelVersion: String = "",
+    val batteryLevel: Int = 0,
+    val batteryTempC: Float = 0f,
+    val cpuTempC: Float = 0f,
+    val memTotalMb: Int = 0,
+    val memAvailableMb: Int = 0,
+    val swapTotalMb: Int = 0,
+    val swapFreeMb: Int = 0,
+    val runningServicesCount: Int = 0,
+    val ufsLatencyMs: Int = -1,
+    val dataFreePercent: Int = -1,
+    val batteryHealthPercent: Int = -1,
+    val isMemoryExtensionOn: Boolean = false,
+    val autoSyncEnabled: Boolean = false,
+    val hasGhostUser999: Boolean = false,
+    val privateDnsMode: String = "off",
+    val privateDnsHost: String = "",
+    val screenTimeoutMs: Int = 120000,
+    val animationRate: Int = 1,
+    val lockedAppsRaw: String = ""
+) {
+    val memUsedPercent: Int
+        get() = if (memTotalMb > 0) (((memTotalMb - memAvailableMb) * 100f) / memTotalMb).toInt() else 0
+
+    val isCoolAndHealthy: Boolean
+        get() = batteryTempC in 1f..38.0f
+}
+
+data class JoyoseLiveInfo(
+    val installedVersion: String = "No detectado",
+    val cloudVersion: String = "N/A",
+    val thermalThresholdRaw: String = "44°C",
+    val rtEnabled: Boolean = false,
+    val gtrEnabled: Boolean = false,
+    val fpsgoRunning: Boolean = false,
+    val magtVersion: String = "N/A",
+    val turboSchedV2: Boolean = false,
+    val mtkGameDriverInstalled: Boolean = false,
+    val angleInstalled: Boolean = false,
+    val highFpsGamesCount: Int = 0
+)
+
+data class CompiledAppInfo(
+    val packageName: String,
+    val label: String,
+    val status: String
+)

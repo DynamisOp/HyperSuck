@@ -1,0 +1,228 @@
+package com.megabyte11.hypersuck.data.repository
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
+import com.megabyte11.hypersuck.domain.model.AppContainmentItem
+import com.megabyte11.hypersuck.domain.model.ContainmentLevel
+
+class AppContainmentRepository(
+    private val context: Context,
+    private val shell: ShizukuShellClient
+) {
+    companion object {
+        // Never touch messaging, banking, auth, alarms, VPN, monitoring, or Shizuku
+        val PROTECTED_CRITICAL_PACKAGES = setOf(
+            "com.whatsapp",
+            "com.whatsapp.w4b",
+            "org.telegram.messenger",
+            "com.discord",
+            "org.thoughtcrime.securesms",
+            "com.microsoft.office.outlook",
+            "com.nequi.MobileApp",
+            "com.nu.production",
+            "com.google.android.apps.walletnfcrel",
+            "com.google.android.apps.authenticator2",
+            "com.valvesoftware.android.steam.community",
+            "com.android.deskclock",
+            "com.paget96.batteryguru",
+            "moe.shizuku.privileged.api",
+            "com.deniscerri.ytdl",
+            "com.junkfood.seal",
+            "com.nordvpn.android",
+            "com.termux",
+            "ph.spacedesk.beta",
+            "com.google.android.gms",
+            "com.megabyte11.hypersuck"
+        )
+
+        val HIGH_DRAIN_STRICT_PACKAGES = setOf(
+            "co.com.myWom",
+            "com.alibaba.aliexpresshd",
+            "com.einnovation.temu",
+            "com.zhiliaoapp.musically",
+            "com.ss.android.ugc.aweme",
+            "cn.wps.moffice_eng",
+            "com.pinterest",
+            "com.radolyn.ayugram",
+            "en.hyperosdownloader",
+            "com.mi.global.bbs",
+            "com.instagram.android",
+            "com.instagram.lite",
+            "com.facebook.katana"
+        )
+
+        val UNUSED_SYSTEM_DAEMONS = listOf(
+            "com.xiaomi.continuity.sdkapp",
+            "com.xiaomi.hypercomm",
+            "com.xiaomi.mis",
+            "com.xiaomi.aiservice",
+            "com.xiaomi.aicr",
+            "com.milink.service",
+            "com.miui.thirdappassistant",
+            "com.mi.healthglobal",
+            "com.miui.cleaner",
+            "com.miui.phrase",
+            "com.google.android.aicore",
+            "com.google.android.apps.restore",
+            "com.google.android.apps.setupwizard.searchselector",
+            "com.android.dreams.phototable",
+            "com.android.bookmarkprovider",
+            "com.google.android.partnersetup"
+        )
+
+        val KNOWN_GAME_PACKAGES = setOf(
+            "com.roblox.client",
+            "com.epicgames.fortnite",
+            "com.armsx2",
+            "com.cotl.port",
+            "app.gamenative",
+            "com.msandroid.mobileNF",
+            "org.nx2a.t010035f022078000",
+            "com.tboi.rebirth",
+            "com.kurogame.wutheringwaves.global",
+            "com.HoYoverse.Nap",
+            "com.miHoYo.GenshinImpact",
+            "com.activision.callofduty.shooter",
+            "com.tencent.ig"
+        )
+    }
+
+    suspend fun loadUserAppsContainment(): List<AppContainmentItem> {
+        val pm = context.packageManager
+        val lockedRaw = shell.exec("settings get system locked_apps").stdout
+
+        val installedApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+            .filter { (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 }
+            .sortedBy { pm.getApplicationLabel(it).toString().lowercase() }
+
+        val sb = StringBuilder()
+        installedApps.forEach { app ->
+            val p = app.packageName
+            sb.appendLine(
+                "echo \"$p|\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
+            )
+        }
+        val out = shell.exec(sb.toString()).stdout
+        val stateMap = out.lines()
+            .filter { it.contains("|") }
+            .associate { line ->
+                val parts = line.split("|")
+                parts[0] to Triple(
+                    parts.getOrNull(1)?.trim()?.toIntOrNull() ?: 10,
+                    parts.getOrNull(2)?.trim().orEmpty().ifBlank { "allow" },
+                    parts.getOrNull(3)?.trim().orEmpty().ifBlank { "allow" }
+                )
+            }
+
+        return installedApps.map { app ->
+            val pkg = app.packageName
+            val isGame = (app.category == ApplicationInfo.CATEGORY_GAME) || pkg in KNOWN_GAME_PACKAGES
+            val isProtected = pkg in PROTECTED_CRITICAL_PACKAGES
+            val recommended = when {
+                isProtected -> ContainmentLevel.FREE
+                pkg in HIGH_DRAIN_STRICT_PACKAGES -> ContainmentLevel.STRICT_RESTRICTED
+                else -> ContainmentLevel.ON_DEMAND_RARE
+            }
+            val (bucket, bg, wl) = stateMap[pkg] ?: Triple(10, "allow", "allow")
+            AppContainmentItem(
+                packageName = pkg,
+                label = pm.getApplicationLabel(app).toString(),
+                isSystem = false,
+                isProtectedCritical = isProtected,
+                isGame = isGame,
+                recommendedLevel = recommended,
+                currentBgMode = bg,
+                currentWakeLockMode = wl,
+                currentBucket = bucket,
+                isInLockedApps = lockedRaw.contains("\"$pkg\"")
+            )
+        }
+    }
+
+    /**
+     * Strongest possible non-root containment so apps stay asleep even after stopping Shizuku.
+     */
+    suspend fun applyContainment(item: AppContainmentItem, level: ContainmentLevel): Boolean {
+        val p = item.packageName
+        val cmd = when (level) {
+            ContainmentLevel.FREE -> """
+                cmd appops set $p RUN_ANY_IN_BACKGROUND allow
+                cmd appops set $p RUN_IN_BACKGROUND allow
+                cmd appops set $p WAKE_LOCK allow
+                cmd appops set $p SCHEDULE_EXACT_ALARM default
+                am set-standby-bucket $p active
+            """.trimIndent()
+
+            ContainmentLevel.ON_DEMAND_RARE -> buildString {
+                appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
+                appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
+                if (!item.isGame) {
+                    appendLine("cmd appops set $p WAKE_LOCK ignore")
+                }
+                appendLine("am set-standby-bucket $p rare")
+                appendLine("am force-stop $p")
+            }
+
+            ContainmentLevel.STRICT_RESTRICTED -> buildString {
+                appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
+                appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
+                if (!item.isGame) {
+                    appendLine("cmd appops set $p WAKE_LOCK ignore")
+                    appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM ignore")
+                }
+                appendLine("am set-standby-bucket $p restricted")
+                appendLine("am force-stop $p")
+            }
+        }
+        return shell.exec(cmd).isSuccess
+    }
+
+    suspend fun applyRecommendedBatch(items: List<AppContainmentItem>): Int {
+        val targets = items.filter { !it.isProtectedCritical }
+        val sb = StringBuilder()
+        targets.forEach { item ->
+            val p = item.packageName
+            sb.appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore 2>/dev/null")
+            sb.appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore 2>/dev/null")
+            if (!item.isGame) {
+                sb.appendLine("cmd appops set $p WAKE_LOCK ignore 2>/dev/null")
+            }
+            if (item.recommendedLevel == ContainmentLevel.STRICT_RESTRICTED) {
+                if (!item.isGame) sb.appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM ignore 2>/dev/null")
+                sb.appendLine("am set-standby-bucket $p restricted 2>/dev/null")
+            } else {
+                sb.appendLine("am set-standby-bucket $p rare 2>/dev/null")
+            }
+            sb.appendLine("am force-stop $p 2>/dev/null")
+        }
+        // Also cold-stop unused system daemons using Android 17 stay_stopped=true
+        UNUSED_SYSTEM_DAEMONS.forEach { d ->
+            sb.appendLine("cmd appops set $d RUN_ANY_IN_BACKGROUND ignore 2>/dev/null")
+            sb.appendLine("cmd appops set $d WAKE_LOCK ignore 2>/dev/null")
+            sb.appendLine("am set-standby-bucket $d restricted 2>/dev/null")
+            sb.appendLine("am force-stop $d 2>/dev/null")
+        }
+        shell.exec(sb.toString())
+        return targets.size + UNUSED_SYSTEM_DAEMONS.size
+    }
+
+    suspend fun coldStopSystemDaemonsOnly(): Int {
+        val sb = StringBuilder()
+        UNUSED_SYSTEM_DAEMONS.forEach { d ->
+            sb.appendLine("cmd appops set $d RUN_ANY_IN_BACKGROUND ignore 2>/dev/null")
+            sb.appendLine("cmd appops set $d WAKE_LOCK ignore 2>/dev/null")
+            sb.appendLine("am set-standby-bucket $d restricted 2>/dev/null")
+            sb.appendLine("am force-stop $d 2>/dev/null")
+        }
+        shell.exec(sb.toString())
+        return UNUSED_SYSTEM_DAEMONS.size
+    }
+
+    suspend fun cleanLockedAppsKeepingOnly(keepPackages: List<String>): Boolean {
+        val pkgsJson = keepPackages.joinToString(",") { "\"$it\"" }
+        val payload = """[{"u":0,"pkgs":[$pkgsJson]},{"u":-100,"pkgs":["com.xiaomi.bsgamecenter","com.jeejen.family.miui"]}]"""
+        return shell.exec("settings put system locked_apps '$payload'").isSuccess
+    }
+}

@@ -1,0 +1,113 @@
+package com.megabyte11.hypersuck.domain.model
+
+enum class TweakCategory(val title: String, val subtitle: String) {
+    BLE_ECOSYSTEM("BLE y Ecosistema Xiaomi", "Escaneos pasivos, Offline Find, XiaoAi y accesorios"),
+    NETWORK_DNS("Red, Radio y DNS Privado", "Datos móviles, 5G dual, Wi-Fi wakeup y bloqueo AdGuard"),
+    TELEMETRY_AI("Telemetría, Logs e IA Invasiva", "Reportes de error, raspado de pantalla y Perfetto"),
+    DISPLAY_UX("Pantalla, Animaciones e Interfaz", "Tasa adaptativa 60–120 Hz, velocidad launcher y burbujas"),
+    ANDROID_ENGINE("Motor Android 17 y Doze", "Auto-restricción abusiva, Phantom Processes y Doze")
+}
+
+enum class TweakBackend {
+    SETTINGS_GLOBAL,
+    SETTINGS_SECURE,
+    SETTINGS_SYSTEM,
+    DEVICE_CONFIG,
+    SYSPROP,
+    DOZE_REMOVE
+}
+
+data class TweakItem(
+    val id: String,
+    val title: String,
+    val shortDesc: String,
+    val detailedInfo: String,
+    val impactNote: String,
+    val revertNote: String,
+    val category: TweakCategory,
+    val backend: TweakBackend,
+    val namespace: String = "",
+    val key: String,
+    val optimizedValue: String,
+    val defaultValue: String,
+    val resetsOnReboot: Boolean = false
+)
+
+enum class DebloatTier(val label: String, val bannerNote: String) {
+    SAFE(
+        label = "Verde · Seguro",
+        bannerNote = "Telemetría, publicidad y stubs preinstalados. 100 % seguro quitarlos: cero impacto en estabilidad o actualizaciones OTA."
+    ),
+    CAUTION_ECOSYSTEM(
+        label = "Amarillo · Solo sin Ecosistema",
+        bannerNote = "IMPORTANTE: Quítalos ÚNICAMENTE si NO usas otros dispositivos Xiaomi (tablet, PC, reloj, Mi Share, Cast) ni herramientas IA de Galería. Si usas ecosistema Xiaomi, déjalos activos."
+    ),
+    PROTECTED_LOCKED(
+        label = "Rojo · Prohibido Tocar",
+        bannerNote = "Protegidos con candado anti-bootloop. Controlan térmicas, carga rápida, 120 Hz, seguridad y arranque de HyperOS."
+    )
+}
+
+data class DebloatEntry(
+    val packageName: String,
+    val name: String,
+    val tier: DebloatTier,
+    val whatItDoes: String,
+    val ecosystemWarning: String,
+    val isInstalled: Boolean = false,
+    val isAppOpsNeutralized: Boolean = false
+)
+
+enum class ContainmentLevel(val label: String) {
+    FREE("Libre"),
+    ON_DEMAND_RARE("Bajo demanda (Rare)"),
+    STRICT_RESTRICTED("Congelada (Strict)")
+}
+
+data class AppContainmentItem(
+    val packageName: String,
+    val label: String,
+    val isSystem: Boolean,
+    val isProtectedCritical: Boolean,
+    val isGame: Boolean,
+    val recommendedLevel: ContainmentLevel,
+    val currentBgMode: String = "allow",
+    val currentWakeLockMode: String = "allow",
+    val currentBucket: Int = 10,
+    val isInLockedApps: Boolean = false
+)
+
+data class GameEntry(
+    val packageName: String,
+    val label: String,
+    val mtkDriverEnabled: Boolean = false,
+    val angleEnabled: Boolean = false,
+    val gameMode: String = "standard",
+    val downscaleInfo: String = "Nativo (100 %)"
+)
+
+data class QuickProfile(
+    val id: String,
+    val name: String,
+    val tagline: String,
+    val badge: String,
+    val whatItDoesList: List<String>,
+    val whatItDoesNotTouch: String,
+    val tweakIds: List<String>,
+    val runPostRebootCleanup: Boolean = false,
+    val runStrictContainment: Boolean = false,
+    val runStorageTrim: Boolean = false
+)
+
+data class MythEntry(
+    val claim: String,
+    val verdict: String,
+    val explanation: String
+)
+
+data class InfoDialogContent(
+    val title: String,
+    val whatItDoes: String,
+    val whatItAffects: String,
+    val howToRevert: String
+)

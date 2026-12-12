@@ -1,0 +1,121 @@
+package com.megabyte11.hypersuck.data.repository
+
+import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
+import com.megabyte11.hypersuck.domain.model.DeviceTelemetry
+import com.megabyte11.hypersuck.domain.model.JoyoseLiveInfo
+
+class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
+
+    suspend fun readTelemetry(): DeviceTelemetry {
+        val script = """
+            echo "MODEL=${'$'}(getprop ro.product.marketname)"
+            echo "MODEL_FALLBACK=${'$'}(getprop ro.product.model)"
+            echo "OS=${'$'}(getprop ro.mi.os.version.incremental)"
+            echo "ANDROID=${'$'}(getprop ro.build.version.release)"
+            echo "KERNEL=${'$'}(uname -r)"
+            echo "BAT_LVL=${'$'}(dumpsys battery | grep -m1 'level:' | awk '{print ${'$'}2}')"
+            echo "BAT_TEMP=${'$'}(dumpsys battery | grep -m1 'temperature:' | awk '{print ${'$'}2}')"
+            echo "CPU_TEMP=${'$'}(dumpsys thermalservice | grep -m1 'mName=CPU' | sed 's/.*mValue=//;s/,.*//')"
+            echo "MEM_TOTAL=${'$'}(grep -m1 'MemTotal:' /proc/meminfo | awk '{print ${'$'}2}')"
+            echo "MEM_AVAIL=${'$'}(grep -m1 'MemAvailable:' /proc/meminfo | awk '{print ${'$'}2}')"
+            echo "SWAP_TOTAL=${'$'}(grep -m1 'SwapTotal:' /proc/meminfo | awk '{print ${'$'}2}')"
+            echo "SWAP_FREE=${'$'}(grep -m1 'SwapFree:' /proc/meminfo | awk '{print ${'$'}2}')"
+            echo "SERVICES=${'$'}(dumpsys activity services | grep -c 'ServiceRecord{')"
+            echo "UFS_LAT=${'$'}(dumpsys diskstats | grep -m1 'Latency:' | sed 's/.*Latency: //;s/ms.*//')"
+            echo "DATA_FREE=${'$'}(dumpsys diskstats | grep -m1 'Data-Free:' | sed 's/.*= //;s/%.*//')"
+            echo "SOH=${'$'}(settings get secure pc_sec_user0_ui_soh)"
+            echo "EXT_RAM=${'$'}(settings get global isExternalRamOn)"
+            echo "AUTOSYNC=${'$'}(dumpsys content | grep -m1 'Auto sync:' | sed 's/.*u0=//;s/ .*//')"
+            echo "USER999=${'$'}(pm list users | grep -c 'UserInfo{999:')"
+            echo "DNS_MODE=${'$'}(settings get global private_dns_mode)"
+            echo "DNS_HOST=${'$'}(settings get global private_dns_specifier)"
+            echo "TIMEOUT=${'$'}(settings get system screen_off_timeout)"
+            echo "ANIM=${'$'}(settings get system miui_home_animation_rate)"
+            echo "LOCKED=${'$'}(settings get system locked_apps)"
+        """.trimIndent()
+
+        val result = shell.exec(script)
+        if (!result.isSuccess && result.stdout.isBlank()) return DeviceTelemetry()
+
+        val map = result.stdout.lines()
+            .filter { it.contains("=") }
+            .associate {
+                val idx = it.indexOf('=')
+                it.substring(0, idx).trim() to it.substring(idx + 1).trim()
+            }
+
+        val marketName = map["MODEL"].orEmpty().ifBlank { map["MODEL_FALLBACK"].orEmpty().ifBlank { "Android" } }
+        val rawBatTemp = map["BAT_TEMP"]?.toFloatOrNull() ?: 0f
+        val batTempC = if (rawBatTemp > 100f) rawBatTemp / 10f else rawBatTemp
+        val cpuTempC = map["CPU_TEMP"]?.toFloatOrNull() ?: 0f
+
+        return DeviceTelemetry(
+            deviceModel = marketName,
+            osVersion = map["OS"].orEmpty().ifBlank { "HyperOS" },
+            androidVersion = map["ANDROID"].orEmpty(),
+            kernelVersion = map["KERNEL"].orEmpty().substringBefore("-android").ifBlank { map["KERNEL"].orEmpty() },
+            batteryLevel = map["BAT_LVL"]?.toIntOrNull() ?: 0,
+            batteryTempC = batTempC,
+            cpuTempC = cpuTempC,
+            memTotalMb = (map["MEM_TOTAL"]?.toLongOrNull() ?: 0L).div(1024).toInt(),
+            memAvailableMb = (map["MEM_AVAIL"]?.toLongOrNull() ?: 0L).div(1024).toInt(),
+            swapTotalMb = (map["SWAP_TOTAL"]?.toLongOrNull() ?: 0L).div(1024).toInt(),
+            swapFreeMb = (map["SWAP_FREE"]?.toLongOrNull() ?: 0L).div(1024).toInt(),
+            runningServicesCount = map["SERVICES"]?.toIntOrNull() ?: 0,
+            ufsLatencyMs = map["UFS_LAT"]?.trim()?.toIntOrNull() ?: -1,
+            dataFreePercent = map["DATA_FREE"]?.trim()?.toIntOrNull() ?: -1,
+            batteryHealthPercent = map["SOH"]?.toIntOrNull() ?: -1,
+            isMemoryExtensionOn = map["EXT_RAM"] == "1",
+            autoSyncEnabled = map["AUTOSYNC"] == "true",
+            hasGhostUser999 = (map["USER999"]?.toIntOrNull() ?: 0) > 0,
+            privateDnsMode = map["DNS_MODE"].orEmpty().ifBlank { "off" },
+            privateDnsHost = map["DNS_HOST"].orEmpty().let { if (it == "null") "" else it },
+            screenTimeoutMs = map["TIMEOUT"]?.toIntOrNull() ?: 120000,
+            animationRate = map["ANIM"]?.toIntOrNull() ?: 1,
+            lockedAppsRaw = map["LOCKED"].orEmpty()
+        )
+    }
+
+    suspend fun readJoyoseLiveInfo(): JoyoseLiveInfo {
+        val script = """
+            echo "J_VER=${'$'}(dumpsys package com.xiaomi.joyose | grep -m1 'versionName=' | sed 's/.*versionName=//')"
+            J_DUMP=${'$'}(dumpsys activity service com.xiaomi.joyose 2>/dev/null)
+            echo "CLOUD=${'$'}(echo "${'$'}J_DUMP" | grep -m1 'the Cloud Version is' | sed 's/.*is //')"
+            echo "THRESH=${'$'}(echo "${'$'}J_DUMP" | grep -m1 'mRecommendPerfThresh:' | sed 's/.*: //')"
+            echo "RT=${'$'}(echo "${'$'}J_DUMP" | grep -m1 'rt enable:' | sed 's/.*: //')"
+            echo "GTR=${'$'}(echo "${'$'}J_DUMP" | grep -m1 'gtr:' | sed 's/.*: //')"
+            HFPS=${'$'}(echo "${'$'}J_DUMP" | grep -m1 'highFPSList:')
+            echo "HFPS_CNT=${'$'}(echo "${'$'}HFPS" | tr ',' '\n' | grep -c ':')"
+            echo "FPSGO=${'$'}(getprop init.svc.fpsgo)"
+            echo "MAGT=${'$'}(getprop ro.vendor.magt.mtk_magt_version)"
+            echo "TURBO=${'$'}(getprop persist.sys.turbosched.enable_v2)"
+            echo "MTK_DRV=${'$'}(pm list packages com.mediatek.mt6989.gamedriver | grep -c gamedriver)"
+            echo "ANGLE=${'$'}(pm list packages com.android.angle | grep -c angle)"
+        """.trimIndent()
+
+        val result = shell.exec(script)
+        if (!result.isSuccess && result.stdout.isBlank()) return JoyoseLiveInfo()
+
+        val map = result.stdout.lines()
+            .filter { it.contains("=") }
+            .associate {
+                val idx = it.indexOf('=')
+                it.substring(0, idx).trim() to it.substring(idx + 1).trim()
+            }
+
+        val threshRaw = map["THRESH"].orEmpty().substringBefore("#").ifBlank { "44" }
+        return JoyoseLiveInfo(
+            installedVersion = map["J_VER"].orEmpty().ifBlank { "No detectado" },
+            cloudVersion = map["CLOUD"].orEmpty().ifBlank { "Sin respuesta" },
+            thermalThresholdRaw = "${threshRaw}°C",
+            rtEnabled = map["RT"] == "true",
+            gtrEnabled = map["GTR"] == "true",
+            fpsgoRunning = map["FPSGO"] == "running",
+            magtVersion = map["MAGT"].orEmpty().let { if (it.isBlank()) "N/A" else "v$it" },
+            turboSchedV2 = map["TURBO"] == "true",
+            mtkGameDriverInstalled = (map["MTK_DRV"]?.toIntOrNull() ?: 0) > 0,
+            angleInstalled = (map["ANGLE"]?.toIntOrNull() ?: 0) > 0,
+            highFpsGamesCount = map["HFPS_CNT"]?.toIntOrNull() ?: 0
+        )
+    }
+}

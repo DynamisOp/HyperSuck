@@ -1,0 +1,4 @@
+-keep class com.megabyte11.hypersuck.core.shizuku.ShellUserService { *; }
+-keep class com.megabyte11.hypersuck.shizuku.IShellService { *; }
+-keep class com.megabyte11.hypersuck.shizuku.IShellService$* { *; }
+-keep class rikka.shizuku.** { *; }
