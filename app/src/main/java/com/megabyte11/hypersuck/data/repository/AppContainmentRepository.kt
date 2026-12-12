@@ -34,6 +34,13 @@ class AppContainmentRepository(
             "com.nordvpn.android",
             "com.termux",
             "ph.spacedesk.beta",
+            "idm.internet.download.manager.plus",
+            "com.zarz.mornye",
+            "com.brave.browser",
+            "com.dusky.streamingmanager",
+            "com.miui.notes",
+            "com.xiaomi.calendar",
+            "com.miui.weather2",
             "com.google.android.gms",
             "com.megabyte11.hypersuck"
         )

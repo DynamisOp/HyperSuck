@@ -92,7 +92,12 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     private suspend fun silentRefreshTelemetryOnly() {
         _state.update { it.copy(isSilentAuditing = true) }
         try {
-            val telemetry = app.telemetryRepository.readTelemetry()
+            val prev = _state.value.telemetry
+            val telemetry = if (prev.memTotalMb > 0) {
+                app.telemetryRepository.readTelemetryLite(prev)
+            } else {
+                app.telemetryRepository.readTelemetry()
+            }
             val sample = TelemetrySample(
                 timestampMs = System.currentTimeMillis(),
                 batteryTempC = telemetry.batteryTempC,

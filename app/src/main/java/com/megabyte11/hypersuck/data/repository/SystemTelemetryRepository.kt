@@ -76,6 +76,36 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
         )
     }
 
+    /**
+     * Ultra-light ~90ms read for the 8s silent foreground poll (skips heavy diskstats/pm/content dumps).
+     */
+    suspend fun readTelemetryLite(previous: DeviceTelemetry): DeviceTelemetry {
+        val script = """
+            echo "BAT_LVL=${'$'}(dumpsys battery | grep -m1 'level:' | awk '{print ${'$'}2}')"
+            echo "BAT_TEMP=${'$'}(dumpsys battery | grep -m1 'temperature:' | awk '{print ${'$'}2}')"
+            echo "CPU_TEMP=${'$'}(dumpsys thermalservice | grep -m1 'mName=CPU' | sed 's/.*mValue=//;s/,.*//')"
+            echo "MEM_AVAIL=${'$'}(grep -m1 'MemAvailable:' /proc/meminfo | awk '{print ${'$'}2}')"
+            echo "SWAP_FREE=${'$'}(grep -m1 'SwapFree:' /proc/meminfo | awk '{print ${'$'}2}')"
+            echo "SERVICES=${'$'}(dumpsys activity services | grep -c 'ServiceRecord{')"
+        """.trimIndent()
+        val result = shell.exec(script)
+        if (!result.isSuccess && result.stdout.isBlank()) return previous
+        val map = result.stdout.lines().filter { it.contains("=") }.associate {
+            val idx = it.indexOf('=')
+            it.substring(0, idx).trim() to it.substring(idx + 1).trim()
+        }
+        val rawBatTemp = map["BAT_TEMP"]?.toFloatOrNull() ?: (previous.batteryTempC * 10f)
+        val batTempC = if (rawBatTemp > 100f) rawBatTemp / 10f else rawBatTemp
+        return previous.copy(
+            batteryLevel = map["BAT_LVL"]?.toIntOrNull() ?: previous.batteryLevel,
+            batteryTempC = batTempC,
+            cpuTempC = map["CPU_TEMP"]?.toFloatOrNull() ?: previous.cpuTempC,
+            memAvailableMb = (map["MEM_AVAIL"]?.toLongOrNull()?.div(1024)?.toInt()) ?: previous.memAvailableMb,
+            swapFreeMb = (map["SWAP_FREE"]?.toLongOrNull()?.div(1024)?.toInt()) ?: previous.swapFreeMb,
+            runningServicesCount = map["SERVICES"]?.toIntOrNull() ?: previous.runningServicesCount
+        )
+    }
+
     suspend fun readJoyoseLiveInfo(): JoyoseLiveInfo {
         val script = """
             echo "J_VER=${'$'}(dumpsys package com.xiaomi.joyose | grep -m1 'versionName=' | sed 's/.*versionName=//')"

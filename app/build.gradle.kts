@@ -13,25 +13,44 @@ android {
         applicationId = "com.megabyte11.hypersuck"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.0.4-alpha"
+        versionCode = 6
+        versionName = "1.0.5-beta"
 
         vectorDrawables {
             useSupportLibrary = true
         }
     }
 
+    signingConfigs {
+        create("stable") {
+            val ks = file("hypersuck-signing.p12")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD") ?: "hypersuck2026"
+                keyAlias = "hypersuck"
+                keyPassword = System.getenv("SIGNING_STORE_PASSWORD") ?: "hypersuck2026"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (file("hypersuck-signing.p12").exists()) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
         }
         debug {
             applicationIdSuffix = ""
             isDebuggable = true
+            if (file("hypersuck-signing.p12").exists()) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
         }
     }
 
