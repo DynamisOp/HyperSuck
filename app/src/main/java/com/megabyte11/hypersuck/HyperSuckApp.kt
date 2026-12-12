@@ -2,6 +2,7 @@ package com.megabyte11.hypersuck
 
 import android.app.Application
 import com.megabyte11.hypersuck.core.backup.SnapshotManager
+import com.megabyte11.hypersuck.core.debug.DebugLogger
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.data.repository.AppContainmentRepository
 import com.megabyte11.hypersuck.data.repository.DebloatRepository
@@ -27,6 +28,7 @@ class HyperSuckApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        DebugLogger.init(this)
         shizukuClient = ShizukuShellClient(this)
         snapshotManager = SnapshotManager(this)
         telemetryRepository = SystemTelemetryRepository(shizukuClient)

@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.megabyte11.hypersuck.HyperSuckApp
+import com.megabyte11.hypersuck.core.debug.DebugLogger
+import com.megabyte11.hypersuck.core.shizuku.ShizukuEngineMode
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
 import com.megabyte11.hypersuck.domain.model.*
 import kotlinx.coroutines.flow.*
@@ -11,6 +13,7 @@ import kotlinx.coroutines.launch
 
 data class MainUiState(
     val shizukuStatus: ShizukuStatus = ShizukuStatus.NOT_RUNNING,
+    val shizukuEngineMode: ShizukuEngineMode = ShizukuEngineMode.NONE,
     val isBusy: Boolean = false,
     val busyMessage: String = "",
     val telemetry: DeviceTelemetry = DeviceTelemetry(),
@@ -24,7 +27,8 @@ data class MainUiState(
     val hasBackup: Boolean = false,
     val backupDate: String? = null,
     val activeInfoSheet: InfoDialogContent? = null,
-    val activeProfilePreview: QuickProfile? = null
+    val activeProfilePreview: QuickProfile? = null,
+    val showDebugConsole: Boolean = false
 )
 
 class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
@@ -49,9 +53,36 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
                 }
             }
         }
+        viewModelScope.launch {
+            app.shizukuClient.engineMode.collect { mode ->
+                _state.update { it.copy(shizukuEngineMode = mode) }
+            }
+        }
     }
 
     fun requestShizukuConnect() = app.shizukuClient.requestPermissionOrConnect()
+
+    fun forceDirectEngineConnect() = app.shizukuClient.connectBestEngine(preferDirect = true)
+
+    fun openDebugConsole() = _state.update { it.copy(showDebugConsole = true) }
+
+    fun closeDebugConsole() = _state.update { it.copy(showDebugConsole = false) }
+
+    fun getShizukuDiagnostics(): String = app.shizukuClient.diagnosticsSummary()
+
+    fun runDebugSelfTest() {
+        viewModelScope.launch {
+            DebugLogger.info("SelfTest", app.shizukuClient.diagnosticsSummary())
+            val res = app.shizukuClient.exec("id && getprop ro.product.model && getprop ro.mi.os.version.incremental")
+            if (res.isSuccess) {
+                DebugLogger.ok("SelfTest", res.stdout.replace("\n", " | "))
+                _snackbar.tryEmit("Test OK: ${res.stdout.lines().firstOrNull().orEmpty()}")
+            } else {
+                DebugLogger.error("SelfTest", "exit=${res.exitCode} err=${res.stderr}")
+                _snackbar.tryEmit("Test falló: ${res.stderr.take(80)}")
+            }
+        }
+    }
 
     fun disconnectShizuku() {
         app.shizukuClient.unbindUserService()

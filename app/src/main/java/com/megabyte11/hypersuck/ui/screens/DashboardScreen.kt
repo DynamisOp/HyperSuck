@@ -3,6 +3,8 @@ package com.megabyte11.hypersuck.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,7 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,12 +41,15 @@ fun DashboardScreen(
     onApplyProfile: (QuickProfile) -> Unit,
     onDismissProfilePreview: () -> Unit,
     onRestoreBackup: () -> Unit,
+    onOpenDebugConsole: () -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val tel = state.telemetry
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     val activeTweaksCount = state.tweakStates.values.count { it }
     val totalTweaks = VerifiedTweaksCatalog.allTweaks.size
+    var secretTapCount by remember { mutableIntStateOf(0) }
+    var lastTapMs by remember { mutableLongStateOf(0L) }
 
     val tempColor = when {
         tel.batteryTempC <= 0f -> ObsidianColors.TextMuted
@@ -74,7 +79,20 @@ fun DashboardScreen(
                 cornerRadius = 20.dp
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            val now = System.currentTimeMillis()
+                            secretTapCount = if (now - lastTapMs <= 1200L) secretTapCount + 1 else 1
+                            lastTapMs = now
+                            if (secretTapCount >= 3) {
+                                secretTapCount = 0
+                                onOpenDebugConsole()
+                            }
+                        },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     MascotSlot(
@@ -104,7 +122,7 @@ fun DashboardScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             val (statusText, statusColor) = when (state.shizukuStatus) {
-                                ShizukuStatus.CONNECTED -> "Shizuku conectado" to ObsidianColors.EmeraldCool
+                                ShizukuStatus.CONNECTED -> "Shizuku · ${state.shizukuEngineMode.label}" to ObsidianColors.EmeraldCool
                                 ShizukuStatus.CONNECTING -> "Conectando..." to ObsidianColors.AmberWarn
                                 ShizukuStatus.PERMISSION_REQUIRED -> "Permiso pendiente" to ObsidianColors.AmberWarn
                                 ShizukuStatus.NOT_RUNNING -> "Shizuku detenido" to ObsidianColors.CoralDanger

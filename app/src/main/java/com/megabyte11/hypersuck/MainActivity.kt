@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
                                     onApplyProfile = viewModel::applyQuickProfile,
                                     onDismissProfilePreview = viewModel::closeProfilePreview,
                                     onRestoreBackup = viewModel::restoreOriginalBackup,
+                                    onOpenDebugConsole = viewModel::openDebugConsole,
                                     onShowInfo = viewModel::showInfo
                                 )
 
@@ -174,6 +175,15 @@ class MainActivity : ComponentActivity() {
 
                     state.activeInfoSheet?.let { info ->
                         ObsidianInfoSheet(info = info, onDismiss = viewModel::dismissInfo)
+                    }
+
+                    if (state.showDebugConsole) {
+                        DebugConsoleSheet(
+                            diagnosticsLine = viewModel.getShizukuDiagnostics(),
+                            onRunSelfTest = viewModel::runDebugSelfTest,
+                            onForceDirectEngine = viewModel::forceDirectEngineConnect,
+                            onDismiss = viewModel::closeDebugConsole
+                        )
                     }
                 }
             }
