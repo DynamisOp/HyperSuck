@@ -256,18 +256,18 @@ fun DebloatScreen(
                             entry.tier == DebloatTier.PROTECTED_LOCKED -> {
                                 StatusPill("Vital para HyperOS", ObsidianColors.CoralDanger, Icons.Rounded.Security)
                             }
-                            entry.isAppOpsNeutralized && entry.isInstalled -> {
-                                StatusPill("Dormida · 0% consumo", ObsidianColors.CyanNeon, Icons.Rounded.Bedtime)
-                            }
-                            entry.tier == DebloatTier.CAUTION_ECOSYSTEM -> {
-                                StatusPill("Solo sin ecosistema", ObsidianColors.AmberWarn, Icons.Rounded.DevicesOther)
-                            }
                             selectedFilter == "TRASH" -> {
                                 if (entry.isSuspended) {
                                     StatusPill("Congelada (HyperOS 4)", ObsidianColors.VioletCyber, Icons.Rounded.AcUnit)
                                 } else {
                                     StatusPill("Desinstalada", ObsidianColors.CyanNeon, Icons.Rounded.DeleteOutline)
                                 }
+                            }
+                            entry.isAppOpsNeutralized && entry.isInstalled -> {
+                                StatusPill("Dormida · 0% consumo", ObsidianColors.CyanNeon, Icons.Rounded.Bedtime)
+                            }
+                            entry.tier == DebloatTier.CAUTION_ECOSYSTEM -> {
+                                StatusPill("Solo sin ecosistema", ObsidianColors.AmberWarn, Icons.Rounded.DevicesOther)
                             }
                             else -> {
                                 StatusPill("Seguro de quitar", ObsidianColors.EmeraldCool, Icons.Rounded.CheckCircle)

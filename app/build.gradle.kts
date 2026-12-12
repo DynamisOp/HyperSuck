@@ -13,8 +13,8 @@ android {
         applicationId = "com.megabyte11.hypersuck"
         minSdk = 29
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.0.9-beta"
+        versionCode = 11
+        versionName = "1.0.10-beta"
 
         vectorDrawables {
             useSupportLibrary = true

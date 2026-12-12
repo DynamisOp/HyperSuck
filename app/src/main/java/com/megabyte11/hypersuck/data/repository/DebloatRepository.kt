@@ -136,18 +136,20 @@ class DebloatRepository(
     }
 
     suspend fun restorePackage(packageName: String): Pair<Boolean, String> {
+        val (binderOk, _) = shizukuPm.reinstallForUser0ViaBinder(packageName)
         val res = shell.exec(
             """
             pm unsuspend --user 0 $packageName 2>/dev/null
-            cmd package install-existing --user 0 $packageName 2>/dev/null
+            ${if (!binderOk) "cmd package install-existing --user 0 $packageName 2>/dev/null" else ""}
             cmd appops set $packageName RUN_ANY_IN_BACKGROUND allow 2>/dev/null
             cmd appops set $packageName RUN_IN_BACKGROUND allow 2>/dev/null
             cmd appops set $packageName WAKE_LOCK allow 2>/dev/null
             am set-standby-bucket $packageName active 2>/dev/null
             """.trimIndent()
         )
-        DebugLogger.ok("Debloat", "Restaurado $packageName: ${res.stdout.replace("\n", " | ").take(140)}")
-        val ok = res.stdout.contains("installed", ignoreCase = true) ||
+        DebugLogger.ok("Debloat", "Restaurado $packageName (binder=$binderOk): ${res.stdout.replace("\n", " | ").take(140)}")
+        val ok = binderOk ||
+            res.stdout.contains("installed", ignoreCase = true) ||
             res.stdout.contains("suspended state: false", ignoreCase = true) ||
             res.isSuccess
         return ok to "Restaurado y reactivado correctamente."
