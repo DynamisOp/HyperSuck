@@ -1,6 +1,7 @@
 package com.megabyte11.hypersuck.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -257,13 +258,13 @@ fun MetricTile(
 fun MascotSlot(
     @DrawableRes drawableRes: Int,
     slotLabel: String,
-    size: Dp = 76.dp,
+    size: Dp = 94.dp,
     accent: Color = ObsidianColors.CyanNeon
 ) {
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(
                 Brush.radialGradient(
                     colors = listOf(
@@ -273,17 +274,21 @@ fun MascotSlot(
                     )
                 )
             )
-            .border(1.2.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(18.dp)),
+            .border(1.2.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(20.dp)),
         contentAlignment = Alignment.BottomCenter
     ) {
-        Image(
-            painter = painterResource(id = drawableRes),
-            contentDescription = slotLabel,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 4.dp, start = 2.dp, end = 2.dp)
-        )
+        Crossfade(
+            targetState = drawableRes,
+            animationSpec = tween(260),
+            label = "mascotCrossfade"
+        ) { targetRes ->
+            Image(
+                painter = painterResource(id = targetRes),
+                contentDescription = slotLabel,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 

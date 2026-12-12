@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
                                         MascotSlot(
                                             drawableRes = R.drawable.mascot_optimizing,
                                             slotLabel = "Optimizando",
-                                            size = 54.dp,
+                                            size = 72.dp,
                                             accent = ObsidianColors.CyanNeon
                                         )
                                         Spacer(Modifier.width(14.dp))

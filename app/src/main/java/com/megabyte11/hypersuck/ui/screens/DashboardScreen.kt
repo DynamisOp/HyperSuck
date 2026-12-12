@@ -61,10 +61,9 @@ fun DashboardScreen(
     }
 
     val mascotRes = when {
-        state.isBusy -> R.drawable.mascot_optimizing
         !connected -> R.drawable.mascot_shizuku_idle
-        tel.isCoolAndHealthy -> R.drawable.mascot_chill
-        else -> R.drawable.mascot_icon
+        state.showCelebrationMascot -> R.drawable.mascot_chill
+        else -> R.drawable.mascot_optimizing
     }
 
     LazyColumn(
@@ -100,8 +99,12 @@ fun DashboardScreen(
                     MascotSlot(
                         drawableRes = mascotRes,
                         slotLabel = "Mascota HyperSuck",
-                        size = 78.dp,
-                        accent = if (connected) ObsidianColors.CyanNeon else ObsidianColors.VioletCyber
+                        size = 94.dp,
+                        accent = when {
+                            !connected -> ObsidianColors.VioletCyber
+                            state.showCelebrationMascot -> ObsidianColors.EmeraldCool
+                            else -> ObsidianColors.CyanNeon
+                        }
                     )
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
