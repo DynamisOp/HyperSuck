@@ -51,6 +51,7 @@ fun DashboardScreen(
     val totalTweaks = VerifiedTweaksCatalog.allTweaks.size
     var secretTapCount by remember { mutableIntStateOf(0) }
     var lastTapMs by remember { mutableLongStateOf(0L) }
+    var selectedChartMetric by remember { mutableStateOf(ChartMetric.RAM) }
 
     val tempColor = when {
         tel.batteryTempC <= 0f -> ObsidianColors.TextMuted
@@ -310,12 +311,12 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Tendencia de RAM Disponible", style = MaterialTheme.typography.titleMedium)
+                        Text("Monitor de Sesión en Vivo", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = if (state.telemetryHistory.size >= 2)
-                                "${state.telemetryHistory.size} lecturas · ${if (state.liveAutoAuditEnabled) "Auto-auditoría silenciosa cada 8 s" else "Auto-auditoría pausada"}"
+                            text = if (state.liveAutoAuditEnabled)
+                                "Eje Y: ${selectedChartMetric.label} · Eje X: hora (cada 8 s)"
                             else
-                                "Auto-auditoría silenciosa cada 8 s y tras cada optimización",
+                                "Auto-auditoría pausada",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -324,7 +325,7 @@ fun DashboardScreen(
                         onClick = onToggleLiveAudit,
                         label = {
                             Text(
-                                text = if (state.liveAutoAuditEnabled) "En vivo · 8s" else "Pausado",
+                                text = if (state.liveAutoAuditEnabled) "8s ON" else "Pausa",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -333,16 +334,29 @@ fun DashboardScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Auto-Auditoría Silenciosa en Vivo (8 s)",
-                                whatItDoes = "Actualiza sin bloquear la pantalla tu temperatura, RAM libre, ZRAM y servicios cada 8 segundos (y automáticamente tras cada optimización) SOLO mientras HyperSuck está abierta.",
-                                whatItAffects = "Consumo mínimo (~0.1 % CPU cada 8 s). Al minimizar o cerrar HyperSuck se detiene al instante (0 % consumo en segundo plano).",
-                                howToRevert = "Toca el chip 'En vivo · 8s' para pausarla cuando quieras."
+                                title = "Monitor de Sesión en Vivo",
+                                whatItDoes = "Muestra la evolución real en esta sesión de la métrica que elijas (RAM libre en GB, Temperatura de batería en °C o Servicios activos) frente a la hora exacta de cada lectura, más el cambio neto desde la primera lectura.",
+                                whatItAffects = "Se actualiza en silencio cada 8 s y tras cada optimización, SOLO mientras HyperSuck está abierta (0 % en segundo plano).",
+                                howToRevert = "Toca '8s ON' para pausar las lecturas automáticas."
                             )
                         )
                     })
                 }
-                Spacer(Modifier.height(8.dp))
-                TelemetryAreaChart(samples = state.telemetryHistory)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChartMetric.entries.forEach { m ->
+                        FilterChip(
+                            selected = selectedChartMetric == m,
+                            onClick = { selectedChartMetric = m },
+                            label = { Text(m.label, fontSize = 11.sp) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                TelemetryAreaChart(
+                    samples = state.telemetryHistory,
+                    metric = selectedChartMetric
+                )
             }
         }
 

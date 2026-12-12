@@ -60,7 +60,7 @@ fun DebugConsoleSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Terminal, contentDescription = null, tint = ObsidianColors.CyanNeon)
                     Spacer(Modifier.width(8.dp))
-                    Text("Consola de Depuración Oculta", style = MaterialTheme.typography.titleMedium, color = ObsidianColors.CyanNeon)
+                    Text("Diagnóstico y Registro", style = MaterialTheme.typography.titleMedium, color = ObsidianColors.CyanNeon)
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = ObsidianColors.TextSecondary)

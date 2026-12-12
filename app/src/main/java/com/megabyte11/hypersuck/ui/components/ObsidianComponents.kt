@@ -39,6 +39,15 @@ import com.megabyte11.hypersuck.domain.model.InfoDialogContent
 import com.megabyte11.hypersuck.domain.model.TelemetrySample
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 import com.megabyte11.hypersuck.ui.theme.TabularMetricStyle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+enum class ChartMetric(val label: String, val unit: String) {
+    RAM("RAM libre", "GB"),
+    TEMP("Batería", "°C"),
+    SERVICES("Servicios", "")
+}
 
 @Composable
 fun ObsidianBackground(
@@ -271,97 +280,206 @@ fun MascotSlot(
 }
 
 /**
- * Glowing Area-Line Telemetry Chart (directly inspired by Smart Home Energy Consumption card).
+ * Real labeled Area-Line Telemetry Chart (RAM GB / Battery °C / Running Services)
+ * with explicit Y-axis min/mid/max scale, X-axis timestamps, and live session delta.
+ * Never shows fake data when fewer than 2 real samples exist.
  */
 @Composable
 fun TelemetryAreaChart(
     samples: List<TelemetrySample>,
+    metric: ChartMetric,
     modifier: Modifier = Modifier
 ) {
-    val points = if (samples.size >= 2) {
-        samples.map { it.ramAvailableMb.toFloat() }
-    } else {
-        listOf(5870f, 6100f, 6450f, 6800f, 7250f, 7500f)
+    val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
+
+    fun extract(s: TelemetrySample): Float = when (metric) {
+        ChartMetric.RAM -> s.ramAvailableMb / 1024f
+        ChartMetric.TEMP -> s.batteryTempC
+        ChartMetric.SERVICES -> s.runningServices.toFloat()
     }
-    val minVal = (points.minOrNull() ?: 0f) * 0.92f
-    val maxVal = ((points.maxOrNull() ?: 100f) * 1.05f).coerceAtLeast(minVal + 100f)
 
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(112.dp)
-    ) {
-        val w = size.width
-        val h = size.height
-        val padTop = 10f
-        val padBottom = 10f
-        val usableH = (h - padTop - padBottom).coerceAtLeast(1f)
+    fun formatVal(v: Float): String = when (metric) {
+        ChartMetric.RAM -> "${"%.1f".format(v)} GB"
+        ChartMetric.TEMP -> "${"%.1f".format(v)}°"
+        ChartMetric.SERVICES -> "${v.toInt()}"
+    }
 
-        // Subtle horizontal reference grid
-        for (i in 0..2) {
-            val gy = padTop + usableH * (i / 2f)
-            drawLine(
-                color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f),
-                start = Offset(0f, gy),
-                end = Offset(w, gy),
-                strokeWidth = 1f
+    val lineAccent = when (metric) {
+        ChartMetric.RAM -> ObsidianColors.CyanNeon
+        ChartMetric.TEMP -> ObsidianColors.AmberWarn
+        ChartMetric.SERVICES -> ObsidianColors.VioletCyber
+    }
+
+    if (samples.isEmpty()) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(126.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(ObsidianColors.BgDeep.copy(alpha = 0.55f))
+                .border(1.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.4f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Conecta Shizuku para graficar lecturas reales de esta sesión",
+                style = MaterialTheme.typography.bodySmall,
+                color = ObsidianColors.TextMuted
             )
         }
+        return
+    }
 
-        val coords = points.mapIndexed { idx, v ->
-            val x = if (points.size == 1) w / 2f else (idx.toFloat() / (points.size - 1)) * w
-            val norm = ((v - minVal) / (maxVal - minVal)).coerceIn(0f, 1f)
-            val y = padTop + usableH * (1f - norm)
-            Offset(x, y)
+    val rawValues = samples.map { extract(it) }
+    val plotValues = if (rawValues.size == 1) listOf(rawValues.first(), rawValues.first()) else rawValues
+    val actualMin = plotValues.minOrNull() ?: 0f
+    val actualMax = plotValues.maxOrNull() ?: 1f
+    val padding = when (metric) {
+        ChartMetric.RAM -> 0.4f
+        ChartMetric.TEMP -> 1.5f
+        ChartMetric.SERVICES -> 8f
+    }
+    val minAxis = (actualMin - padding).coerceAtLeast(0f)
+    val maxAxis = (actualMax + padding).coerceAtLeast(minAxis + 1f)
+    val midAxis = (minAxis + maxAxis) / 2f
+
+    val delta = rawValues.last() - rawValues.first()
+    val deltaText = when {
+        rawValues.size < 2 -> "Actual: ${formatVal(rawValues.last())} · Esperando 2ª lectura (8 s)..."
+        else -> {
+            val sign = if (delta >= 0f) "+" else ""
+            val formattedDelta = when (metric) {
+                ChartMetric.RAM -> "$sign${"%.2f".format(delta)} GB"
+                ChartMetric.TEMP -> "$sign${"%.1f".format(delta)} °C"
+                ChartMetric.SERVICES -> "$sign${delta.toInt()}"
+            }
+            "Actual: ${formatVal(rawValues.last())} · Cambio en sesión: $formattedDelta"
         }
+    }
 
-        val linePath = Path().apply {
-            moveTo(coords.first().x, coords.first().y)
-            for (i in 1 until coords.size) {
-                val prev = coords[i - 1]
-                val curr = coords[i]
-                val midX = (prev.x + curr.x) / 2f
-                cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = deltaText,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = lineAccent
+        )
+        Spacer(Modifier.height(6.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(114.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Real Y-axis labels
+            Column(
+                modifier = Modifier
+                    .width(46.dp)
+                    .fillMaxHeight()
+                    .padding(vertical = 4.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(formatVal(maxAxis), fontSize = 10.sp, color = ObsidianColors.TextMuted)
+                Text(formatVal(midAxis), fontSize = 10.sp, color = ObsidianColors.TextMuted)
+                Text(formatVal(minAxis), fontSize = 10.sp, color = ObsidianColors.TextMuted)
+            }
+            Spacer(Modifier.width(8.dp))
+
+            Canvas(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            ) {
+                val w = size.width
+                val h = size.height
+                val padTop = 8f
+                val padBottom = 8f
+                val usableH = (h - padTop - padBottom).coerceAtLeast(1f)
+
+                for (i in 0..2) {
+                    val gy = padTop + usableH * (i / 2f)
+                    drawLine(
+                        color = ObsidianColors.BorderSubtle.copy(alpha = 0.45f),
+                        start = Offset(0f, gy),
+                        end = Offset(w, gy),
+                        strokeWidth = 1f
+                    )
+                }
+
+                val coords = plotValues.mapIndexed { idx, v ->
+                    val x = (idx.toFloat() / (plotValues.size - 1)) * w
+                    val norm = ((v - minAxis) / (maxAxis - minAxis)).coerceIn(0f, 1f)
+                    val y = padTop + usableH * (1f - norm)
+                    Offset(x, y)
+                }
+
+                val linePath = Path().apply {
+                    moveTo(coords.first().x, coords.first().y)
+                    for (i in 1 until coords.size) {
+                        val prev = coords[i - 1]
+                        val curr = coords[i]
+                        val midX = (prev.x + curr.x) / 2f
+                        cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
+                    }
+                }
+
+                val fillPath = Path().apply {
+                    addPath(linePath)
+                    lineTo(coords.last().x, h)
+                    lineTo(coords.first().x, h)
+                    close()
+                }
+
+                drawPath(
+                    path = fillPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            lineAccent.copy(alpha = 0.34f),
+                            lineAccent.copy(alpha = 0.08f),
+                            Color.Transparent
+                        )
+                    )
+                )
+
+                drawPath(
+                    path = linePath,
+                    brush = Brush.horizontalGradient(
+                        listOf(ObsidianColors.CobaltElectric, lineAccent)
+                    ),
+                    style = Stroke(width = 4.2f, cap = StrokeCap.Round)
+                )
+
+                val last = coords.last()
+                drawCircle(color = lineAccent.copy(alpha = 0.28f), radius = 11f, center = last)
+                drawCircle(color = lineAccent, radius = 5f, center = last)
             }
         }
 
-        val fillPath = Path().apply {
-            addPath(linePath)
-            lineTo(coords.last().x, h)
-            lineTo(coords.first().x, h)
-            close()
-        }
-
-        drawPath(
-            path = fillPath,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    ObsidianColors.CyanNeon.copy(alpha = 0.35f),
-                    ObsidianColors.CobaltElectric.copy(alpha = 0.10f),
-                    Color.Transparent
-                )
+        // Real X-axis timestamps
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 54.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = timeFmt.format(Date(samples.first().timestampMs)),
+                fontSize = 10.sp,
+                color = ObsidianColors.TextMuted
             )
-        )
-
-        drawPath(
-            path = linePath,
-            brush = Brush.horizontalGradient(
-                listOf(ObsidianColors.CobaltElectric, ObsidianColors.CyanNeon, ObsidianColors.EmeraldCool)
-            ),
-            style = Stroke(width = 4.5f, cap = StrokeCap.Round)
-        )
-
-        val last = coords.last()
-        drawCircle(
-            color = ObsidianColors.CyanNeon.copy(alpha = 0.3f),
-            radius = 12f,
-            center = last
-        )
-        drawCircle(
-            color = ObsidianColors.CyanNeon,
-            radius = 5.5f,
-            center = last
-        )
+            Text(
+                text = "${samples.size} lecturas",
+                fontSize = 10.sp,
+                color = ObsidianColors.TextMuted
+            )
+            Text(
+                text = timeFmt.format(Date(samples.last().timestampMs)),
+                fontSize = 10.sp,
+                color = ObsidianColors.TextMuted
+            )
+        }
     }
 }
 
