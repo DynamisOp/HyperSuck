@@ -27,6 +27,7 @@ import java.util.concurrent.TimeoutException
  * In-process IntentSender backed by a plain Binder speaking android.content.IIntentSender
  * (same technique used by Canta), avoiding BroadcastReceiver/PendingIntent overhead.
  */
+@SuppressLint("PrivateApi")
 private class LocalIntentSender : Binder() {
     companion object {
         private const val DESCRIPTOR = "android.content.IIntentSender"
@@ -34,7 +35,6 @@ private class LocalIntentSender : Binder() {
 
     private val result = CompletableFuture<Intent>()
 
-    @SuppressLint("PrivateApi")
     val intentSender: IntentSender by lazy {
         val stubClass = Class.forName("$DESCRIPTOR\$Stub")
         val target = stubClass.getMethod("asInterface", IBinder::class.java).invoke(null, this)
