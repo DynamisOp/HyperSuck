@@ -3,6 +3,7 @@ package com.megabyte11.hypersuck.data.repository
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import com.megabyte11.hypersuck.core.debug.DebugLogger
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.domain.model.AppContainmentItem
 import com.megabyte11.hypersuck.domain.model.ContainmentLevel
@@ -176,7 +177,11 @@ class AppContainmentRepository(
                 appendLine("am force-stop $p")
             }
         }
-        return shell.exec(cmd).isSuccess
+        val res = shell.exec(cmd)
+        val afterBg = shell.exec("cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1").stdout
+        val afterBkt = shell.exec("am get-standby-bucket $p 2>/dev/null").stdout
+        DebugLogger.ok("Containment", "$p -> ${level.label} | verificado: bg=$afterBg bucket=$afterBkt")
+        return res.isSuccess
     }
 
     suspend fun applyRecommendedBatch(items: List<AppContainmentItem>): Int {

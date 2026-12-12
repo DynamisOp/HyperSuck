@@ -3,6 +3,7 @@ package com.megabyte11.hypersuck.data.repository
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import com.megabyte11.hypersuck.core.debug.DebugLogger
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.domain.model.CompiledAppInfo
 import com.megabyte11.hypersuck.domain.model.GameEntry
@@ -76,7 +77,9 @@ class GamingStorageRepository(
             .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toMutableSet()
         if (enable) current.add(packageName) else current.remove(packageName)
         val joined = current.joinToString(",")
-        return shell.exec("settings put global updatable_driver_production_opt_in_apps '$joined'").isSuccess
+        val ok = shell.exec("settings put global updatable_driver_production_opt_in_apps '$joined'").isSuccess
+        DebugLogger.ok("Gaming", "mt6989.gamedriver $packageName -> enable=$enable (ok=$ok)")
+        return ok
     }
 
     suspend fun enableMtkGameDriverForAll(packages: List<String>): Boolean {
@@ -121,6 +124,7 @@ class GamingStorageRepository(
         val trim = shell.exec("sm idle-maint run")
         val freedLine = cleanup.combinedOutput.ifBlank { "ART verificado" }
         val trimLine = if (trim.isSuccess) "fstrim UFS 4.0 completado" else "fstrim: ${trim.stderr}"
+        DebugLogger.ok("Storage", "$freedLine | $trimLine")
         return "$freedLine · $trimLine"
     }
 

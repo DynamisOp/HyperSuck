@@ -1,5 +1,6 @@
 package com.megabyte11.hypersuck.data.repository
 
+import com.megabyte11.hypersuck.core.debug.DebugLogger
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.domain.catalog.DebloatCatalog
 import com.megabyte11.hypersuck.domain.model.DebloatEntry
@@ -53,6 +54,7 @@ class DebloatRepository(private val shell: ShizukuShellClient) {
         }
         val uninstall = shell.exec("pm uninstall --user 0 ${entry.packageName}")
         if (uninstall.isSuccess && uninstall.stdout.contains("Success", ignoreCase = true)) {
+            DebugLogger.ok("Debloat", "Desinstalado --user 0: ${entry.packageName}")
             return DebloatActionResult(
                 packageName = entry.packageName,
                 uninstalled = true,
@@ -60,6 +62,7 @@ class DebloatRepository(private val shell: ShizukuShellClient) {
                 message = "Desinstalado limpiamente para usuario 0 (restaurable en Papelera)."
             )
         }
+        DebugLogger.warn("Debloat", "pm uninstall bloqueado en ${entry.packageName}: ${uninstall.combinedOutput.take(120)} -> aplicando fallback appops")
 
         // Android 17 HyperOS fallback: strict neutralization + stay_stopped=true
         val fallback = shell.exec(
@@ -71,6 +74,7 @@ class DebloatRepository(private val shell: ShizukuShellClient) {
             am force-stop ${entry.packageName}
             """.trimIndent()
         )
+        DebugLogger.ok("Debloat", "Neutralizado vía appops + stay_stopped: ${entry.packageName} (exit=${fallback.exitCode})")
         return DebloatActionResult(
             packageName = entry.packageName,
             uninstalled = false,

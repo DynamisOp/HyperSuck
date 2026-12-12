@@ -2,6 +2,7 @@ package com.megabyte11.hypersuck.data.repository
 
 import com.megabyte11.hypersuck.core.backup.BackupSnapshot
 import com.megabyte11.hypersuck.core.backup.SnapshotManager
+import com.megabyte11.hypersuck.core.debug.DebugLogger
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog
 import com.megabyte11.hypersuck.domain.model.TweakBackend
@@ -94,9 +95,30 @@ class OptimizationRepository(
 
     suspend fun applyTweak(tweak: TweakItem, enableOptimized: Boolean): Boolean {
         val target = if (enableOptimized) tweak.optimizedValue else tweak.defaultValue
+        val before = readSingleRaw(tweak)
         val cmd = buildWriteCommand(tweak, target, enableOptimized)
         val res = shell.exec(cmd)
-        return res.isSuccess
+        val after = readSingleRaw(tweak)
+        val verified = after == target
+        if (verified) {
+            DebugLogger.ok("Tweak", "${tweak.id} (${tweak.key}): '$before' -> '$after' [VERIFICADO]")
+        } else {
+            DebugLogger.warn("Tweak", "${tweak.id} (${tweak.key}): '$before' -> '$after' (esperado='$target', exit=${res.exitCode}, err=${res.stderr.take(80)})")
+        }
+        return verified
+    }
+
+    private suspend fun readSingleRaw(t: TweakItem): String {
+        val readCmd = when (t.backend) {
+            TweakBackend.SETTINGS_GLOBAL -> "settings get global ${t.key}"
+            TweakBackend.SETTINGS_SECURE -> "settings get secure ${t.key}"
+            TweakBackend.SETTINGS_SYSTEM -> "settings get system ${t.key}"
+            TweakBackend.DEVICE_CONFIG -> "device_config get ${t.namespace} ${t.key}"
+            TweakBackend.SYSPROP -> "getprop ${t.key}"
+            TweakBackend.DOZE_REMOVE -> "dumpsys deviceidle whitelist | grep -q '^user,${t.key},' && echo whitelisted || echo removed"
+        }
+        val raw = shell.exec(readCmd).stdout.trim()
+        return if (raw == "null") "" else raw
     }
 
     suspend fun applyTweakBatch(tweakIds: List<String>, enableOptimized: Boolean = true): Pair<Int, Int> {
@@ -136,6 +158,8 @@ class OptimizationRepository(
 
         val verified = readAllTweakStates()
         val matched = items.count { verified[it.id] == enableOptimized }
+        val failedIds = items.filter { verified[it.id] != enableOptimized }.map { it.id }
+        DebugLogger.info("Batch", "Aplicado lote ${items.size} ajustes: $matched OK | no verificados=$failedIds")
         return matched to items.size
     }
 
