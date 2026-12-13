@@ -75,6 +75,10 @@ class AppContainmentRepository(
             "com.xiaomi.aiservice",
             "com.xiaomi.aicr",
             "com.milink.service",
+            "com.xiaomi.discover",
+            "com.android.settings.intelligence",
+            "com.android.htmlviewer",
+            "com.android.thememanager",
             "com.miui.thirdappassistant",
             "com.mi.healthglobal",
             "com.miui.cleaner",
@@ -118,7 +122,7 @@ class AppContainmentRepository(
         installedApps.forEach { app ->
             val p = app.packageName
             sb.appendLine(
-                "echo \"$p|\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
+                "echo \"$p|\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd app_hibernation get-state $p 2>/dev/null)|\$(cmd appops get $p 10008 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
             )
         }
         val out = shell.exec(sb.toString()).stdout
@@ -126,11 +130,7 @@ class AppContainmentRepository(
             .filter { it.contains("|") }
             .associate { line ->
                 val parts = line.split("|")
-                parts[0] to Triple(
-                    parts.getOrNull(1)?.trim()?.toIntOrNull() ?: 10,
-                    parts.getOrNull(2)?.trim().orEmpty().ifBlank { "allow" },
-                    parts.getOrNull(3)?.trim().orEmpty().ifBlank { "allow" }
-                )
+                parts[0] to parts
             }
 
         return installedApps.map { app ->
@@ -142,7 +142,12 @@ class AppContainmentRepository(
                 pkg in HIGH_DRAIN_STRICT_PACKAGES -> ContainmentLevel.STRICT_RESTRICTED
                 else -> ContainmentLevel.ON_DEMAND_RARE
             }
-            val (bucket, bg, wl) = stateMap[pkg] ?: Triple(10, "allow", "allow")
+            val parts = stateMap[pkg]
+            val bucket = parts?.getOrNull(1)?.trim()?.toIntOrNull() ?: 10
+            val bg = parts?.getOrNull(2)?.trim().orEmpty().ifBlank { "allow" }
+            val wl = parts?.getOrNull(3)?.trim().orEmpty().ifBlank { "allow" }
+            val hib = parts?.getOrNull(4)?.trim() == "true"
+            val autoStartMode = parts?.getOrNull(5)?.trim().orEmpty()
             AppContainmentItem(
                 packageName = pkg,
                 label = pm.getApplicationLabel(app).toString(),
@@ -154,7 +159,9 @@ class AppContainmentRepository(
                 currentWakeLockMode = wl,
                 currentBucket = bucket,
                 isInLockedApps = lockedRaw.contains("\"$pkg\""),
-                isNetBlocked = app.uid in netBlockedUids
+                isNetBlocked = app.uid in netBlockedUids,
+                isHibernated = hib,
+                isAutoStartBlocked = autoStartMode == "ignore" || autoStartMode == "deny"
             )
         }
     }
@@ -169,8 +176,10 @@ class AppContainmentRepository(
         val uid = runCatching { context.packageManager.getApplicationInfo(p, 0).uid }.getOrDefault(-1)
         val cmd = when (level) {
             ContainmentLevel.FREE -> buildString {
+                appendLine("cmd app_hibernation set-state $p false 2>/dev/null")
                 appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND allow")
                 appendLine("cmd appops set $p RUN_IN_BACKGROUND allow")
+                appendLine("cmd appops set $p 10008 allow 2>/dev/null")
                 appendLine("cmd appops set $p WAKE_LOCK allow")
                 appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM default")
                 appendLine("am set-standby-bucket $p active")
@@ -178,6 +187,7 @@ class AppContainmentRepository(
             }
 
             ContainmentLevel.ON_DEMAND_RARE -> buildString {
+                appendLine("cmd app_hibernation set-state $p false 2>/dev/null")
                 appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
                 appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
                 if (!item.isGame) {
@@ -189,8 +199,10 @@ class AppContainmentRepository(
             }
 
             ContainmentLevel.STRICT_RESTRICTED -> buildString {
+                appendLine("cmd app_hibernation set-state $p false 2>/dev/null")
                 appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
                 appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
+                appendLine("cmd appops set $p 10008 ignore 2>/dev/null")
                 if (!item.isGame) {
                     appendLine("cmd appops set $p WAKE_LOCK ignore")
                     appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM ignore")
@@ -201,25 +213,45 @@ class AppContainmentRepository(
                 }
                 appendLine("am force-stop $p")
             }
+
+            ContainmentLevel.HIBERNATED -> buildString {
+                if (!item.isProtectedCritical) {
+                    appendLine("cmd app_hibernation set-state $p true 2>/dev/null")
+                    appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
+                    appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
+                    appendLine("cmd appops set $p 10008 ignore 2>/dev/null")
+                    if (!item.isGame) {
+                        appendLine("cmd appops set $p WAKE_LOCK ignore")
+                        appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM ignore")
+                    }
+                    appendLine("am set-standby-bucket $p restricted")
+                    if (uid > 0) appendLine("cmd netpolicy add restrict-background-blacklist $uid 2>/dev/null")
+                    appendLine("am force-stop $p")
+                }
+            }
         }
         shell.exec(cmd)
         val verify = shell.exec(
-            "echo \"\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd netpolicy list restrict-background-blacklist 2>/dev/null | grep -qw '$uid' && echo 1 || echo 0)\""
+            "echo \"\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd netpolicy list restrict-background-blacklist 2>/dev/null | grep -qw '$uid' && echo 1 || echo 0)|\$(cmd app_hibernation get-state $p 2>/dev/null)|\$(cmd appops get $p 10008 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
         ).stdout.split("|")
         val afterBkt = verify.getOrNull(0)?.trim()?.toIntOrNull() ?: when (level) {
             ContainmentLevel.FREE -> 10
             ContainmentLevel.ON_DEMAND_RARE -> 40
-            ContainmentLevel.STRICT_RESTRICTED -> 45
+            ContainmentLevel.STRICT_RESTRICTED, ContainmentLevel.HIBERNATED -> 45
         }
         val afterBg = verify.getOrNull(1)?.trim().orEmpty().ifBlank { if (level == ContainmentLevel.FREE) "allow" else "ignore" }
         val afterWl = verify.getOrNull(2)?.trim().orEmpty().ifBlank { if (level == ContainmentLevel.FREE || item.isGame) "allow" else "ignore" }
         val afterNet = verify.getOrNull(3)?.trim() == "1"
-        DebugLogger.ok("Containment", "$p -> ${level.label} | verificado: bg=$afterBg wl=$afterWl bucket=$afterBkt netBlock=$afterNet")
+        val afterHib = verify.getOrNull(4)?.trim() == "true"
+        val afterAutoStart = verify.getOrNull(5)?.trim().let { it == "ignore" || it == "deny" }
+        DebugLogger.ok("Containment", "$p -> ${level.label} | bg=$afterBg wl=$afterWl bkt=$afterBkt net=$afterNet hib=$afterHib m10008=$afterAutoStart")
         return item.copy(
             currentBgMode = afterBg,
             currentWakeLockMode = afterWl,
             currentBucket = afterBkt,
-            isNetBlocked = afterNet
+            isNetBlocked = afterNet,
+            isHibernated = afterHib,
+            isAutoStartBlocked = afterAutoStart
         )
     }
 
@@ -236,6 +268,7 @@ class AppContainmentRepository(
             }
             if (item.recommendedLevel == ContainmentLevel.STRICT_RESTRICTED) {
                 if (!item.isGame) sb.appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM ignore 2>/dev/null")
+                sb.appendLine("cmd appops set $p 10008 ignore 2>/dev/null")
                 sb.appendLine("am set-standby-bucket $p restricted 2>/dev/null")
                 if (uid > 0) sb.appendLine("cmd netpolicy add restrict-background-blacklist $uid 2>/dev/null")
             } else {
@@ -243,10 +276,12 @@ class AppContainmentRepository(
             }
             sb.appendLine("am force-stop $p 2>/dev/null")
         }
-        // Also cold-stop unused system daemons using Android 17 stay_stopped=true
+        // Also cold-stop unused system daemons using Android 17 stay_stopped=true + 10008
         UNUSED_SYSTEM_DAEMONS.forEach { d ->
             sb.appendLine("cmd appops set $d RUN_ANY_IN_BACKGROUND ignore 2>/dev/null")
             sb.appendLine("cmd appops set $d WAKE_LOCK ignore 2>/dev/null")
+            sb.appendLine("cmd appops set $d 10008 ignore 2>/dev/null")
+            sb.appendLine("cmd appops set $d SCHEDULE_EXACT_ALARM ignore 2>/dev/null")
             sb.appendLine("am set-standby-bucket $d restricted 2>/dev/null")
             sb.appendLine("am force-stop $d 2>/dev/null")
         }
@@ -259,11 +294,32 @@ class AppContainmentRepository(
         UNUSED_SYSTEM_DAEMONS.forEach { d ->
             sb.appendLine("cmd appops set $d RUN_ANY_IN_BACKGROUND ignore 2>/dev/null")
             sb.appendLine("cmd appops set $d WAKE_LOCK ignore 2>/dev/null")
+            sb.appendLine("cmd appops set $d 10008 ignore 2>/dev/null")
+            sb.appendLine("cmd appops set $d SCHEDULE_EXACT_ALARM ignore 2>/dev/null")
             sb.appendLine("am set-standby-bucket $d restricted 2>/dev/null")
             sb.appendLine("am force-stop $d 2>/dev/null")
         }
         shell.exec(sb.toString())
         return UNUSED_SYSTEM_DAEMONS.size
+    }
+
+    suspend fun restoreAllUserApps(items: List<AppContainmentItem>): Int {
+        val sb = StringBuilder()
+        items.forEach { item ->
+            val p = item.packageName
+            val uid = runCatching { context.packageManager.getApplicationInfo(p, 0).uid }.getOrDefault(-1)
+            sb.appendLine("cmd app_hibernation set-state $p false 2>/dev/null")
+            sb.appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND allow 2>/dev/null")
+            sb.appendLine("cmd appops set $p RUN_IN_BACKGROUND allow 2>/dev/null")
+            sb.appendLine("cmd appops set $p 10008 allow 2>/dev/null")
+            sb.appendLine("cmd appops set $p WAKE_LOCK allow 2>/dev/null")
+            sb.appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM default 2>/dev/null")
+            sb.appendLine("am set-standby-bucket $p active 2>/dev/null")
+            if (uid > 0) sb.appendLine("cmd netpolicy remove restrict-background-blacklist $uid 2>/dev/null")
+        }
+        shell.exec(sb.toString())
+        DebugLogger.ok("Containment", "Restauradas ${items.size} apps de usuario a estado Libre.")
+        return items.size
     }
 
     suspend fun cleanLockedAppsKeepingOnly(keepPackages: List<String>): Boolean {

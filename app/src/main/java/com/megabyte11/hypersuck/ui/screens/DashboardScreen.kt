@@ -1,5 +1,7 @@
 package com.megabyte11.hypersuck.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +19,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.megabyte11.hypersuck.R
@@ -41,10 +45,14 @@ fun DashboardScreen(
     onApplyProfile: (QuickProfile) -> Unit,
     onDismissProfilePreview: () -> Unit,
     onRestoreBackup: () -> Unit,
+    onRestoreFullSystemAndApps: () -> Unit,
+    onRunBackgroundAudit: () -> Unit,
+    onDismissUpdate: () -> Unit,
     onToggleLiveAudit: () -> Unit,
     onOpenDebugConsole: () -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
+    val context = LocalContext.current
     val tel = state.telemetry
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     val activeTweaksCount = state.tweakStates.values.count { it }
@@ -52,6 +60,7 @@ fun DashboardScreen(
     var secretTapCount by remember { mutableIntStateOf(0) }
     var lastTapMs by remember { mutableLongStateOf(0L) }
     var selectedChartMetric by remember { mutableStateOf(ChartMetric.RAM) }
+    var showFullRestoreConfirm by remember { mutableStateOf(false) }
 
     val tempColor = when {
         tel.batteryTempC <= 0f -> ObsidianColors.TextMuted
@@ -73,6 +82,67 @@ fun DashboardScreen(
         contentPadding = PaddingValues(top = 12.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // ==================== NEW GITHUB RELEASE BANNER ====================
+        state.availableUpdate?.let { upd ->
+            item {
+                ObsidianGlassCard(accentBorder = ObsidianColors.EmeraldCool.copy(alpha = 0.7f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MascotSlot(
+                            drawableRes = R.drawable.mascot_update,
+                            slotLabel = "Nueva actualización",
+                            size = 82.dp,
+                            accent = ObsidianColors.EmeraldCool
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StatusPill("Nueva Release ${upd.latestTag}", ObsidianColors.EmeraldCool, Icons.Rounded.NewReleases)
+                                IconButton(
+                                    onClick = onDismissUpdate,
+                                    modifier = Modifier.size(26.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Ocultar", tint = ObsidianColors.TextMuted, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text("Actualización disponible en GitHub", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                            Text(
+                                text = upd.releaseNotes.ifBlank { "Mejoras de rendimiento, batería y estabilidad." },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ObsidianColors.TextSecondary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(upd.releaseUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.EmeraldCool),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp), tint = ObsidianColors.BgDeep)
+                                Spacer(Modifier.width(5.dp))
+                                Text("Descargar ${upd.latestTag}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // ==================== HERO HUD CARD (NO CIRCULAR DIAL) ====================
         item {
             ObsidianGlassCard(
@@ -114,9 +184,12 @@ fun DashboardScreen(
                         )
                         Text(
                             text = if (connected) {
-                                "${tel.osVersion} · Android ${tel.androidVersion}"
+                                buildString {
+                                    append("${tel.osVersion} · Android ${tel.androidVersion}")
+                                    if (tel.socName.isNotBlank()) append(" · ${tel.socName}")
+                                }
                             } else {
-                                "Optimizador Real HyperOS 4 (Sin Root)"
+                                "Optimizador Real HyperOS (Sin Root)"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = ObsidianColors.CyanNeon
@@ -259,8 +332,8 @@ fun DashboardScreen(
                         onShowInfo(
                             InfoDialogContent(
                                 title = "RAM Física + ZRAM (/proc/meminfo)",
-                                whatItDoes = "Muestra la RAM LPDDR5X disponible real y la ZRAM comprimida libre sin contar la Extensión de Memoria en disco.",
-                                whatItAffects = "Con nuestras optimizaciones y contención stay_stopped suele subir a 6.5–7.5 GB libres.",
+                                whatItDoes = "Muestra la RAM física disponible real (${if (tel.memTotalMb > 0) "${(tel.memTotalMb + 512) / 1024} GB totales" else "total detectado"}) y la ZRAM comprimida libre sin contar la Extensión de Memoria en disco.",
+                                whatItAffects = "Con nuestras optimizaciones y contención en segundo plano suele liberar bastante memoria activa sin sacrificar notificaciones.",
                                 howToRevert = "No aplica (lectura directa del kernel)."
                             )
                         )
@@ -293,7 +366,7 @@ fun DashboardScreen(
                     }
                 )
                 MetricTile(
-                    title = "Latencia UFS 4.0",
+                    title = "Latencia ${tel.storageType}",
                     value = if (tel.ufsLatencyMs >= 0) "${tel.ufsLatencyMs} ms" else "-- ms",
                     subValue = if (tel.dataFreePercent >= 0) "${tel.dataFreePercent}% libre" else "Almacenamiento",
                     icon = Icons.Rounded.Storage,
@@ -302,8 +375,8 @@ fun DashboardScreen(
                     onInfoClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Latencia de Escritura UFS 4.0",
-                                whatItDoes = "Lee el test real de 512 B en dumpsys diskstats. 1 ms es el rendimiento óptimo de UFS 4.0.",
+                                title = "Latencia de Escritura ${tel.storageType}",
+                                whatItDoes = "Lee el test real de 512 B en dumpsys diskstats. 1–2 ms es el rendimiento óptimo en flash ${tel.storageType}.",
                                 whatItAffects = "Si sube de 4 ms, ejecuta TRIM + pm art cleanup en la pestaña Disco.",
                                 howToRevert = "No aplica."
                             )
@@ -451,6 +524,106 @@ fun DashboardScreen(
             }
         }
 
+        // ==================== LIVE WAKEUPS, SYNCS & JOBS AUDITOR ====================
+        item {
+            val audit = state.backgroundAudit
+            ObsidianGlassCard(accentBorder = ObsidianColors.VioletCyber.copy(alpha = 0.45f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        LeadingIconBadge(icon = Icons.Rounded.NotificationsPaused, accent = ObsidianColors.VioletCyber, size = 38.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("Auditor de Wakeups, Syncs y Jobs", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                            Text(
+                                text = if (audit.auditedAtMs > 0L)
+                                    "Sincronizaciones periódicas activas: ${audit.totalPeriodicSyncs}"
+                                else
+                                    "Detecta qué app despierta más el teléfono",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ObsidianColors.TextSecondary
+                            )
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onRunBackgroundAudit,
+                        enabled = connected && !state.isBusy,
+                        border = BorderStroke(1.dp, ObsidianColors.VioletCyber.copy(alpha = 0.6f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.VioletCyber),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Rounded.QueryStats, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Auditar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                if (audit.auditedAtMs > 0L) {
+                    Spacer(Modifier.height(10.dp))
+                    Text("TOP 5 WAKEUPS DESDE ARRANQUE:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.AmberWarn)
+                    Spacer(Modifier.height(4.dp))
+                    if (audit.topWakeups.isEmpty()) {
+                        Text("Sin wakeups relevantes acumulados.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        audit.topWakeups.forEach { w ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = w.packageName,
+                                    fontSize = 12.sp,
+                                    color = ObsidianColors.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "${w.wakeups} wakes (${w.runningTime})",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ObsidianColors.AmberWarn
+                                )
+                            }
+                        }
+                    }
+
+                    if (audit.topPendingJobs.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("TOP JOBS PENDIENTES:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
+                        Spacer(Modifier.height(4.dp))
+                        audit.topPendingJobs.forEach { (pkg, cnt) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = pkg,
+                                    fontSize = 12.sp,
+                                    color = ObsidianColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "$cnt jobs",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ObsidianColors.CyanNeon
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // ==================== BACKUP & RESTORE CARD ====================
         item {
             ObsidianGlassCard(accentBorder = ObsidianColors.EmeraldCool.copy(alpha = 0.45f)) {
@@ -481,8 +654,49 @@ fun DashboardScreen(
                         Text("Revertir", fontSize = 12.sp)
                     }
                 }
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { showFullRestoreConfirm = true },
+                    enabled = connected && !state.isBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                    border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.45f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.CoralDanger),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(Icons.Rounded.SettingsBackupRestore, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Restaurar Todo (Ajustes + Apps a Libre)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
+    }
+
+    if (showFullRestoreConfirm) {
+        AlertDialog(
+            onDismissRequest = { showFullRestoreConfirm = false },
+            containerColor = ObsidianColors.BgElevated,
+            title = { Text("¿Restaurar todo a estado original?", color = ObsidianColors.TextPrimary) },
+            text = {
+                Text(
+                    "Se restaurará tu Backup JSON de ajustes del sistema, se limpiarán todos los overrides de Telemetry/AdServices y todas tus apps de usuario volverán a estado Libre (incluyendo red de fondo, Auto-Inicio 10008 y deshibernación).",
+                    color = ObsidianColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showFullRestoreConfirm = false
+                        onRestoreFullSystemAndApps()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CoralDanger)
+                ) { Text("Sí, restaurar todo") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFullRestoreConfirm = false }) {
+                    Text("Cancelar", color = ObsidianColors.TextSecondary)
+                }
+            }
+        )
     }
 
     // Profile Transparency Preview BottomSheet (always explains EVERY single step before applying!)

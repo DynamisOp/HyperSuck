@@ -13,7 +13,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -392,4 +397,56 @@ fun ShimmerSkeletonCard(
             )
         }
     }
+}
+
+@Composable
+fun ObsidianSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    accent: Color = ObsidianColors.CyanNeon
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        placeholder = {
+            Text(
+                text = placeholder,
+                fontSize = 13.sp,
+                color = ObsidianColors.TextMuted
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(18.dp)
+            )
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Limpiar búsqueda",
+                        tint = ObsidianColors.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        },
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = accent.copy(alpha = 0.7f),
+            unfocusedBorderColor = ObsidianColors.BorderSubtle.copy(alpha = 0.65f),
+            focusedContainerColor = ObsidianColors.SurfaceGlass,
+            unfocusedContainerColor = ObsidianColors.SurfaceGlass,
+            focusedTextColor = ObsidianColors.TextPrimary,
+            unfocusedTextColor = ObsidianColors.TextPrimary,
+            cursorColor = accent
+        )
+    )
 }

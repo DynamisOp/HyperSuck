@@ -36,6 +36,7 @@ fun TweaksScreen(
     onToggleTweak: (TweakItem, Boolean) -> Unit,
     onSetPrivateDns: (String, String) -> Unit,
     onSetScreenTimeout: (Int) -> Unit,
+    onSetRefreshRate: (String) -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
@@ -167,6 +168,51 @@ fun TweaksScreen(
                     compact = true,
                     onSelect = { onSetScreenTimeout(it) }
                 )
+
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
+                Spacer(Modifier.height(12.dp))
+
+                val refreshCurrent = when {
+                    state.telemetry.refreshRateMode == 1 && state.telemetry.userRefreshRate in 85..95 -> "90hz"
+                    state.telemetry.refreshRateMode == 1 && state.telemetry.userRefreshRate in 55..65 -> "60hz"
+                    else -> "adaptive"
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LeadingIconBadge(icon = Icons.Rounded.Speed, accent = ObsidianColors.EmeraldCool, size = 36.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "Tasa de Refresco (Hz)",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontSize = 15.5.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    InfoIconButton(onClick = {
+                        onShowInfo(
+                            InfoDialogContent(
+                                title = "Selector Nativo de Hz (incluye 90 Hz)",
+                                whatItDoes = "Permite elegir entre Adaptativo 60–120 Hz, 90 Hz Nativo oculto o 60 Hz máximo ahorro.",
+                                whatItAffects = "Requiere panel que soporte 90 Hz nativos (verificado en POCO X7 Pro: [120, 90, 60, 30]).",
+                                howToRevert = "Toca 'Adaptativo' aquí mismo."
+                            )
+                        )
+                    })
+                }
+                Spacer(Modifier.height(8.dp))
+                ObsidianSegmentedBar(
+                    options = listOf(
+                        SegmentOption("adaptive", "Adaptativo", Icons.Rounded.AutoAwesome, ObsidianColors.EmeraldCool),
+                        SegmentOption("90hz", "90 Hz", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
+                        SegmentOption("60hz", "60 Hz", Icons.Rounded.BatterySaver, ObsidianColors.AmberWarn)
+                    ),
+                    selected = refreshCurrent,
+                    enabled = connected && !state.isBusy,
+                    compact = true,
+                    onSelect = { onSetRefreshRate(it) }
+                )
             }
         }
 
@@ -205,23 +251,26 @@ fun TweaksScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (tweak.resetsOnReboot || !tweak.includeInMasterProfile) {
-                            Spacer(Modifier.height(5.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (tweak.resetsOnReboot) {
-                                    StatusPill(
-                                        label = "Post-reinicio",
-                                        accent = ObsidianColors.AmberWarn,
-                                        icon = Icons.Rounded.RestartAlt
-                                    )
-                                }
-                                if (!tweak.includeInMasterProfile) {
-                                    StatusPill(
-                                        label = "Opcional",
-                                        accent = ObsidianColors.VioletCyber,
-                                        icon = Icons.Rounded.Tune
-                                    )
-                                }
+                        Spacer(Modifier.height(5.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            StatusPill(
+                                label = if (isOn) "Optimizado" else "Stock",
+                                accent = if (isOn) catColor else ObsidianColors.TextMuted,
+                                icon = if (isOn) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked
+                            )
+                            if (tweak.resetsOnReboot) {
+                                StatusPill(
+                                    label = "Post-reinicio",
+                                    accent = ObsidianColors.AmberWarn,
+                                    icon = Icons.Rounded.RestartAlt
+                                )
+                            }
+                            if (!tweak.includeInMasterProfile) {
+                                StatusPill(
+                                    label = "Opcional",
+                                    accent = ObsidianColors.VioletCyber,
+                                    icon = Icons.Rounded.Tune
+                                )
                             }
                         }
                     }

@@ -12,11 +12,25 @@ class GamingStorageRepository(
     private val context: Context,
     private val shell: ShizukuShellClient
 ) {
+    companion object {
+        private val TURBO_SCHED_BLOAT = setOf(
+            "com.alibaba.aliexpresshd",
+            "com.pinterest",
+            "cn.wps.moffice_eng",
+            "com.lazada.android",
+            "com.zzkko",
+            "com.truecaller",
+            "in.mohalla.sharechat"
+        )
+    }
 
     suspend fun loadGames(): List<GameEntry> {
         val pm = context.packageManager
         val optInRaw = shell.exec("settings get global updatable_driver_production_opt_in_apps").stdout
         val optInSet = optInRaw.split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toSet()
+
+        val turboSet = shell.exec("settings get system turbo_sched_core_app_list").stdout
+            .split(",", ":").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toSet()
 
         val anglePkgs = shell.exec("settings get global angle_gl_driver_selection_pkgs").stdout
             .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }
@@ -38,16 +52,19 @@ class GamingStorageRepository(
             val p = app.packageName
             sb.appendLine("echo \"MODE|$p|\$(cmd game list-modes $p 2>/dev/null | grep -oE 'current mode: [a-z]+' | sed 's/current mode: //')\"")
             sb.appendLine("echo \"CFG|$p|\$(cmd game list-configs $p 2>/dev/null | grep -oE 'Scaling:[^,]+,.*Fps:[0-9]+' | head -n1)\"")
+            sb.appendLine("echo \"AOT|$p|\$(dumpsys package $p 2>/dev/null | grep -m1 'arm64:' | sed 's/.*\\[status=//;s/\\].*//')\"")
         }
         val out = if (sb.isNotEmpty()) shell.exec(sb.toString()).stdout else ""
         val modeMap = mutableMapOf<String, String>()
         val cfgMap = mutableMapOf<String, String>()
+        val aotMap = mutableMapOf<String, String>()
         out.lines().forEach { line ->
             val parts = line.split("|")
             if (parts.size >= 3) {
                 when (parts[0]) {
                     "MODE" -> modeMap[parts[1]] = parts[2].ifBlank { "standard" }
                     "CFG" -> cfgMap[parts[1]] = parts[2]
+                    "AOT" -> aotMap[parts[1]] = parts[2].trim().ifBlank { "verify" }
                 }
             }
         }
@@ -59,6 +76,8 @@ class GamingStorageRepository(
                 rawCfg.contains("Scaling:0.80") -> "0.80 (~976p)"
                 rawCfg.contains("Scaling:0.85") -> "0.85 (~1080p)"
                 rawCfg.contains("Scaling:0.90") -> "0.90 (~1100p)"
+                rawCfg.contains("Fps:60") -> "Nativo · 60 FPS"
+                rawCfg.contains("Fps:90") -> "Nativo · 90 FPS"
                 else -> "Nativo (100 %)"
             }
             GameEntry(
@@ -67,19 +86,25 @@ class GamingStorageRepository(
                 mtkDriverEnabled = p in optInSet,
                 angleEnabled = p in angleEnabledSet,
                 gameMode = modeMap[p] ?: "standard",
-                downscaleInfo = downscaleLabel
+                downscaleInfo = downscaleLabel,
+                aotStatus = aotMap[p] ?: "verify",
+                inTurboSched = p in turboSet
             )
         }
     }
 
     suspend fun toggleMtkGameDriver(packageName: String, enable: Boolean): Boolean {
+        val drvPkg = shell.exec("getprop ro.gfx.driver.0").stdout.trim().ifBlank { "ro.gfx.driver.0" }
         val current = shell.exec("settings get global updatable_driver_production_opt_in_apps").stdout
             .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toMutableSet()
         if (enable) current.add(packageName) else current.remove(packageName)
         val joined = current.joinToString(",")
         val ok = shell.exec("settings put global updatable_driver_production_opt_in_apps '$joined'").isSuccess
-        if (enable) syncPerfProcGameList(listOf(packageName))
-        DebugLogger.ok("Gaming", "mt6989.gamedriver $packageName -> enable=$enable (ok=$ok)")
+        if (enable) {
+            syncPerfProcGameList(listOf(packageName))
+            syncTurboSchedCoreAppList(listOf(packageName))
+        }
+        DebugLogger.ok("Gaming", "$drvPkg $packageName -> enable=$enable (ok=$ok)")
         return ok
     }
 
@@ -87,6 +112,7 @@ class GamingStorageRepository(
         val joined = packages.distinct().joinToString(",")
         val ok = shell.exec("settings put global updatable_driver_production_opt_in_apps '$joined'").isSuccess
         syncPerfProcGameList(packages)
+        syncTurboSchedCoreAppList(packages)
         return ok
     }
 
@@ -104,6 +130,32 @@ class GamingStorageRepository(
         val joined = existing.joinToString(",")
         shell.exec("settings put system perf_proc_game_List '$joined'")
         DebugLogger.ok("Gaming", "perf_proc_game_List sincronizado (${existing.size} juegos protegidos)")
+    }
+
+    /**
+     * Cleans commercial bloatware from system.turbo_sched_core_app_list and injects user's games
+     * so TurboSched v2 assigns prime/big cores cleanly (configure-once, zero Game Launcher).
+     */
+    private suspend fun syncTurboSchedCoreAppList(packages: List<String>) {
+        if (packages.isEmpty()) return
+        val raw = shell.exec("settings get system turbo_sched_core_app_list").stdout.trim()
+        val sep = if (raw.contains(":")) ":" else ","
+        val cleaned = raw.split(",", ":")
+            .map { it.trim() }
+            .filter { it.isNotBlank() && it != "null" && it !in TURBO_SCHED_BLOAT }
+            .toMutableList()
+        packages.forEach { pkg ->
+            if (pkg !in cleaned) cleaned.add(pkg)
+        }
+        val joined = cleaned.joinToString(sep)
+        shell.exec("settings put system turbo_sched_core_app_list '$joined'")
+        DebugLogger.ok("Gaming", "turbo_sched_core_app_list limpio e inyectado (${cleaned.size} paquetes)")
+    }
+
+    suspend fun toggleFixedPerformanceMode(enable: Boolean): Boolean {
+        val res = shell.exec("cmd power set-fixed-performance-mode-enabled $enable")
+        DebugLogger.info("Gaming", "FixedPerformanceMode -> $enable (exit=${res.exitCode})")
+        return res.isSuccess
     }
 
     suspend fun openHiddenPowerModeMenu(): Boolean {
@@ -153,7 +205,7 @@ class GamingStorageRepository(
         val cleanup = shell.exec("pm art cleanup")
         val trim = shell.exec("sm idle-maint run")
         val freedLine = cleanup.combinedOutput.ifBlank { "ART verificado" }
-        val trimLine = if (trim.isSuccess) "fstrim UFS 4.0 completado" else "fstrim: ${trim.stderr}"
+        val trimLine = if (trim.isSuccess) "fstrim flash completado" else "fstrim: ${trim.stderr}"
         DebugLogger.ok("Storage", "$freedLine | $trimLine")
         return "$freedLine · $trimLine"
     }

@@ -16,7 +16,8 @@ enum class TweakBackend {
     DEVICE_CONFIG_OVERRIDE,
     SYSPROP,
     DOZE_REMOVE,
-    APPOPS_CONTAIN
+    APPOPS_CONTAIN,
+    SHELL_ACTION
 }
 
 data class TweakItem(
@@ -66,7 +67,8 @@ data class DebloatEntry(
 enum class ContainmentLevel(val label: String) {
     FREE("Libre"),
     ON_DEMAND_RARE("Bajo demanda (Rare)"),
-    STRICT_RESTRICTED("Congelada (Strict)")
+    STRICT_RESTRICTED("Congelada (Strict)"),
+    HIBERNATED("Hibernada")
 }
 
 data class AppContainmentItem(
@@ -80,7 +82,9 @@ data class AppContainmentItem(
     val currentWakeLockMode: String = "allow",
     val currentBucket: Int = 10,
     val isInLockedApps: Boolean = false,
-    val isNetBlocked: Boolean = false
+    val isNetBlocked: Boolean = false,
+    val isHibernated: Boolean = false,
+    val isAutoStartBlocked: Boolean = false
 )
 
 data class GameEntry(
@@ -89,7 +93,9 @@ data class GameEntry(
     val mtkDriverEnabled: Boolean = false,
     val angleEnabled: Boolean = false,
     val gameMode: String = "standard",
-    val downscaleInfo: String = "Nativo (100 %)"
+    val downscaleInfo: String = "Nativo (100 %)",
+    val aotStatus: String = "verify",
+    val inTurboSched: Boolean = false
 )
 
 data class QuickProfile(

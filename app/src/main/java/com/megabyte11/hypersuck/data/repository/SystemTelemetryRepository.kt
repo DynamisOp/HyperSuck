@@ -1,8 +1,10 @@
 package com.megabyte11.hypersuck.data.repository
 
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
+import com.megabyte11.hypersuck.domain.model.BackgroundAuditReport
 import com.megabyte11.hypersuck.domain.model.DeviceTelemetry
 import com.megabyte11.hypersuck.domain.model.JoyoseLiveInfo
+import com.megabyte11.hypersuck.domain.model.WakeupEntry
 
 class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
 
@@ -33,6 +35,12 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             echo "ANIM=${'$'}(settings get system miui_home_animation_rate)"
             echo "LOCKED=${'$'}(settings get system locked_apps)"
             echo "HEADROOM=${'$'}(cmd thermalservice headroom 30 2>/dev/null | sed 's/.*: //')"
+            echo "SOC=${'$'}(getprop ro.soc.model)"
+            echo "SOC_FB=${'$'}(getprop ro.board.platform)"
+            echo "GPU=${'$'}(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'GLES:' | sed 's/.*GLES: *[^,]*, *//;s/,.*//')"
+            echo "STORAGE=${'$'}(getprop ro.boot.boot_devices | grep -qiE 'ufs' && echo UFS || { getprop ro.boot.bootdevice | grep -qi emmc && echo eMMC || echo UFS; })"
+            echo "REFRESH_MODE=${'$'}(settings get secure refresh_rate_mode)"
+            echo "USER_REFRESH=${'$'}(settings get system user_refresh_rate)"
         """.trimIndent()
 
         val result = shell.exec(script)
@@ -74,7 +82,12 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             screenTimeoutMs = map["TIMEOUT"]?.toIntOrNull() ?: 120000,
             animationRate = map["ANIM"]?.toIntOrNull() ?: 1,
             lockedAppsRaw = map["LOCKED"].orEmpty(),
-            thermalHeadroom30s = map["HEADROOM"]?.trim()?.toFloatOrNull() ?: -1f
+            thermalHeadroom30s = map["HEADROOM"]?.trim()?.toFloatOrNull() ?: -1f,
+            socName = map["SOC"].orEmpty().ifBlank { map["SOC_FB"].orEmpty() },
+            gpuName = map["GPU"].orEmpty(),
+            storageType = map["STORAGE"].orEmpty().ifBlank { "UFS" },
+            refreshRateMode = map["REFRESH_MODE"]?.toIntOrNull() ?: 0,
+            userRefreshRate = map["USER_REFRESH"]?.toIntOrNull() ?: 120
         )
     }
 
@@ -123,7 +136,9 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             echo "FPSGO=${'$'}(getprop init.svc.fpsgo)"
             echo "MAGT=${'$'}(getprop ro.vendor.magt.mtk_magt_version)"
             echo "TURBO=${'$'}(getprop persist.sys.turbosched.enable_v2)"
-            echo "MTK_DRV=${'$'}(pm list packages com.mediatek.mt6989.gamedriver | grep -c gamedriver)"
+            GFX_DRV=${'$'}(getprop ro.gfx.driver.0)
+            echo "GFX_DRV=${'$'}GFX_DRV"
+            echo "MTK_DRV=${'$'}(if [ -n "${'$'}GFX_DRV" ]; then pm list packages "${'$'}GFX_DRV" | grep -c "${'$'}GFX_DRV"; else echo 0; fi)"
             echo "ANGLE=${'$'}(pm list packages com.android.angle | grep -c angle)"
         """.trimIndent()
 
@@ -149,7 +164,63 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             turboSchedV2 = map["TURBO"] == "true",
             mtkGameDriverInstalled = (map["MTK_DRV"]?.toIntOrNull() ?: 0) > 0,
             angleInstalled = (map["ANGLE"]?.toIntOrNull() ?: 0) > 0,
-            highFpsGamesCount = map["HFPS_CNT"]?.toIntOrNull() ?: 0
+            highFpsGamesCount = map["HFPS_CNT"]?.toIntOrNull() ?: 0,
+            gfxDriverPackage = map["GFX_DRV"].orEmpty()
+        )
+    }
+
+    suspend fun readBackgroundAuditReport(): BackgroundAuditReport {
+        val script = """
+            echo "<<<WAKEUPS>>>"
+            dumpsys alarm 2>/dev/null | awk '/Alarm Stats:/,0' | grep -E "^  (u0a[0-9]+|1000|system):" | sed 's/^  //;s/:$//'
+            echo "<<<SYNCS>>>"
+            dumpsys content 2>/dev/null | grep -c '] PERIODIC'
+            echo "<<<JOBS>>>"
+            dumpsys jobscheduler 2>/dev/null | grep -E "JOB #[a-z0-9_]+/" | grep -oE "[a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+" | grep -vE "^android\.app\.job" | sort | uniq -c | sort -rn | head -n 5
+        """.trimIndent()
+        val res = shell.exec(script)
+        if (!res.isSuccess && res.stdout.isBlank()) return BackgroundAuditReport(auditedAtMs = System.currentTimeMillis())
+
+        val wakeups = mutableListOf<WakeupEntry>()
+        var totalSyncs = 0
+        val jobs = mutableListOf<Pair<String, Int>>()
+        var section = ""
+
+        val wakeupRegex = Regex("^[^:]+:(\\S+)\\s+(\\S+)\\s+running,\\s+(\\d+)\\s+wakeups")
+        val jobRegex = Regex("^\\s*(\\d+)\\s+(\\S+)")
+
+        res.stdout.lines().forEach { line ->
+            when (line.trim()) {
+                "<<<WAKEUPS>>>" -> section = "W"
+                "<<<SYNCS>>>" -> section = "S"
+                "<<<JOBS>>>" -> section = "J"
+                else -> when (section) {
+                    "W" -> wakeupRegex.find(line.trim())?.let { m ->
+                        val count = m.groupValues[3].toIntOrNull() ?: 0
+                        if (count > 0) {
+                            wakeups.add(
+                                WakeupEntry(
+                                    packageName = m.groupValues[1],
+                                    runningTime = m.groupValues[2],
+                                    wakeups = count
+                                )
+                            )
+                        }
+                    }
+                    "S" -> line.trim().toIntOrNull()?.let { totalSyncs = it }
+                    "J" -> jobRegex.find(line)?.let { m ->
+                        val cnt = m.groupValues[1].toIntOrNull() ?: 0
+                        if (cnt > 0) jobs.add(m.groupValues[2] to cnt)
+                    }
+                }
+            }
+        }
+
+        return BackgroundAuditReport(
+            topWakeups = wakeups.sortedByDescending { it.wakeups }.take(5),
+            totalPeriodicSyncs = totalSyncs,
+            topPendingJobs = jobs.take(5),
+            auditedAtMs = System.currentTimeMillis()
         )
     }
 }

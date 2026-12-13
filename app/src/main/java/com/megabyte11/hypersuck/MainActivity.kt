@@ -90,6 +90,9 @@ class MainActivity : ComponentActivity() {
                                     onApplyProfile = viewModel::applyQuickProfile,
                                     onDismissProfilePreview = viewModel::closeProfilePreview,
                                     onRestoreBackup = viewModel::restoreOriginalBackup,
+                                    onRestoreFullSystemAndApps = viewModel::restoreFullSystemAndApps,
+                                    onRunBackgroundAudit = viewModel::runBackgroundAudit,
+                                    onDismissUpdate = viewModel::dismissUpdateBanner,
                                     onToggleLiveAudit = viewModel::toggleLiveAutoAudit,
                                     onOpenDebugConsole = viewModel::openDebugConsole,
                                     onShowInfo = viewModel::showInfo
@@ -108,6 +111,7 @@ class MainActivity : ComponentActivity() {
                                     onToggleTweak = viewModel::toggleTweak,
                                     onSetPrivateDns = viewModel::setPrivateDns,
                                     onSetScreenTimeout = viewModel::setScreenTimeout,
+                                    onSetRefreshRate = viewModel::setRefreshRatePreset,
                                     onShowInfo = viewModel::showInfo
                                 )
 
@@ -129,6 +133,8 @@ class MainActivity : ComponentActivity() {
                                     onToggleMtk = viewModel::toggleMtkDriver,
                                     onToggleAngle = viewModel::toggleAngle,
                                     onSetCmdGame = viewModel::setCmdGameProfile,
+                                    onCompileGameSpeed = viewModel::compileGameSpeed,
+                                    onToggleFixedPerf = viewModel::toggleFixedPerformanceMode,
                                     onShowInfo = viewModel::showInfo
                                 )
 
@@ -160,7 +166,7 @@ class MainActivity : ComponentActivity() {
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         MascotSlot(
-                                            drawableRes = R.drawable.mascot_optimizing,
+                                            drawableRes = R.drawable.mascot_working,
                                             slotLabel = "Optimizando",
                                             size = 72.dp,
                                             accent = ObsidianColors.CyanNeon

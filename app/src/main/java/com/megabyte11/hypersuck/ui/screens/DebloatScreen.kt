@@ -36,6 +36,7 @@ fun DebloatScreen(
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     var selectedFilter by remember { mutableStateOf("SAFE") }
+    var searchQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(connected) {
         if (connected && state.debloatList.isEmpty()) onLoad()
@@ -54,13 +55,16 @@ fun DebloatScreen(
         state.debloatList.count { (!it.isInstalled || it.isSuspended) && it.tier != DebloatTier.PROTECTED_LOCKED }
     }
 
-    val filtered = remember(state.debloatList, selectedFilter) {
-        when (selectedFilter) {
+    val filtered = remember(state.debloatList, selectedFilter, searchQuery) {
+        val base = when (selectedFilter) {
             "SAFE" -> state.debloatList.filter { it.tier == DebloatTier.SAFE && it.isInstalled && !it.isSuspended }
             "CAUTION" -> state.debloatList.filter { it.tier == DebloatTier.CAUTION_ECOSYSTEM && it.isInstalled && !it.isSuspended }
             "LOCKED" -> state.debloatList.filter { it.tier == DebloatTier.PROTECTED_LOCKED }
             else -> state.debloatList.filter { (!it.isInstalled || it.isSuspended) && it.tier != DebloatTier.PROTECTED_LOCKED }
         }
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) base
+        else base.filter { it.name.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
     }
 
     LazyColumn(
@@ -95,6 +99,15 @@ fun DebloatScreen(
                 ),
                 selected = selectedFilter,
                 onSelect = { selectedFilter = it }
+            )
+        }
+
+        item {
+            ObsidianSearchField(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Buscar paquete o app (ej. analítica, msa, cleaner)...",
+                accent = ObsidianColors.EmeraldCool
             )
         }
 

@@ -40,6 +40,7 @@ fun ContainmentScreen(
     val context = LocalContext.current
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     var filter by remember { mutableStateOf("TARGET") }
+    var searchQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(connected) {
         if (connected && state.containmentApps.isEmpty()) onLoadApps()
@@ -55,13 +56,16 @@ fun ContainmentScreen(
         state.containmentApps.count { it.isProtectedCritical }
     }
 
-    val shown = remember(state.containmentApps, filter) {
-        when (filter) {
+    val shown = remember(state.containmentApps, filter, searchQuery) {
+        val base = when (filter) {
             "TARGET" -> state.containmentApps.filter { !it.isProtectedCritical }
             "STRICT" -> state.containmentApps.filter { it.recommendedLevel == ContainmentLevel.STRICT_RESTRICTED }
             "PROTECTED" -> state.containmentApps.filter { it.isProtectedCritical }
             else -> state.containmentApps
         }
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) base
+        else base.filter { it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
     }
 
     LazyColumn(
@@ -106,10 +110,10 @@ fun ContainmentScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Cómo funcionan los 3 niveles",
-                                whatItDoes = "• Libre: la app puede abrirse sola y usar red en segundo plano.\n• Dormida: no corre en segundo plano ni despierta el CPU hasta que la abras.\n• Congelada: restricción máxima Android 17 + cortafuegos de red en segundo plano del kernel (cmd netpolicy).",
+                                title = "Cómo funcionan los 4 niveles",
+                                whatItDoes = "• Libre: la app puede abrirse sola y usar red en segundo plano.\n• Dormida: no corre en segundo plano ni despierta el CPU hasta que la abras.\n• Congelada: restricción Android 17 + Auto-Inicio Xiaomi 10008 OFF + cortafuegos kernel netpolicy.\n• Hibernar: además de congelarla, activa App Hibernation (revoca permisos temporales y libera caché/artefactos; Android la deshiberna sola al abrirla).",
                                 whatItAffects = "Persiste aunque apagues Shizuku. Protege automáticamente WhatsApp, Telegram, bancos, BatteryGuru, Grabador de pantalla nativo y utilidades Xiaomi.",
-                                howToRevert = "Toca 'Libre' en cualquier app cuando quieras (restaura también el acceso de red en fondo)."
+                                howToRevert = "Toca 'Libre' en cualquier app cuando quieras (restaura permisos, 10008, red y deshiberna)."
                             )
                         )
                     })
@@ -171,20 +175,31 @@ fun ContainmentScreen(
             )
         }
 
+        item {
+            ObsidianSearchField(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Buscar app instalada (nombre o paquete)...",
+                accent = ObsidianColors.CyanNeon
+            )
+        }
+
         // Shimmer Skeleton loading state
         if (state.isBusy && state.containmentApps.isEmpty()) {
             items(6) { ShimmerSkeletonCard(showBottomBar = true) }
         } else {
             items(shown, key = { it.packageName }) { item ->
                 val currentLevel = when {
+                    item.isHibernated -> ContainmentLevel.HIBERNATED
                     item.currentBgMode == "allow" -> ContainmentLevel.FREE
                     item.currentBucket >= 45 -> ContainmentLevel.STRICT_RESTRICTED
                     else -> ContainmentLevel.ON_DEMAND_RARE
                 }
 
-                // Human-readable semantic status (NO cryptic bg=ignore / wl=ignore / bucket=40!)
+                // Human-readable semantic status
                 val (statusLabel, statusIcon, statusColor) = when {
                     item.isProtectedCritical -> Triple("Protegida · sin cortes", Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool)
+                    currentLevel == ContainmentLevel.HIBERNATED -> Triple("Hibernada", Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
                     currentLevel == ContainmentLevel.STRICT_RESTRICTED -> Triple("Congelada", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
                     currentLevel == ContainmentLevel.ON_DEMAND_RARE -> Triple("Dormida en 2.º plano", Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric)
                     else -> Triple("Activa en 2.º plano", Icons.Rounded.Bolt, ObsidianColors.AmberWarn)
@@ -225,8 +240,11 @@ fun ContainmentScreen(
                                 }
                             }
                             Spacer(Modifier.height(4.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
+                                if (item.isAutoStartBlocked) {
+                                    StatusPill(label = "10008 OFF", accent = ObsidianColors.VioletCyber, icon = Icons.Rounded.Block)
+                                }
                                 if (item.isNetBlocked) {
                                     StatusPill(label = "Sin red fondo", accent = ObsidianColors.CoralDanger, icon = Icons.Rounded.WifiOff)
                                 }
@@ -238,11 +256,11 @@ fun ContainmentScreen(
                             onShowInfo(
                                 InfoDialogContent(
                                     title = item.label,
-                                    whatItDoes = "Estado actual: $statusLabel.\nPaquete: ${item.packageName}\nTécnico: 2.º plano=${item.currentBgMode} · WakeLock=${item.currentWakeLockMode} · Standby=${item.currentBucket} · Cortafuegos kernel=${if (item.isNetBlocked) "Bloqueado" else "Libre"}.",
+                                    whatItDoes = "Estado actual: $statusLabel.\nPaquete: ${item.packageName}\nTécnico: 2.º plano=${item.currentBgMode} · Auto-Inicio Xiaomi(10008)=${if (item.isAutoStartBlocked) "ignore" else "allow"} · WakeLock=${item.currentWakeLockMode} · Standby=${item.currentBucket} · Cortafuegos=${if (item.isNetBlocked) "Bloqueado" else "Libre"} · Hibernada=${item.isHibernated}.",
                                     whatItAffects = if (item.isGame)
                                         "Al ser juego, HyperSuck mantiene WakeLock activo para que la pantalla no se apague jugando."
                                     else
-                                        "En 'Congelada', también se bloquea el tráfico de red en segundo plano a nivel de kernel (cmd netpolicy). Solo consume datos cuando la abres.",
+                                        "En 'Congelada' / 'Hibernar', bloquea Auto-Inicio 10008 + tráfico de red de fondo en kernel (cmd netpolicy). En Hibernar además limpia su caché hasta que la abras.",
                                     howToRevert = "Toca 'Libre' en la barra inferior de esta tarjeta."
                                 )
                             )
@@ -265,14 +283,15 @@ fun ContainmentScreen(
                         }
                     }
 
-                    // Bottom Row: 100% Symmetrical 3-segment control bar!
+                    // Bottom Row: 100% Symmetrical 4-segment control bar!
                     if (!item.isProtectedCritical) {
                         Spacer(Modifier.height(10.dp))
                         ObsidianSegmentedBar(
                             options = listOf(
                                 SegmentOption(ContainmentLevel.FREE, "Libre", Icons.Rounded.Bolt, ObsidianColors.AmberWarn),
                                 SegmentOption(ContainmentLevel.ON_DEMAND_RARE, "Dormida", Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric),
-                                SegmentOption(ContainmentLevel.STRICT_RESTRICTED, "Congelada", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
+                                SegmentOption(ContainmentLevel.STRICT_RESTRICTED, "Congelar", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon),
+                                SegmentOption(ContainmentLevel.HIBERNATED, "Hibernar", Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
                             ),
                             selected = currentLevel,
                             enabled = connected && !state.isBusy,

@@ -14,7 +14,7 @@ object VerifiedTweaksCatalog {
         // ==================== 1. BLE & ECOSYSTEM (18 keys) ====================
         TweakItem(
             id = "offline_find_scan",
-            title = "Escaneo Offline Find (BLE)",
+            title = "Bloquear Escaneo Offline Find (BLE)",
             shortDesc = "Corta escaneo BLE constante de la red offline de Xiaomi Find.",
             detailedInfo = "Apaga global.OFFLINE_FIND_SCAN para evitar que la radio Bluetooth despierte buscando dispositivos Xiaomi cercanos sin red.",
             impactNote = "Reduce drenaje en reposo. El rastreo normal por internet sigue intacto.",
@@ -27,7 +27,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "offline_find_broadcast",
-            title = "Emisión Offline Find sin Red",
+            title = "Bloquear Emisión Offline Find sin Red",
             shortDesc = "Detiene emisión periódica de beacons BLE cuando no hay red.",
             detailedInfo = "Apaga global.OFFLINE_FIND_NO_NETWORK_BROADCAST evitando transmisiones Bluetooth pasivas.",
             impactNote = "Menor gasto de radio en reposo. Sin efecto en llamadas ni datos.",
@@ -40,7 +40,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "offline_find_switch",
-            title = "Interruptor Maestro Offline Find",
+            title = "Apagar Interruptor Offline Find",
             shortDesc = "Desactiva la tercera bandera oculta de búsqueda offline.",
             detailedInfo = "Apaga global.OFFLINE_FIND_SWITCH descubierta en la auditoría completa de HyperOS 4.",
             impactNote = "Cierra por completo el bucle de escaneo offline BLE.",
@@ -53,7 +53,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "continuity_adv",
-            title = "Publicidad BLE de Interconectividad",
+            title = "Bloquear Publicidad BLE Interconectividad",
             shortDesc = "Detiene anuncios BLE continuos de HyperConnect/Continuidad.",
             detailedInfo = "Apaga global.continuity_static_advertising_enabled. Solo se necesita si conectas el teléfono con una Xiaomi Pad, laptop Xiaomi o auto Xiaomi.",
             impactNote = "Si NO tienes otros dispositivos Xiaomi, ahorra batería sin perder nada.",
@@ -66,7 +66,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "ble_broadcast",
-            title = "Difusión BLE Pasiva",
+            title = "Apagar Difusión BLE Pasiva",
             shortDesc = "Apaga el broadcast Bluetooth de HyperOS en segundo plano.",
             detailedInfo = "Apaga global.enable_ble_broadcast. HyperOS suele reactivarlo tras reiniciar, por eso se incluye en 'Re-aplicar Post-Reinicio'.",
             impactNote = "No afecta audífonos ni mandos Bluetooth normales.",
@@ -80,7 +80,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "miui_ambient_scan",
-            title = "Escaneo Ambiental MIUI",
+            title = "Bloquear Escaneo Ambiental MIUI",
             shortDesc = "Desactiva detección pasiva de dispositivos cercanos de Xiaomi.",
             detailedInfo = "Apaga global.miui_ambient_scan_support.",
             impactNote = "Ahorra despertares de radio en segundo plano.",
@@ -93,7 +93,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "fast_connect_ble",
-            title = "Escaneo Popup Fast Connect (Buds)",
+            title = "Apagar Popup Fast Connect (Buds)",
             shortDesc = "Quita el escaneo emergente constante de Xiaomi Buds.",
             detailedInfo = "Apaga global.fast_connect_ble_scan_mode. Tus audífonos Bluetooth se emparejan y conectan igual desde Ajustes.",
             impactNote = "Solo quita la ventanita emergente automática al abrir estuches Xiaomi.",
@@ -106,7 +106,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "xiao_ai_scan",
-            title = "Escaneo BLE del Asistente XiaoAi",
+            title = "Apagar Escaneo Asistente XiaoAi",
             shortDesc = "Apaga el escaneo del asistente chino XiaoAi en ROM Global.",
             detailedInfo = "Apaga global.bluetooth_support_xiao_ai_scan, un residuo de ROM China que consume escaneos BLE sin utilidad fuera de China.",
             impactNote = "Cero impacto negativo en ROM Global.",
@@ -119,7 +119,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "bt_plugin_wake",
-            title = "Despertar CPU por Plugin Bluetooth",
+            title = "Bloquear Wakeups Plugin Bluetooth",
             shortDesc = "Impide que el plugin de accesorios Xiaomi despierte la CPU.",
             detailedInfo = "Apaga global.bluetooth_plugin_support_wake.",
             impactNote = "El audio y emparejamiento Bluetooth normal no se ven afectados.",
@@ -132,7 +132,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "fastconnect_cloud",
-            title = "Sincronización Cloud de FastConnect",
+            title = "Bloquear Sync Cloud FastConnect",
             shortDesc = "Detiene descargas en segundo plano de plugins Bluetooth.",
             detailedInfo = "Apaga global.0#fastconnect_service_cloud (en auditoría registró ~14 MB/mes de tráfico silencioso). Se re-aplica tras reinicio.",
             impactNote = "Reduce tráfico de red y wakelocks de com.xiaomi.bluetooth.",
@@ -146,7 +146,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "miao_xiang_bond",
-            title = "Emparejamiento Automático MiaoXiang",
+            title = "Apagar Auto-Enlace MiaoXiang",
             shortDesc = "Desactiva enlace sin diálogo del ecosistema HyperConnect.",
             detailedInfo = "Apaga global.miao_xiang_creatbondwithoutdialog_support.",
             impactNote = "Solo afecta emparejamiento instantáneo con ecosistema Xiaomi. Se re-aplica tras reinicio.",
@@ -160,7 +160,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "tv_sensor_jar",
-            title = "Sensor Ecosistema Xiaomi TV",
+            title = "Apagar Sensor Ecosistema Xiaomi TV",
             shortDesc = "Desactiva módulo de escucha para televisores Xiaomi.",
             detailedInfo = "Apaga global.TV_SENSOR_JAR_ENABLE.",
             impactNote = "Innecesario si no usas funciones de proximidad con Xiaomi TV.",
@@ -173,7 +173,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "glasses_pop",
-            title = "Escaneo de Gafas Inteligentes Xiaomi",
+            title = "Apagar Escaneo Gafas Xiaomi",
             shortDesc = "Apaga popups de gafas inteligentes Xiaomi.",
             detailedInfo = "Apaga global.glasses_pop_enable.",
             impactNote = "Ahorra chequeos innecesarios en Bluetooth.",
@@ -186,7 +186,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "o95_glasses",
-            title = "Soporte Gafas IA O95",
+            title = "Apagar Soporte Gafas IA O95",
             shortDesc = "Desactiva soporte residente de gafas IA O95.",
             detailedInfo = "Apaga global.support_o95_glasses.",
             impactNote = "Sin efecto si no posees gafas IA Xiaomi.",
@@ -199,7 +199,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "scan_aux",
-            title = "Escaneo Auxiliar Pasivo",
+            title = "Bloquear Escaneo Auxiliar Pasivo",
             shortDesc = "Detiene escaneo auxiliar de accesorios cercanos.",
             detailedInfo = "Apaga global.support_scan_aux.",
             impactNote = "Reduce actividad pasiva del servicio Bluetooth.",
@@ -212,7 +212,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "airpods_adapter",
-            title = "Adaptador Popup de AirPods",
+            title = "Apagar Popup de AirPods",
             shortDesc = "Desactiva el listener de popups para Apple AirPods.",
             detailedInfo = "Apaga secure.AIRPODS_ADAPTER_JAR_ENABLE.",
             impactNote = "Solo quita la animación popup de batería de AirPods (siguen conectando normal por Bluetooth).",
@@ -225,7 +225,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "sony_fast_connect",
-            title = "Escaneo Sony Fast Connect",
+            title = "Apagar Escaneo Sony Fast Connect",
             shortDesc = "Apaga escaneo específico de popups para audífonos Sony.",
             detailedInfo = "Apaga secure.SONY_FAST_CONNECT_ENABLE.",
             impactNote = "Audífonos Sony siguen funcionando por Bluetooth estándar.",
@@ -238,7 +238,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "audio_transfer",
-            title = "Transferencia de Audio HyperConnect",
+            title = "Apagar Traspaso de Audio Xiaomi",
             shortDesc = "Desactiva traspaso automático de audio entre equipos Xiaomi.",
             detailedInfo = "Cambia secure.enable_audio_transfer a false.",
             impactNote = "Solo necesario si transfieres audio tocando bocinas/tablets Xiaomi.",
@@ -250,10 +250,25 @@ object VerifiedTweaksCatalog {
             defaultValue = "true"
         ),
 
+            id = "watch_hfp_off",
+            title = "Apagar Escucha HFP para Relojes",
+            shortDesc = "Corta la escucha continua de llamadas HFP para relojes Xiaomi.",
+            detailedInfo = "Cambia global.bluetooth_wearable_watch_hfp_active_switch a false. Evita que el stack Bluetooth mantenga enlace HFP de relojes si no usas uno.",
+            impactNote = "Audífonos Bluetooth y mandos (GameSir, Xbox, etc.) siguen funcionando normal.",
+            revertNote = "Desactivar vuelve a poner true.",
+            category = TweakCategory.BLE_ECOSYSTEM,
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "bluetooth_wearable_watch_hfp_active_switch",
+            optimizedValue = "false",
+            defaultValue = "true",
+            warningNote = "Afecta: llamadas manos libres HFP en relojes Xiaomi (audífonos y mandos siguen intactos)",
+            includeInMasterProfile = false
+        ),
+
         // ==================== 2. NETWORK, RADIO & DNS ====================
         TweakItem(
             id = "mobile_data_always_on",
-            title = "Datos Móviles Siempre Activos",
+            title = "Desactivar Datos Móviles en Wi-Fi",
             shortDesc = "Apaga el módem de datos cuando ya estás conectado por Wi-Fi.",
             detailedInfo = "Pone global.mobile_data_always_on=0. Por defecto Android mantiene el enlace de datos móvil activo incluso en Wi-Fi, gastando batería extra en doble SIM.",
             impactNote = "Gran ahorro en casa/oficina. Al salir de Wi-Fi tarda ~0.5 s más en pasar a 4G.",
@@ -266,7 +281,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "dual_nr",
-            title = "Doble 5G (Dual NR)",
+            title = "Desactivar Doble 5G (Dual NR)",
             shortDesc = "Evita que ambas SIM busquen 5G simultáneamente.",
             detailedInfo = "Pone global.dual_nr_enabled=0. En configuraciones Dual SIM (como WOM + Movistar) reduce muchísimo el calentamiento y drenaje del módem.",
             impactNote = "Mantiene 4G/LTE estable y fresco. Actívalo solo si usas 5G real en ambas SIM.",
@@ -279,7 +294,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "ble_scan_always",
-            title = "Escaneo Bluetooth Siempre Activo",
+            title = "Bloquear Escaneo BLE Sin Bluetooth",
             shortDesc = "Impide escaneos BLE de apps cuando el Bluetooth está apagado.",
             detailedInfo = "Pone global.ble_scan_always_enabled=0 (equivalente a Ajustes > Ubicación > Búsqueda Bluetooth OFF).",
             impactNote = "Ahorro sólido de batería en reposo sin afectar GPS.",
@@ -292,7 +307,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "wifi_scan_always",
-            title = "Escaneo Wi-Fi Siempre Activo",
+            title = "Bloquear Escaneo Wi-Fi en Fondo",
             shortDesc = "Impide escaneos Wi-Fi en segundo plano si el Wi-Fi está apagado.",
             detailedInfo = "Pone global.wifi_scan_always_enabled=0.",
             impactNote = "Elimina despertares silenciosos de ubicación por Wi-Fi.",
@@ -305,7 +320,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "wifi_wakeup",
-            title = "Encendido Automático de Wi-Fi",
+            title = "Apagar Auto-Encendido de Wi-Fi",
             shortDesc = "Evita que el teléfono encienda el Wi-Fi solo cerca de redes guardadas.",
             detailedInfo = "Pone global.wifi_wakeup_enabled=0. Consejo: apágalo también una vez en Ajustes > Wi-Fi > Ajustes adicionales para persistencia total tras reinicio.",
             impactNote = "Evita escaneos periódicos cuando sales con Wi-Fi apagado.",
@@ -319,7 +334,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "network_scoring",
-            title = "Scoring de Redes Wi-Fi",
+            title = "Apagar Scoring de Redes Wi-Fi",
             shortDesc = "Desactiva evaluación en segundo plano de calidad de Wi-Fi públicas.",
             detailedInfo = "Pone global.network_scoring_ui_enabled=0.",
             impactNote = "Menos telemetría de red; tu Wi-Fi funciona exactamente igual.",
@@ -332,7 +347,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "sla_notif",
-            title = "Monitor de Notificaciones SLA",
+            title = "Apagar Monitor SLA (LinkTurbo)",
             shortDesc = "Apaga monitoreo de aceleración dual Wi-Fi+Datos cuando LinkTurbo está OFF.",
             detailedInfo = "Pone system.sla_notification_state=0.",
             impactNote = "Evita monitoreo redundante de red.",
@@ -374,7 +389,7 @@ object VerifiedTweaksCatalog {
         // ==================== 3. TELEMETRY, LOGS & AI ====================
         TweakItem(
             id = "send_error_global",
-            title = "Reportes de Fallos (Global)",
+            title = "Bloquear Reportes de Fallos (Global)",
             shortDesc = "Bloquea envío automático de diagnósticos de errores.",
             detailedInfo = "Pone global.send_action_app_error=0.",
             impactNote = "Más privacidad y menos subidas en segundo plano.",
@@ -387,7 +402,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "send_error_secure",
-            title = "Reportes de Fallos (Copia Secure)",
+            title = "Bloquear Reportes Fallos (Secure)",
             shortDesc = "Desactiva la segunda copia oculta en la tabla Secure.",
             detailedInfo = "Pone secure.send_action_app_error=0, detectada en la auditoría sin filtros de HyperOS 4.",
             impactNote = "Cierra completamente la telemetría de fallos.",
@@ -400,7 +415,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "security_reports",
-            title = "Reportes de Seguridad y Logs Xiaomi",
+            title = "Bloquear Reportes y Logs Xiaomi",
             shortDesc = "Detiene envío de reportes de seguridad a servidores Xiaomi.",
             detailedInfo = "Pone secure.send_security_reports=0 y secure.upload_log_pref=0.",
             impactNote = "Cero impacto en protección local; reduce tráfico oculto.",
@@ -413,7 +428,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "quality_service",
-            title = "Servicio de Calidad Xiaomi",
+            title = "Apagar Telemetría Calidad Xiaomi",
             shortDesc = "Apaga recolección de métricas de experiencia de usuario.",
             detailedInfo = "Pone secure.quality_service=0.",
             impactNote = "Menos telemetría silenciosa de MIUI/HyperOS.",
@@ -426,7 +441,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "misettings_repost",
-            title = "Reposteo de Telemetría MiSettings",
+            title = "Bloquear Telemetría MiSettings",
             shortDesc = "Detiene reportes internos de la app de Ajustes.",
             detailedInfo = "Pone system.misettings_support_repost=0 (se re-aplica tras reinicio).",
             impactNote = "Sin efecto visible en el menú de Ajustes.",
@@ -440,7 +455,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "content_capture",
-            title = "Raspado de Pantalla Content Capture",
+            title = "Bloquear Raspado Content Capture",
             shortDesc = "Impide que Android System Intelligence lea el texto de cada pantalla.",
             detailedInfo = "Pone global.content_capture_service_explicitly_enabled=0. Reduce carga de CPU/RAM de com.google.android.as mientras navegas.",
             impactNote = "Ahorra RAM y privacidad. Puedes reactivarlo si usas sugerencias contextuales de texto IA.",
@@ -453,7 +468,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "autofill_classification",
-            title = "Clasificador ML de Autocompletado",
+            title = "Apagar Clasificador ML Autocompletar",
             shortDesc = "Apaga análisis heurístico de campos; tus contraseñas siguen intactas.",
             detailedInfo = "Pone secure.autofill_field_classification=0. El gestor de contraseñas de Google sigue rellenando contraseñas normalmente.",
             impactNote = "Menos procesamiento en formularios y menos RAM en Android System Intelligence.",
@@ -466,7 +481,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "odi_captions",
-            title = "Hook de Subtítulos en Vivo (Volumen)",
+            title = "Quitar Hook Residente Live Caption",
             shortDesc = "Evita mantener residente SystemCaptionsManagerService en RAM.",
             detailedInfo = "Pone secure.odi_captions_volume_ui_enabled=0. Quita el botón de Live Caption de la barra de volumen que mantenía servicios de descarga y subtítulos vivos. Se re-aplica tras reinicio.",
             impactNote = "Libera RAM en com.google.android.as. Déjalo apagado solo si no usas subtítulos automáticos.",
@@ -494,7 +509,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "feed_news",
-            title = "Feed de Noticias y App Vault",
+            title = "Apagar Feed de Noticias Launcher",
             shortDesc = "Apaga ganchos ocultos de noticias en el launcher.",
             detailedInfo = "Pone global.feedNewsStatus=0 y system.open_personal_assistant=0.",
             impactNote = "Menos tráfico y RAM en el launcher.",
@@ -507,7 +522,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "personal_assistant",
-            title = "Asistente Personal App Vault",
+            title = "Desactivar Panel App Vault",
             shortDesc = "Desactiva carga residente del panel App Vault.",
             detailedInfo = "Pone system.open_personal_assistant=0.",
             impactNote = "Libera memoria en POCO Launcher si no usas la pantalla izquierda App Vault.",
@@ -520,7 +535,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "sys_app_auto_update",
-            title = "Auto-Descarga Silenciosa de Apps de Sistema",
+            title = "Bloquear Auto-Descargas Xiaomi",
             shortDesc = "Detiene descargas automáticas ocultas del actualizador Xiaomi.",
             detailedInfo = "Pone global.pref_key_sys_app_auto_update=0 (y secure.auto_download/auto_update=0).",
             impactNote = "Tú decides cuándo actualizar Galería, Launcher o Seguridad manualmente.",
@@ -573,10 +588,10 @@ object VerifiedTweaksCatalog {
         TweakItem(
             id = "adservices_kill_switch",
             title = "Apagar Privacy Sandbox / AdServices",
-            shortDesc = "Bloquea 8 flags de medición publicitaria, AdID y telemetría Cobalt (Android 17).",
-            detailedInfo = "Aplica 8 overrides sticky con 'cmd device_config override adservices ...' (global_kill_switch, adservice_enabled, adid_kill_switch, cobalt_logging, background_jobs_logging). Sobrevive reinicios y es inmune a sobrescritura de Google Phenotype sin congelar parches de seguridad.",
+            shortDesc = "Bloquea 12 flags de medición publicitaria, FLEDGE, AdID y Cobalt (Android 17).",
+            detailedInfo = "Aplica 12 overrides sticky con 'cmd device_config override adservices ...' (global_kill_switch, adservice_enabled, adid_kill_switch, cobalt_logging, background_jobs_logging, métricas FLEDGE y reportes debug de Measurement). Sobrevive reinicios sin congelar parches de seguridad.",
             impactNote = "Cero impacto en Play Store, pagos o notificaciones. Corta jobs silenciosos de medición publicitaria y FLEDGE.",
-            revertNote = "Desactivar ejecuta clear_override en los 8 flags.",
+            revertNote = "Desactivar ejecuta clear_override en los 12 flags.",
             category = TweakCategory.TELEMETRY_AI,
             backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
             namespace = "adservices",
@@ -585,10 +600,108 @@ object VerifiedTweaksCatalog {
             defaultValue = "false"
         ),
         TweakItem(
+            id = "statsd_cert_hash_off",
+            title = "Apagar Hash Certificados en statsd",
+            shortDesc = "Evita enviar hashes de certificados de apps en estadísticas statsd.",
+            detailedInfo = "Aplica 'cmd device_config override statsd_java include_certificate_hash false'. Sobrevive reinicios.",
+            impactNote = "Reduce telemetría de inventario de apps sin afectar seguridad ni Play Protect.",
+            revertNote = "Desactivar limpia el override.",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
+            namespace = "statsd_java",
+            key = "include_certificate_hash",
+            optimizedValue = "false",
+            defaultValue = "true"
+        ),
+        TweakItem(
+            id = "timezone_autofill_telemetry_off",
+            title = "Cortar Telemetría Zona Horaria + Autofill",
+            shortDesc = "Apaga 3 flags de logs de zona horaria + métricas w_metrics de autocompletado.",
+            detailedInfo = "Aplica 4 overrides sticky: autofill/autofill_w_metrics=false + 3 flags de location/android.timezone.flags.* (rejection, correctness, transition telemetry logging).",
+            impactNote = "Tu hora automática y contraseñas guardadas siguen funcionando exactamente igual.",
+            revertNote = "Desactivar ejecuta clear_override en los 4 flags.",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
+            namespace = "autofill",
+            key = "android.service.autofill.autofill_w_metrics",
+            optimizedValue = "false",
+            defaultValue = "true"
+        ),
+        TweakItem(
+            id = "jank_monitor_off",
+            title = "Apagar Profiler Interaction Jank Monitor",
+            shortDesc = "Detiene el monitoreo interno continuo de frames en transiciones UI.",
+            detailedInfo = "Aplica 'cmd device_config override interaction_jank_monitor enabled false'. Verificado persistente tras reinicio.",
+            impactNote = "Reduce trabajo interno del sistema al animar ventanas sin cambiar las animaciones visibles.",
+            revertNote = "Desactivar limpia el override.",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
+            namespace = "interaction_jank_monitor",
+            key = "enabled",
+            optimizedValue = "false",
+            defaultValue = "true"
+        ),
+        TweakItem(
+            id = "latency_tracker_off",
+            title = "Apagar Profiler Latency Tracker",
+            shortDesc = "Desactiva trazado estadístico interno de latencias de sistema.",
+            detailedInfo = "Aplica 'cmd device_config override latency_tracker enabled false'. Verificado persistente tras reinicio.",
+            impactNote = "Menos recolección interna en SystemServer; cero efecto visual.",
+            revertNote = "Desactivar limpia el override.",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
+            namespace = "latency_tracker",
+            key = "enabled",
+            optimizedValue = "false",
+            defaultValue = "true"
+        ),
+        TweakItem(
+            id = "lock_profiling_off",
+            title = "Apagar ART Lock Profiling en Runtime",
+            shortDesc = "Evita perfilado de bloqueos de hilos en runtime_native_boot.",
+            detailedInfo = "Aplica 'cmd device_config override runtime_native_boot disable_lock_profiling true'. Sticky entre reinicios.",
+            impactNote = "Reduce sobrecarga menor de diagnóstico en ART.",
+            revertNote = "Desactivar limpia el override.",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
+            namespace = "runtime_native_boot",
+            key = "disable_lock_profiling",
+            optimizedValue = "true",
+            defaultValue = "false"
+        ),
+        TweakItem(
+            id = "looper_binder_stats_off",
+            title = "Apagar Looper y Binder Calls Stats",
+            shortDesc = "Detiene contadores IPC/Looper de SystemServer y resetea sus tablas.",
+            detailedInfo = "Ejecuta 'cmd looper_stats disable && cmd looper_stats reset && dumpsys binder_calls_stats --disable && dumpsys binder_calls_stats --reset'. Se re-aplica tras reiniciar.",
+            impactNote = "Reduce micro-contabilidad continua en SystemServer sin afectar apps.",
+            revertNote = "Desactivar vuelve a habilitar ambos stats.",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.SHELL_ACTION,
+            key = "looper_binder_stats",
+            optimizedValue = "off",
+            defaultValue = "on",
+            resetsOnReboot = true
+        ),
+        TweakItem(
+            id = "logd_buffer_64k",
+            title = "Reducir Búfer RAM de Logcat a 64 KiB",
+            shortDesc = "Baja main/system/crash logd de ~8.3 MiB a 64 KiB por búfer.",
+            detailedInfo = "Ejecuta 'logcat -G 64K'. Verificado en HyperOS 4: libera ~8 MiB permanentes en memoria y reduce retención en logd. Se re-aplica en Post-Reinicio.",
+            impactNote = "Uso diario 100 % idéntico. Solo acorta el historial de logcat para depuración.",
+            revertNote = "Desactivar restaura búfer de 256 KiB (o reinicia).",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.SHELL_ACTION,
+            key = "logd_buffer_64k",
+            optimizedValue = "64k",
+            defaultValue = "default",
+            resetsOnReboot = true
+        ),
+        TweakItem(
             id = "smart_replies_off",
             title = "Apagar Respuestas IA en Notificaciones",
-            shortDesc = "Detiene el escaneo IA local de cada notificación entrante.",
-            detailedInfo = "Pone global.smart_replies_enabled=0. Verificado persistente tras reinicio en HyperOS 4.",
+            shortDesc = "Detiene el escaneo IA local de cada notificación (2 candados).",
+            detailedInfo = "Pone global.smart_replies_enabled=0 + global.smart_replies_in_notifications_flags='enabled=false'. Verificado persistente tras reinicio en HyperOS 4.",
             impactNote = "Menos CPU/RAM al recibir mensajes. No retrasa ni oculta ninguna notificación.",
             revertNote = "Desactivar vuelve a habilitar respuestas sugeridas (valor 1).",
             category = TweakCategory.TELEMETRY_AI,
@@ -615,10 +728,25 @@ object VerifiedTweaksCatalog {
             includeInMasterProfile = false
         ),
 
+            id = "disable_digital_assistant",
+            title = "Desactivar Asistente Digital (Google/Gemini)",
+            shortDesc = "Desenlaza googlequicksearchbox de la escucha del asistente (~800 MB RAM).",
+            detailedInfo = "Limpia secure.assistant y secure.voice_interaction_service. Evita que googlequicksearchbox mantenga 3 procesos, 7 servicios y sensores vivos en RAM.",
+            impactNote = "Gran ahorro de RAM si no usas invocación por gesto/voz del Asistente de Google. La app de Google y Chrome siguen funcionando si las abres.",
+            revertNote = "Desactivar restaura GsaVoiceInteractionService como asistente.",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.SETTINGS_SECURE,
+            key = "assistant",
+            optimizedValue = "",
+            defaultValue = "com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService",
+            warningNote = "Desactiva: Asistente de Google/Gemini por gesto lateral o botón (~800 MB RAM libres)",
+            includeInMasterProfile = false
+        ),
+
         // ==================== 4. DISPLAY & UX ====================
         TweakItem(
             id = "launcher_fast_anim",
-            title = "Animaciones Rápidas Nativas del Launcher",
+            title = "Activar Animaciones Rápidas del Launcher",
             shortDesc = "Pone la física de POCO Launcher en modo Rápido (sobrevive reinicios).",
             detailedInfo = "Pone system.miui_home_animation_rate=2 (0=Relajado, 1=Equilibrado, 2=Rápido). A diferencia de escalas raras en Opciones de Desarrollador, HyperOS respeta este valor al reiniciar.",
             impactNote = "Sensación mucho más ágil al abrir/cerrar apps sin romper gestos.",
@@ -631,7 +759,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "adaptive_refresh",
-            title = "Tasa de Refresco Adaptativa (60–120 Hz)",
+            title = "Activar Tasa de Refresco Adaptativa",
             shortDesc = "Ahorra batería bajando a 60 Hz en contenido estático y 120 Hz al tocar.",
             detailedInfo = "Pone secure.refresh_rate_mode=0 (Dinámico) junto a system.is_smart_fps=1.",
             impactNote = "Mucho mejor equilibrio autonomía/fluidez que forzar 120 Hz constantes.",
@@ -657,7 +785,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "multiwindow_rec",
-            title = "Recomendaciones de Pantalla Dividida",
+            title = "Apagar Sugerencias de Pantalla Dividida",
             shortDesc = "Evita que el sistema analice apps abiertas para sugerir split-screen.",
             detailedInfo = "Pone system.MiuiMultiWindowRecommendSwitch=0. La pantalla dividida manual sigue 100 % operativa.",
             impactNote = "Reduce trabajo en segundo plano del gestor de ventanas.",
@@ -670,7 +798,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "screensaver_off",
-            title = "Salvapantallas Desactivado",
+            title = "Apagar Salvapantallas al Cargar",
             shortDesc = "Apaga el demonio de salvapantallas al cargar.",
             detailedInfo = "Pone secure.screensaver_enabled=0.",
             impactNote = "Protege el panel AMOLED y evita procesos al conectar el cargador.",
@@ -683,7 +811,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "smart_illuminate",
-            title = "Iluminación Inteligente / Ambient Tilt",
+            title = "Apagar Iluminación por Giro / Tilt",
             shortDesc = "Apaga sensores redundantes de brillo/giro mientras AOD está OFF.",
             detailedInfo = "Pone global.smart_illuminate_enabled=0 (mantiene intacto tu doble toque para despertar normal).",
             impactNote = "Menos consultas de sensores con pantalla apagada.",
@@ -696,7 +824,7 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "touch_timeouts_fast",
-            title = "Respuesta Táctil Ágil (250 ms)",
+            title = "Acelerar Respuesta Táctil (250 ms)",
             shortDesc = "Reduce el tiempo de pulsación larga y multi-toque de 300 ms a 250 ms.",
             detailedInfo = "Pone secure.long_press_timeout=250 y secure.multi_press_timeout=250. Verificado persistente tras reinicio en HyperOS 4.",
             impactNote = "Menús contextuales e interacciones más ágiles sin causar toques accidentales.",
@@ -708,25 +836,38 @@ object VerifiedTweaksCatalog {
             defaultValue = "300"
         ),
         TweakItem(
+            id = "settings_preload_off",
+            title = "Evitar Precarga en RAM de Ajustes",
+            shortDesc = "Impide que HyperOS precargue pantallas de Ajustes sin abrirlas.",
+            detailedInfo = "Pone global.0#settings_preload_feature=0. Verificado en POCO X7 Pro.",
+            impactNote = "Ajustes abre normal al tocarlo sin consumir RAM previa.",
+            revertNote = "Desactivar restaura valor 1.",
+            category = TweakCategory.DISPLAY_UX,
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "0#settings_preload_feature",
+            optimizedValue = "0",
+            defaultValue = "1"
+        ),
+        TweakItem(
             id = "disable_window_blurs",
             title = "Desactivar Desenfoques (Window Blurs)",
             shortDesc = "Elimina pasadas de desenfoque Gaussiano en GPU para máxima fluidez.",
             detailedInfo = "Pone global.disable_window_blurs=1. Opcional: fuera del Plan Maestro para conservar el diseño translúcido de HyperOS.",
-            impactNote = "Reduce carga de composición en SurfaceFlinger/GPU, pero deja paneles y diálogos con fondo sólido.",
+            impactNote = "Reduce carga de composición en SurfaceFlinger/GPU, pero deja el Centro de Control y diálogos en gris sólido.",
             revertNote = "Desactivar restaura las transparencias al instante (valor 0).",
             category = TweakCategory.DISPLAY_UX,
             backend = TweakBackend.SETTINGS_GLOBAL,
             key = "disable_window_blurs",
             optimizedValue = "1",
             defaultValue = "0",
-            warningNote = "Visual: quita el efecto glass/blur del Centro de Control y paneles",
+            warningNote = "Visual: pone el Centro de Control y paneles en gris sólido (sin blur)",
             includeInMasterProfile = false
         ),
 
         // ==================== 5. ANDROID 17 ENGINE & DOZE ====================
         TweakItem(
             id = "abusive_drain_restrict",
-            title = "Auto-Restricción de Drenaje Abusivo (Android 17)",
+            title = "Activar Auto-Restricción de Drenaje",
             shortDesc = "Activa la protección nativa de AOSP que Xiaomi traía en false.",
             detailedInfo = "Aplica device_config put activity_manager bg_current_drain_auto_restrict_abusive_apps_enabled true. Verificado aceptado y persistente tras reinicio en HyperOS 4.",
             impactNote = "Si una app drena batería de forma anormal en segundo plano, Android la frena automáticamente.",
@@ -755,31 +896,58 @@ object VerifiedTweaksCatalog {
         TweakItem(
             id = "contain_xmsf",
             title = "Contener Xiaomi Push (xmsf · #1 Wakeups)",
-            shortDesc = "Frena el PING_TIMER de Xiaomi sin desinstalar xmsf (cero riesgo bootloop).",
-            detailedInfo = "Aplica appops ignore (RUN_ANY_IN_BACKGROUND, WAKE_LOCK, SCHEDULE_EXACT_ALARM) a com.xiaomi.xmsf y lo saca de la lista blanca Doze. En auditoría generó 118 wakeups de CPU. NUNCA desinstala xmsf. Los appops sobreviven reinicios; la lista Doze se reaplica en Post-Reinicio.",
-            impactNote = "WhatsApp, Telegram, Discord, Gmail y bancos usan Google FCM y siguen llegando al instante. Solo puede retrasar alertas en reposo de apps que usen Mi Push (Mi Home, relojes Xiaomi).",
-            revertNote = "Desactivar restaura allow + devuelve xmsf a Doze Whitelist.",
+            shortDesc = "Frena PING_TIMER, MIUIOP(10008) y red de fondo sin desinstalar xmsf.",
+            detailedInfo = "Aplica appops ignore (RUN_ANY_IN_BACKGROUND, WAKE_LOCK, SCHEDULE_EXACT_ALARM, MIUIOP 10008) + cortafuegos netpolicy a com.xiaomi.xmsf y lo saca de Doze Whitelist. NUNCA desinstala xmsf.",
+            impactNote = "WhatsApp, Telegram, Discord, Gmail y bancos usan Google FCM y siguen llegando al instante. Puede retrasar avisos en reposo de apps del ecosistema Xiaomi o Buscar dispositivo.",
+            revertNote = "Desactivar restaura allow + devuelve red libre y Doze Whitelist.",
             category = TweakCategory.ANDROID_ENGINE,
             backend = TweakBackend.APPOPS_CONTAIN,
             key = "com.xiaomi.xmsf",
             optimizedValue = "contained",
             defaultValue = "allowed",
             resetsOnReboot = true,
-            warningNote = "Afecta: push en reposo de Mi Home/relojes Xiaomi (WhatsApp/Telegram/bancos siguen intactos)"
+            warningNote = "Afecta: push en reposo del ecosistema Xiaomi / Buscar dispositivo (WhatsApp/Telegram/bancos siguen intactos)",
+            includeInMasterProfile = false
         ),
         TweakItem(
             id = "contain_powerinsight",
             title = "Contener PowerInsight (#2 Wakeups)",
-            shortDesc = "Frena el módulo interno de telemetría de batería de HyperOS 4 sin desinstalarlo.",
-            detailedInfo = "Aplica appops ignore (RUN_ANY_IN_BACKGROUND, WAKE_LOCK, SCHEDULE_EXACT_ALARM) a com.miui.powerinsight. En auditoría registró 110 wakeups y ~95 MB RAM continuos. Sobrevive reinicios.",
-            impactNote = "No afecta la carga rápida, el porcentaje real ni Battery Guru. Solo reduce la frecuencia con la que se actualiza la gráfica nativa dentro de Ajustes > Batería.",
-            revertNote = "Desactivar restaura los permisos de fondo de PowerInsight al instante.",
+            shortDesc = "Corta los 110 wakeups con appops, Auto-Inicio 10008 y netpolicy sin desinstalarlo.",
+            detailedInfo = "Aplica appops ignore (RUN_ANY_IN_BACKGROUND, WAKE_LOCK, SCHEDULE_EXACT_ALARM, MIUIOP 10008) + cortafuegos kernel netpolicy + force-stop a com.miui.powerinsight. Sobrevive reinicios.",
+            impactNote = "No afecta carga rápida, porcentaje ni BatteryGuru. Solo espacia la actualización de la gráfica nativa de Ajustes > Batería.",
+            revertNote = "Desactivar restaura permisos y red de PowerInsight al instante.",
             category = TweakCategory.ANDROID_ENGINE,
             backend = TweakBackend.APPOPS_CONTAIN,
             key = "com.miui.powerinsight",
             optimizedValue = "contained",
             defaultValue = "allowed",
             warningNote = "Afecta: detalle de gráfica nativa en Ajustes > Batería (carga y BatteryGuru siguen igual)"
+        ),
+        TweakItem(
+            id = "contain_hidden_daemons",
+            title = "Contener 7 Demonios Ocultos HyperOS",
+            shortDesc = "Frena settings.intelligence, htmlviewer, discover, milink, aicr, aiservice y thememanager.",
+            detailedInfo = "Aplica RUN_ANY_IN_BACKGROUND, WAKE_LOCK, SCHEDULE_EXACT_ALARM, Auto-Inicio 10008 en ignore + standby restricted + force-stop a los 7 demonios de fondo auditados en HyperOS 4.",
+            impactNote = "Elimina jobs cloud y decenas de MB residentes sin romper Ajustes, Galería ni temas aplicados.",
+            revertNote = "Desactivar devuelve los 7 paquetes a allow/active.",
+            category = TweakCategory.ANDROID_ENGINE,
+            backend = TweakBackend.APPOPS_CONTAIN,
+            key = "com.android.settings.intelligence",
+            optimizedValue = "contained",
+            defaultValue = "allowed"
+        ),
+        TweakItem(
+            id = "bt_aot_compile",
+            title = "Compilar Stack Bluetooth (AOT speed-profile)",
+            shortDesc = "Pasa com.android.bluetooth de verify (vdex) a binario nativo compilado.",
+            detailedInfo = "Ejecuta 'cmd package compile -m speed-profile com.android.bluetooth'. En auditoría mejoró el estado ART del stack Bluetooth de verify a speed-profile.",
+            impactNote = "Audio y reconexión Bluetooth más ágiles y con menor uso de JIT/CPU.",
+            revertNote = "Desactivar resetea el perfil compilado de Bluetooth.",
+            category = TweakCategory.ANDROID_ENGINE,
+            backend = TweakBackend.SHELL_ACTION,
+            key = "com.android.bluetooth",
+            optimizedValue = "compiled",
+            defaultValue = "verify"
         ),
         TweakItem(
             id = "contain_android_as",

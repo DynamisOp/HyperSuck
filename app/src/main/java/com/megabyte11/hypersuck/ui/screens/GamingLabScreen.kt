@@ -36,10 +36,14 @@ fun GamingLabScreen(
     onToggleMtk: (GameEntry, Boolean) -> Unit,
     onToggleAngle: (GameEntry, Boolean) -> Unit,
     onSetCmdGame: (GameEntry, String, Int) -> Unit,
+    onCompileGameSpeed: (GameEntry) -> Unit,
+    onToggleFixedPerf: (Boolean) -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     val joy = state.joyoseInfo
+    val gpuLabel = state.telemetry.gpuName.ifBlank { "GPU del sistema" }
+    val socLabel = state.telemetry.socName.ifBlank { "SoC" }
 
     LaunchedEffect(connected) {
         if (connected && state.gamesList.isEmpty()) onLoad()
@@ -56,7 +60,7 @@ fun GamingLabScreen(
             SectionHeader(
                 icon = Icons.Rounded.SportsEsports,
                 title = "Gaming Lab",
-                subtitle = "Drivers gráficos, GPU Mali y stack MediaTek",
+                subtitle = "$gpuLabel · $socLabel · Inyección única (sin Game Launcher)",
                 accent = ObsidianColors.VioletCyber,
                 trailing = {
                     IconButton(onClick = onLoad, enabled = connected && !state.isBusy) {
@@ -84,9 +88,9 @@ fun GamingLabScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Motor Joyose + MediaTek Dimensity",
-                                whatItDoes = "Verifica en tiempo real tus servicios gráficos:\n• Joyose ${joy.installedVersion} (Cloud ${joy.cloudVersion}, techo ${joy.thermalThresholdRaw})\n• FPSGO: estabiliza los FPS\n• MAGT ${joy.magtVersion} & TurboSched v2: reparto inteligente de núcleos\n• Lista HighFPS: ${joy.highFpsGamesCount} juegos.",
-                                whatItAffects = "Solo auditoría visual en vivo; no altera protecciones térmicas.",
+                                title = "Motor Joyose + $socLabel",
+                                whatItDoes = "Verifica en tiempo real tus servicios gráficos:\n• Joyose ${joy.installedVersion} (Cloud ${joy.cloudVersion}, techo ${joy.thermalThresholdRaw})\n• Driver GPU: ${joy.gfxDriverPackage.ifBlank { "No declarado (ro.gfx.driver.0)" }}\n• FPSGO: estabiliza los FPS\n• MAGT ${joy.magtVersion} & TurboSched v2: reparto inteligente de núcleos\n• Lista HighFPS: ${joy.highFpsGamesCount} juegos.",
+                                whatItAffects = "Solo auditoría visual en vivo; no altera protecciones térmicas ni actúa como Game Launcher.",
                                 howToRevert = "No modifica nada."
                             )
                         )
@@ -112,8 +116,8 @@ fun GamingLabScreen(
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MiniStackTile(
-                        label = "Driver MTK",
-                        value = if (joy.mtkGameDriverInstalled) "Listo" else "No hallado",
+                        label = "Driver GPU",
+                        value = if (joy.mtkGameDriverInstalled) "Listo" else "Stock",
                         icon = Icons.Rounded.GraphicEq,
                         accent = if (joy.mtkGameDriverInstalled) ObsidianColors.VioletCyber else ObsidianColors.AmberWarn,
                         modifier = Modifier.weight(1f)
@@ -141,9 +145,9 @@ fun GamingLabScreen(
                     LeadingIconBadge(icon = Icons.Rounded.RocketLaunch, accent = ObsidianColors.VioletCyber, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Driver MediaTek + Lista Juegos", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
+                        Text("Driver Gráfico + Lista Juegos + TurboSched", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                         Text(
-                            "Activa Driver Mali-G720 y perf_proc_game_List",
+                            "Inyecta driver, perf_proc y turbo_sched_core_app_list",
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -152,9 +156,9 @@ fun GamingLabScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Driver MediaTek + Protección de Procesos",
-                                whatItDoes = "Activa las librerías Vulkan/OpenGL ES optimizadas de MediaTek e inyecta automáticamente tus juegos y emuladores en 'system.perf_proc_game_List' (protección nativa de HyperOS 4).",
-                                whatItAffects = "No choca con Game Turbo ni WildBoost. Reduce micro-tirones y evita que HyperOS cierre tus juegos al cambiar de app.",
+                                title = "Inyección Única Gaming (Cero Game Launcher)",
+                                whatItDoes = "En 1 toque sincroniza 3 listas nativas: Driver gráfico (${joy.gfxDriverPackage.ifBlank { "ro.gfx.driver.0" }}), perf_proc_game_List y turbo_sched_core_app_list (limpiando bloatware como AliExpress/WPS/Shein).",
+                                whatItAffects = "Se configura una sola vez y queda guardado en el sistema: HyperSuck NO intercepta el lanzamiento de juegos ni corre en segundo plano.",
                                 howToRevert = "Apaga el interruptor en cualquier juego."
                             )
                         )
@@ -188,6 +192,63 @@ fun GamingLabScreen(
             }
         }
 
+        // ==================== OPTIONAL COOLER-ONLY FIXED PERFORMANCE ====================
+        item {
+            ObsidianGlassCard(accentBorder = ObsidianColors.CoralDanger.copy(alpha = 0.55f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LeadingIconBadge(
+                        icon = Icons.Rounded.Whatshot,
+                        accent = ObsidianColors.CoralDanger,
+                        size = 38.dp,
+                        active = state.fixedPerformanceMode
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Modo Rendimiento Fijo", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                            Spacer(Modifier.width(6.dp))
+                            StatusPill("Opcional", ObsidianColors.CoralDanger, Icons.Rounded.WarningAmber)
+                        }
+                        Text(
+                            "Fija relojes altos vía cmd power (se quita al reiniciar)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ObsidianColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    ObsidianGlowSwitch(
+                        checked = state.fixedPerformanceMode,
+                        enabled = connected && !state.isBusy,
+                        activeColor = ObsidianColors.CoralDanger,
+                        onCheckedChange = onToggleFixedPerf
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(ObsidianColors.CoralDanger.copy(alpha = 0.12f))
+                        .border(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = ObsidianColors.CoralDanger, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "SOLO CON COOLER O BENCHMARK: sube calor y consumo sin saltar el techo térmico de 44 °C.",
+                        fontSize = 11.sp,
+                        color = ObsidianColors.CoralDanger,
+                        lineHeight = 14.sp
+                    )
+                }
+            }
+        }
+
         // ==================== PER-GAME CARDS WITH REAL ICONS ====================
         if (state.isBusy && state.gamesList.isEmpty()) {
             items(4) { ShimmerSkeletonCard(showBottomBar = true) }
@@ -196,6 +257,8 @@ fun GamingLabScreen(
                 val currentProfileKey = when {
                     game.downscaleInfo.contains("0.85") -> "0.85"
                     game.downscaleInfo.contains("0.80") || game.downscaleInfo.contains("0.8") -> "0.80"
+                    game.downscaleInfo.contains("60 FPS") -> "native60"
+                    game.downscaleInfo.contains("90 FPS") -> "native90"
                     else -> "native"
                 }
 
@@ -224,11 +287,25 @@ fun GamingLabScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Spacer(Modifier.height(4.dp))
-                            StatusPill(
-                                label = game.downscaleInfo,
-                                accent = ObsidianColors.CyanNeon,
-                                icon = Icons.Rounded.HighQuality
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                StatusPill(
+                                    label = game.downscaleInfo,
+                                    accent = ObsidianColors.CyanNeon,
+                                    icon = Icons.Rounded.HighQuality
+                                )
+                                StatusPill(
+                                    label = game.aotStatus,
+                                    accent = if (game.aotStatus == "speed") ObsidianColors.EmeraldCool else ObsidianColors.AmberWarn,
+                                    icon = Icons.Rounded.Bolt
+                                )
+                                if (game.inTurboSched) {
+                                    StatusPill(
+                                        label = "TurboSched",
+                                        accent = ObsidianColors.VioletCyber,
+                                        icon = Icons.Rounded.DeveloperBoard
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -246,7 +323,7 @@ fun GamingLabScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Driver MediaTek", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text("Driver Gráfico (Opt-In)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         ObsidianGlowSwitch(
                             checked = game.mtkDriverEnabled,
                             enabled = connected && !state.isBusy,
@@ -317,8 +394,25 @@ fun GamingLabScreen(
                     ObsidianSegmentedBar(
                         options = listOf(
                             SegmentOption("native", "Nativo", Icons.Rounded.Hd, ObsidianColors.EmeraldCool),
-                            SegmentOption("0.85", "1080p·60", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon),
-                            SegmentOption("0.80", "0.80·90", Icons.Rounded.Speed, ObsidianColors.VioletCyber)
+                            SegmentOption("native90", "Nativo·90", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
+                            SegmentOption("native60", "Nativo·60", Icons.Rounded.BatterySaver, ObsidianColors.AmberWarn)
+                        ),
+                        selected = currentProfileKey,
+                        enabled = connected && !state.isBusy,
+                        compact = true,
+                        onSelect = { sel ->
+                            when (sel) {
+                                "native90" -> onSetCmdGame(game, "disable", 90)
+                                "native60" -> onSetCmdGame(game, "disable", 60)
+                                else -> onSetCmdGame(game, "disable", 120)
+                            }
+                        }
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    ObsidianSegmentedBar(
+                        options = listOf(
+                            SegmentOption("0.85", "1080p·60", Icons.Rounded.AcUnit, ObsidianColors.CobaltElectric),
+                            SegmentOption("0.80", "0.80·90", Icons.Rounded.Bolt, ObsidianColors.VioletCyber)
                         ),
                         selected = currentProfileKey,
                         enabled = connected && !state.isBusy,
@@ -327,10 +421,26 @@ fun GamingLabScreen(
                             when (sel) {
                                 "0.85" -> onSetCmdGame(game, "0.85", 60)
                                 "0.80" -> onSetCmdGame(game, "0.80", 90)
-                                else -> onSetCmdGame(game, "disable", 120)
                             }
                         }
                     )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { onCompileGameSpeed(game) },
+                        enabled = connected && !state.isBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.EmeraldCool),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Rounded.FlashOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = if (game.aotStatus == "speed") "Re-compilar Speed (ART ya en speed)" else "Compilar Speed (ART · menos tirones)",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }

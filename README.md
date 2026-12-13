@@ -59,12 +59,12 @@ HyperOS viene cargado de escaneos BLE pasivos, telemetría en segundo plano, app
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>📊 1. Inicio y Monitor en Vivo</h3>
+      <h3>📊 1. Inicio y Auditor en Vivo</h3>
       <ul>
-        <li>Lectura real de temperatura (Batería / CPU), <strong>Margen Térmico Predictivo (30 s)</strong>, RAM física + ZRAM, servicios activos y latencia UFS.</li>
-        <li><strong>Monitor de Sesión en Vivo</strong> con gráfica de tendencia (RAM libre, Batería °C y Servicios) con auto-auditoría ligera cada 8 s solo con la app en pantalla.</li>
-        <li><strong>Perfiles Rápidos:</strong> <em>Post-Reinicio</em>, <em>Plan Maestro Batería + Fluidez</em> y <em>Solo Privacidad</em> (siempre con vista previa antes de aplicar y sin tocar toggles opcionales sensibles).</li>
-        <li>Respaldo automático y restauración en 1 toque.</li>
+        <li>Lectura dinámica de hardware (SoC, GPU, almacenamiento flash), temperatura (Batería / CPU), <strong>Margen Térmico Predictivo (30 s)</strong>, RAM física + ZRAM y servicios activos.</li>
+        <li><strong>Auditor de Wakeups, Syncs y Jobs</strong> para identificar al instante qué apps despiertan más el CPU desde el arranque.</li>
+        <li><strong>Perfiles Rápidos:</strong> <em>Post-Reinicio</em> (incluye profilers y <code>logcat -G 64K</code>), <em>Plan Maestro Batería + Fluidez</em> y <em>Solo Privacidad</em>.</li>
+        <li>Respaldo automático, <strong>Restauración Total en 1 toque</strong> (Ajustes + Apps a Libre) y aviso ligero de actualizaciones desde GitHub Releases (0% segundo plano).</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -73,24 +73,24 @@ HyperOS viene cargado de escaneos BLE pasivos, telemetría en segundo plano, app
         <li>🟢 <strong>Verde (Seguro):</strong> telemetría, publicidad del sistema y bloatware sin efectos secundarios.</li>
         <li>🟡 <strong>Amarillo (Ecosistema):</strong> marcado claramente para eliminar <em>solo si NO usas</em> tablet/PC/reloj Xiaomi, Cast o funciones IA de Galería.</li>
         <li>🔴 <strong>Rojo (Protegido):</strong> candado anti-bootloop para paquetes críticos del sistema.</li>
-        <li>🗑️ <strong>Papelera de 1 toque</strong> para restaurar cualquier app y soporte automático para restricciones de Android 17.</li>
+        <li>🗑️ <strong>Papelera de 1 toque</strong> + buscador rápido para filtrar y restaurar cualquier app al instante.</li>
       </ul>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>⚡ 3. Ajustes (42 Controles con Advertencias)</h3>
+      <h3>⚡ 3. Ajustes (71 Controles Reales + Advertencias)</h3>
       <ul>
-        <li>Apagado sticky de <strong>Android 17 AdServices / Privacy Sandbox / Cobalt</strong> (8 overrides inmunes a Google Phenotype) y <strong>Phantom Processes</strong> real.</li>
-        <li>Contención sin desinstalar de los 2 mayores despertadores de CPU (<code>xmsf</code> y <code>PowerInsight</code>) + <strong>18 escaneos BLE</strong>, GPS en 2.º plano (30 min), Wi-Fi suspend y respuesta táctil a 250 ms.</li>
-        <li>Cada ajuste con efectos secundarios muestra una <strong>advertencia visible directa</strong> (y toggles como <em>Window Blurs</em>, <em>Circle to Search</em> o <em>Android System Intelligence</em> quedan opcionales fuera del Plan Maestro).</li>
+        <li>Apagado sticky de <strong>Android 17 AdServices / Privacy Sandbox</strong> (12 overrides), <strong>Phantom Processes</strong>, profilers internos (<code>jank_monitor</code>, <code>latency_tracker</code>, <code>lock_profiling</code>, <code>looper/binder stats</code>), telemetría de zona horaria/Autofill y búfer <code>logcat -G 64K</code>.</li>
+        <li>Contención sin desinstalar de <code>PowerInsight</code> (#2 wakeups), 7 demonios ocultos de HyperOS y <code>xmsf</code> (opcional), más <strong>19 controles BLE/HFP</strong>, GPS en 2.º plano (30 min), Wi-Fi suspend, selector nativo de Hz (incluye <strong>90 Hz</strong>) y Bluetooth AOT.</li>
+        <li>Cada switch indica claramente su estado (<code>Optimizado</code> / <code>Stock</code>) y los ajustes con efectos secundarios muestran una advertencia visible directa.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>❄️ 4. Contención de Apps + Cortafuegos Kernel</h3>
+      <h3>❄️ 4. Contención de Apps + Hibernación</h3>
       <ul>
-        <li>Congela apps drenadoras con <code>appops</code> + <code>stay_stopped</code> + <code>bucket restricted</code> + <strong>cortafuegos de red en 2.º plano del kernel (<code>cmd netpolicy</code>)</strong>.</li>
-        <li>Escudo inteligente que excluye mensajería, bancos, alarmas, VPN, navegadores y utilidades nativas Xiaomi (Grabador de pantalla, Notas, Calculadora, etc.).</li>
+        <li>4 niveles claros: <strong>Libre</strong>, <strong>Dormida</strong>, <strong>Congelada</strong> (<code>appops</code> + <strong>Auto-Inicio Xiaomi <code>10008</code></strong> + <strong>cortafuegos kernel <code>cmd netpolicy</code></strong>) e <strong>Hibernar</strong> (<code>cmd app_hibernation</code>).</li>
+        <li>Buscador instantáneo y escudo inteligente que protege mensajería, bancos, alarmas, VPN, navegadores y utilidades nativas Xiaomi.</li>
         <li>Limpiador de candados de RAM (<code>locked_apps</code>) y acceso directo a la pantalla nativa de Batería de Xiaomi.</li>
         <li>Botón directo para <strong>desconectar Shizuku</strong> al terminar.</li>
       </ul>
@@ -98,12 +98,11 @@ HyperOS viene cargado de escaneos BLE pasivos, telemetría en segundo plano, app
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🎮 5. Gaming Lab (MediaTek &amp; Joyose)</h3>
+      <h3>🎮 5. Gaming Lab (Sin Game Launcher)</h3>
       <ul>
-        <li>Activa el <strong>MediaTek Game Driver</strong> dedicado por juego o para todos tus juegos/emuladores en un toque.</li>
-        <li>Selector de <strong>Google ANGLE</strong> (OpenGL → Vulkan) por aplicación.</li>
-        <li>Perfiles opcionales de resolución/FPS vía <code>cmd game</code> (mantiene 100% resolución nativa por defecto).</li>
-        <li>Inspector en vivo de <strong>Joyose / FPSGO / MAGT / TurboSched</strong>.</li>
+        <li>Detección automática de <code>ro.gfx.driver.0</code> + inyección única en <strong>Driver gráfico + <code>perf_proc_game_List</code> + <code>turbo_sched_core_app_list</code></strong> (limpiando bloatware preinstalado).</li>
+        <li>Selector de <strong>Google ANGLE</strong> (OpenGL → Vulkan), presets nativos <code>Nativo·60</code> / <code>Nativo·90</code> + downscale opcional y compilación AOT <code>speed</code> por juego.</li>
+        <li>Toggle opcional <strong>Modo Rendimiento Fijo</strong> solo con cooler e inspector en vivo de <strong>Joyose / FPSGO / MAGT / TurboSched v2</strong>.</li>
       </ul>
     </td>
     <td width="50%" valign="top">

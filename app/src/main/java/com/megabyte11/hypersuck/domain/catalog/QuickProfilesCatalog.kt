@@ -14,8 +14,9 @@ object QuickProfilesCatalog {
             whatItDoesList = listOf(
                 "Apaga de nuevo enable_ble_broadcast, fastconnect_service_cloud y miao_xiang (que com.xiaomi.bluetooth reescribe al arrancar).",
                 "Apaga wifi_wakeup_enabled, odi_captions_volume_ui_enabled, misettings_support_repost y refuerza disable_voicetrigger.",
-                "Saca com.xiaomi.xmsf, com.xiaomi.discover, com.milink.service y com.xiaomi.aicr de la lista blanca Doze que Xiaomi re-añade al encender.",
-                "Aplica force-stop (stay_stopped=true) a demonios sin uso para dejar 0 procesos zombi."
+                "Apaga profilers volátiles del sistema (cmd looper_stats disable, binder_calls_stats --disable) y reduce búferes logcat a 64 KiB (logcat -G 64K).",
+                "Saca com.xiaomi.discover, com.milink.service y com.xiaomi.aicr de la lista blanca Doze que Xiaomi re-añade al encender.",
+                "Aplica force-stop a demonios y bloatware contenido para dejar 0 procesos zombi."
             ),
             whatItDoesNotTouch = "No toca tus juegos, resolución, DPI, Circle to Search, blur visual, grabador de pantalla ni apps protegidas (WhatsApp, Telegram, bancos, BatteryGuru).",
             tweakIds = VerifiedTweaksCatalog.postRebootResetIds,
@@ -28,12 +29,12 @@ object QuickProfilesCatalog {
             badge = "COMPLETO",
             whatItDoesList = listOf(
                 "Guarda primero un Backup JSON automático de tus valores originales si aún no existe.",
-                "Aplica ${VerifiedTweaksCatalog.masterProfileIds.size} ajustes verificados: BLE/Offline Find, AdServices/Privacy Sandbox (8 overrides sticky), telemetría, GPS 30 min, táctil 250 ms, logger E, Phantom Processes sticky y auto-restricción Android 17.",
-                "Contiene xmsf (#1 wakeups) y PowerInsight (#2 wakeups) sin desinstalarlos y limpia la Doze Whitelist.",
-                "Contiene apps drenadoras con appops + cortafuegos kernel netpolicy + stay_stopped (protegiendo mensajería, bancos, grabador nativo y utilidades Xiaomi).",
-                "Ejecuta fstrim y pm art cleanup para mantener la latencia UFS 4.0 en ~1 ms."
+                "Aplica ${VerifiedTweaksCatalog.masterProfileIds.size} ajustes verificados: BLE/Offline Find, 12 overrides sticky AdServices/Privacy Sandbox, jank/latency/lock profilers OFF, looper/binder stats OFF, logd 64 KiB, telemetría zona horaria/Autofill, GPS 30 min, táctil 250 ms y auto-restricción Android 17.",
+                "Contiene PowerInsight (#2 wakeups) y los 7 demonios ocultos con Auto-Inicio Xiaomi 10008 + netpolicy, y compila stack Bluetooth en speed-profile.",
+                "Contiene apps drenadoras con appops + 10008 + cortafuegos kernel netpolicy (protegiendo mensajería, bancos, grabador nativo y utilidades Xiaomi).",
+                "Ejecuta fstrim y pm art cleanup para mantener la latencia del almacenamiento flash en rango óptimo."
             ),
-            whatItDoesNotTouch = "NO desactiva blur visual, NO bloquea Rodea para buscar (Circle to Search), NO contiene Android System Intelligence (Live Caption), NO toca Joyose/PowerKeeper/GMS ni el Grabador de Pantalla nativo.",
+            whatItDoesNotTouch = "NO desactiva blur visual, NO bloquea Rodea para buscar (Circle to Search), NO apaga el Asistente ni Live Caption, NO toca xmsf, Joyose/PowerKeeper/GMS ni el Grabador de Pantalla nativo.",
             tweakIds = VerifiedTweaksCatalog.masterProfileIds,
             runPostRebootCleanup = true,
             runStrictContainment = true,
@@ -125,6 +126,31 @@ object MythsCatalog {
             claim = "Apagar 'Optimización de MIUI/HyperOS' en Desarrollador",
             verdict = "ROMPE PERMISOS",
             explanation = "Desordena permisos, ventanas flotantes, menú compartir y gestión de memoria."
+        ),
+        MythEntry(
+            claim = "cmd package compile --compile-layouts",
+            verdict = "ELIMINADO ANDROID 17",
+            explanation = "Opción eliminada en Android 17 (devuelve Unknown option: --compile-layouts)."
+        ),
+        MythEntry(
+            claim = "cmd wifi force-low-latency-mode enabled",
+            verdict = "BLOQUEADO SIN ROOT",
+            explanation = "Android rechaza Uid 2000 (Shizuku/ADB) con SecurityException para forzar baja latencia Wi-Fi."
+        ),
+        MythEntry(
+            claim = "device_config override game_overlay / runtime_native / appsearch / aicore",
+            verdict = "BLOQUEADO ALLOWLIST",
+            explanation = "Android 17 bloquea flags fuera de allowlist con SecurityException ('must add flag to the allowlist')."
+        ),
+        MythEntry(
+            claim = "device_config override activity_manager use_compaction true",
+            verdict = "IGNORADO HYPEROS 4",
+            explanation = "Aunque device_config lo acepta, dumpsys activity mantiene use_compaction=false bajo la gestión de memoria de HyperOS."
+        ),
+        MythEntry(
+            claim = "settings put system deviceLevelList v:1,c:1,g:1",
+            verdict = "CENTRO DE CONTROL GRIS",
+            explanation = "No activa modo negro ni transparencia limpia: cae al respaldo de gama baja de HyperOS y vuelve gris sólido el Centro de Control."
         )
     )
 }

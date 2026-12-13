@@ -54,7 +54,7 @@ fun MaintenanceScreen(
             SectionHeader(
                 icon = Icons.Rounded.Storage,
                 title = "Disco y Mantenimiento",
-                subtitle = "Salud UFS 4.0, limpieza ART y compilación rápida",
+                subtitle = "Salud ${tel.storageType}, limpieza ART y compilación rápida",
                 accent = ObsidianColors.AmberWarn
             )
         }
@@ -72,9 +72,9 @@ fun MaintenanceScreen(
                     onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Latencia UFS 4.0",
-                                whatItDoes = "Mide la velocidad real de escritura del chip flash. 1 ms es el nivel óptimo.",
-                                whatItAffects = "Si sube de 4 ms, ejecuta la limpieza UFS + TRIM de abajo.",
+                                title = "Latencia ${tel.storageType}",
+                                whatItDoes = "Mide la velocidad real de escritura del chip flash. 1–2 ms es el nivel óptimo.",
+                                whatItAffects = "Si sube de 4 ms, ejecuta la limpieza ${tel.storageType} + TRIM de abajo.",
                                 howToRevert = "Solo lectura informativa."
                             )
                         )
@@ -92,7 +92,7 @@ fun MaintenanceScreen(
                             InfoDialogContent(
                                 title = "Espacio y Batería",
                                 whatItDoes = "Espacio libre en /data y salud de batería reportada (${if (tel.batteryHealthPercent > 0) "${tel.batteryHealthPercent}%" else "N/A"}).",
-                                whatItAffects = "Mantener >20% libre mantiene el UFS 4.0 al máximo rendimiento.",
+                                whatItAffects = "Mantener >20% libre mantiene el almacenamiento ${tel.storageType} al máximo rendimiento.",
                                 howToRevert = "Solo lectura."
                             )
                         )
@@ -116,8 +116,8 @@ fun MaintenanceScreen(
                         } else {
                             onShowInfo(
                                 InfoDialogContent(
-                                    title = "Extensión de Memoria (RAM Virtual UFS)",
-                                    whatItDoes = "Evita escribir swap en el chip UFS. Con 12 GB físicos + ZRAM no se necesita swap en disco.",
+                                    title = "Extensión de Memoria (RAM Virtual ${tel.storageType})",
+                                    whatItDoes = "Evita escribir swap en el chip ${tel.storageType}. Con ${if (tel.memTotalMb > 0) "${(tel.memTotalMb + 512) / 1024} GB" else "la RAM física"} + ZRAM no suele necesitarse swap en disco.",
                                     whatItAffects = "Menor desgaste del almacenamiento y menos micro-tirones.",
                                     howToRevert = "Ajustes > Ajustes adicionales > Extensión de memoria."
                                 )
@@ -160,7 +160,7 @@ fun MaintenanceScreen(
                     LeadingIconBadge(icon = Icons.Rounded.CleaningServices, accent = ObsidianColors.EmeraldCool, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Limpieza UFS + ART", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
+                        Text("Limpieza ${tel.storageType} + ART", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
                         Text(
                             "Borra binarios viejos y ejecuta TRIM flash",
                             style = MaterialTheme.typography.bodySmall,
@@ -171,9 +171,9 @@ fun MaintenanceScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Limpieza UFS 4.0 + ART Post-OTA",
-                                whatItDoes = "Ejecuta 'pm art cleanup' (borra restos .odex/.vdex huérfanos de actualizaciones) y 'sm idle-maint run' (TRIM real del chip UFS).",
-                                whatItAffects = "Cero pérdida de datos personales. Mantiene la latencia en ~1 ms.",
+                                title = "Limpieza ${tel.storageType} + ART Post-OTA",
+                                whatItDoes = "Ejecuta 'pm art cleanup' (borra restos .odex/.vdex huérfanos de actualizaciones) y 'sm idle-maint run' (TRIM real del chip ${tel.storageType}).",
+                                whatItAffects = "Cero pérdida de datos personales. Mantiene la latencia flash óptima.",
                                 howToRevert = "Mantenimiento nativo de Android (no requiere reversión)."
                             )
                         )

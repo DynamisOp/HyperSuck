@@ -31,7 +31,13 @@ data class DeviceTelemetry(
     val screenTimeoutMs: Int = 120000,
     val animationRate: Int = 1,
     val lockedAppsRaw: String = "",
-    val thermalHeadroom30s: Float = -1f
+    val thermalHeadroom30s: Float = -1f,
+    val socName: String = "",
+    val gpuName: String = "",
+    val storageType: String = "UFS",
+    val refreshRateMode: Int = 0,
+    val userRefreshRate: Int = 120,
+    val fixedPerformanceMode: Boolean = false
 ) {
     val memUsedPercent: Int
         get() = if (memTotalMb > 0) (((memTotalMb - memAvailableMb) * 100f) / memTotalMb).toInt() else 0
@@ -54,7 +60,27 @@ data class JoyoseLiveInfo(
     val turboSchedV2: Boolean = false,
     val mtkGameDriverInstalled: Boolean = false,
     val angleInstalled: Boolean = false,
-    val highFpsGamesCount: Int = 0
+    val highFpsGamesCount: Int = 0,
+    val gfxDriverPackage: String = ""
+)
+
+data class WakeupEntry(
+    val packageName: String,
+    val wakeups: Int,
+    val runningTime: String
+)
+
+data class BackgroundAuditReport(
+    val topWakeups: List<WakeupEntry> = emptyList(),
+    val totalPeriodicSyncs: Int = 0,
+    val topPendingJobs: List<Pair<String, Int>> = emptyList(),
+    val auditedAtMs: Long = 0L
+)
+
+data class AppUpdateInfo(
+    val latestTag: String,
+    val releaseUrl: String,
+    val releaseNotes: String
 )
 
 data class CompiledAppInfo(

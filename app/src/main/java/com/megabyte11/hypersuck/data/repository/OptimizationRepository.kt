@@ -22,7 +22,27 @@ class OptimizationRepository(
             "cobalt_logging_enabled" to "false",
             "cobalt_operational_logging_enabled" to "false",
             "background_jobs_logging_kill_switch" to "true",
-            "adservice_error_logging_enabled" to "false"
+            "adservice_error_logging_enabled" to "false",
+            "fledge_auction_server_api_usage_metrics_enabled" to "false",
+            "fledge_auction_server_key_fetch_metrics_enabled" to "false",
+            "Measurement__enable_aggregate_debug_reporting" to "false",
+            "Measurement__enable_both_side_debug_keys_in_reports" to "false"
+        )
+
+        private val TIMEZONE_LOCATION_FLAGS = listOf(
+            "android.timezone.flags.enable_automatic_time_zone_rejection_logging" to "false",
+            "android.timezone.flags.enable_permanent_time_zone_correctness_telemetry_logging" to "false",
+            "android.timezone.flags.enable_time_zone_transition_telemetry_logging" to "false"
+        )
+
+        private val HIDDEN_DAEMONS_LIST = listOf(
+            "com.android.settings.intelligence",
+            "com.android.htmlviewer",
+            "com.xiaomi.discover",
+            "com.milink.service",
+            "com.xiaomi.aicr",
+            "com.xiaomi.aiservice",
+            "com.android.thememanager"
         )
     }
 
@@ -55,6 +75,10 @@ class OptimizationRepository(
             echo "<<<PROPS>>>"
             echo "persist.traced.enable=${'$'}(getprop persist.traced.enable)"
             echo "persist.log.tag=${'$'}(getprop persist.log.tag)"
+            echo "<<<SHELL>>>"
+            echo "looper_binder_stats=${'$'}(if [ \"${'$'}(dumpsys looper_stats 2>/dev/null | wc -l)\" -le 4 ]; then echo off; else echo on; fi)"
+            echo "logd_buffer_64k=${'$'}(if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi)"
+            echo "com.android.bluetooth=${'$'}(if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi)"
             echo "<<<APPOPS>>>"
             $containChecks
         """.trimIndent()
@@ -66,6 +90,7 @@ class OptimizationRepository(
         val dcMap = mutableMapOf<String, String>()
         val dcoMap = mutableMapOf<String, String>()
         val propMap = mutableMapOf<String, String>()
+        val shellMap = mutableMapOf<String, String>()
         val appOpsMap = mutableMapOf<String, String>()
         val dozeLines = mutableListOf<String>()
 
@@ -79,6 +104,7 @@ class OptimizationRepository(
                 "<<<DCO>>>" -> section = "O"
                 "<<<DOZE>>>" -> section = "Z"
                 "<<<PROPS>>>" -> section = "P"
+                "<<<SHELL>>>" -> section = "H"
                 "<<<APPOPS>>>" -> section = "A"
                 else -> {
                     if (section == "Z") {
@@ -95,6 +121,7 @@ class OptimizationRepository(
                                 "D" -> dcMap[k] = v
                                 "O" -> dcoMap[k] = v
                                 "P" -> propMap[k] = v
+                                "H" -> shellMap[k] = v
                                 "A" -> appOpsMap[k] = v
                             }
                         }
@@ -119,6 +146,7 @@ class OptimizationRepository(
                     val mode = appOpsMap[t.key].orEmpty()
                     if (mode == "ignore" || mode == "deny") "contained" else "allowed"
                 }
+                TweakBackend.SHELL_ACTION -> shellMap[t.key].orEmpty()
             }
             map[t.id] = current == t.optimizedValue
         }
@@ -140,7 +168,7 @@ class OptimizationRepository(
                 TweakBackend.DEVICE_CONFIG, TweakBackend.DEVICE_CONFIG_OVERRIDE ->
                     "cmd device_config get ${t.namespace} ${t.key}"
                 TweakBackend.SYSPROP -> "getprop ${t.key}"
-                TweakBackend.DOZE_REMOVE, TweakBackend.APPOPS_CONTAIN -> null
+                TweakBackend.DOZE_REMOVE, TweakBackend.APPOPS_CONTAIN, TweakBackend.SHELL_ACTION -> null
             }
             if (cmd != null) sb.appendLine("echo \"${t.id}=\$($cmd)\"")
         }
@@ -159,7 +187,7 @@ class OptimizationRepository(
                 TweakBackend.DEVICE_CONFIG, TweakBackend.DEVICE_CONFIG_OVERRIDE ->
                     dcMap["${t.namespace}:${t.key}"] = v
                 TweakBackend.SYSPROP -> propMap[t.key] = v
-                TweakBackend.DOZE_REMOVE, TweakBackend.APPOPS_CONTAIN -> Unit
+                TweakBackend.DOZE_REMOVE, TweakBackend.APPOPS_CONTAIN, TweakBackend.SHELL_ACTION -> Unit
             }
         }
 
@@ -206,6 +234,12 @@ class OptimizationRepository(
                 "cmd deviceidle whitelist 2>/dev/null | grep -q '^user,${t.key},' && echo whitelisted || echo removed"
             TweakBackend.APPOPS_CONTAIN ->
                 "cmd appops get ${t.key} RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -qE 'ignore|deny' && echo contained || echo allowed"
+            TweakBackend.SHELL_ACTION -> when (t.key) {
+                "looper_binder_stats" -> "if [ \"\$(dumpsys looper_stats 2>/dev/null | wc -l)\" -le 4 ]; then echo off; else echo on; fi"
+                "logd_buffer_64k" -> "if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi"
+                "com.android.bluetooth" -> "if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi"
+                else -> "echo unknown"
+            }
         }
         val raw = shell.exec(readCmd).stdout.trim()
         return if (raw == "null") "" else raw
@@ -242,6 +276,33 @@ class OptimizationRepository(
         return shell.exec("settings put system screen_off_timeout $timeoutMs").isSuccess
     }
 
+    suspend fun setRefreshRatePreset(preset: String): Boolean {
+        val cmd = when (preset) {
+            "90hz" -> """
+                settings put secure refresh_rate_mode 1
+                settings put system user_refresh_rate 90
+                settings put system peak_refresh_rate 90
+                settings put system min_refresh_rate 60
+            """.trimIndent()
+            "60hz" -> """
+                settings put secure refresh_rate_mode 1
+                settings put system user_refresh_rate 60
+                settings put system peak_refresh_rate 60
+                settings put system min_refresh_rate 60
+            """.trimIndent()
+            else -> """
+                settings put secure refresh_rate_mode 0
+                settings put system is_smart_fps 1
+                settings put system user_refresh_rate 120
+                settings put system peak_refresh_rate 120
+                settings put system min_refresh_rate 60
+            """.trimIndent()
+        }
+        val res = shell.exec(cmd)
+        DebugLogger.ok("Refresh", "Tasa de refresco -> $preset (exit=${res.exitCode})")
+        return res.isSuccess
+    }
+
     suspend fun restoreFromBackup(): Result<Int> {
         val snap = snapshotManager.loadSnapshot()
             ?: return Result.failure(IllegalStateException("No existe un Backup previo guardado todavía."))
@@ -267,21 +328,43 @@ class OptimizationRepository(
                 count++
             }
         }
-        // Clear AdServices overrides cleanly on full restore
+        // Clear AdServices, telemetry & profiler overrides cleanly on full restore
         ADSERVICES_FLAGS.forEach { (flag, _) ->
             sb.appendLine("cmd device_config clear_override adservices $flag 2>/dev/null")
         }
-        // Restore contained system daemons to default allow
+        TIMEZONE_LOCATION_FLAGS.forEach { (flag, _) ->
+            sb.appendLine("cmd device_config clear_override location $flag 2>/dev/null")
+        }
         listOf(
+            "interaction_jank_monitor" to "enabled",
+            "latency_tracker" to "enabled",
+            "runtime_native_boot" to "disable_lock_profiling",
+            "statsd_java" to "include_certificate_hash",
+            "autofill" to "android.service.autofill.autofill_w_metrics"
+        ).forEach { (ns, flag) ->
+            sb.appendLine("cmd device_config clear_override $ns $flag 2>/dev/null")
+        }
+        sb.appendLine("settings delete global smart_replies_in_notifications_flags 2>/dev/null")
+        sb.appendLine("settings put secure voice_interaction_service 'com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService'")
+        // Restore contained system daemons to default allow + active + remove netpolicy
+        (listOf(
             "com.xiaomi.xmsf",
             "com.miui.powerinsight",
             "com.google.android.as",
             "com.google.android.as.oss"
-        ).forEach { pkg ->
+        ) + HIDDEN_DAEMONS_LIST).distinct().forEach { pkg ->
             sb.appendLine("cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow 2>/dev/null")
             sb.appendLine("cmd appops set $pkg WAKE_LOCK allow 2>/dev/null")
+            sb.appendLine("cmd appops set $pkg 10008 allow 2>/dev/null")
             sb.appendLine("cmd appops set $pkg SCHEDULE_EXACT_ALARM default 2>/dev/null")
+            sb.appendLine("am set-standby-bucket $pkg active 2>/dev/null")
+            sb.appendLine("_uid=\$(dumpsys package $pkg 2>/dev/null | grep -m1 -oE '(userId|appId)=[0-9]+' | sed 's/.*=//')")
+            sb.appendLine("if [ -n \"\$_uid\" ]; then cmd netpolicy remove restrict-background-blacklist \"\$_uid\" 2>/dev/null; fi")
         }
+        sb.appendLine("cmd deviceidle whitelist +com.xiaomi.xmsf 2>/dev/null")
+        sb.appendLine("cmd looper_stats enable 2>/dev/null")
+        sb.appendLine("dumpsys binder_calls_stats --enable 2>/dev/null")
+        sb.appendLine("logcat -G 256K 2>/dev/null")
         snap.propValues.forEach { (key, value) ->
             if (!value.isNullOrBlank()) {
                 sb.appendLine("setprop $key '$value'")
@@ -311,6 +394,26 @@ class OptimizationRepository(
                         }
                     }
                 }
+            }
+            "timezone_autofill_telemetry_off" -> {
+                TIMEZONE_LOCATION_FLAGS.forEach { (flag, optVal) ->
+                    if (enableOptimized) {
+                        sb.appendLine("cmd device_config override location $flag '$optVal'")
+                    } else {
+                        sb.appendLine("cmd device_config clear_override location $flag")
+                    }
+                }
+            }
+            "smart_replies_off" -> {
+                if (enableOptimized) {
+                    sb.appendLine("settings put global smart_replies_in_notifications_flags enabled=false")
+                } else {
+                    sb.appendLine("settings delete global smart_replies_in_notifications_flags 2>/dev/null")
+                }
+            }
+            "disable_digital_assistant" -> {
+                val v = if (enableOptimized) "" else "com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService"
+                sb.appendLine("settings put secure voice_interaction_service '$v'")
             }
             "phantom_procs_off" -> {
                 val legacy = if (enableOptimized) "false" else "true"
@@ -354,8 +457,36 @@ class OptimizationRepository(
             "contain_xmsf" -> {
                 val sign = if (enableOptimized) "-" else "+"
                 sb.appendLine("cmd deviceidle whitelist ${sign}com.xiaomi.xmsf 2>/dev/null")
+                sb.appendLine("_xuid=\$(dumpsys package com.xiaomi.xmsf 2>/dev/null | grep -m1 -oE '(userId|appId)=[0-9]+' | sed 's/.*=//')")
                 if (enableOptimized) {
-                    sb.appendLine("am set-standby-bucket --user 0 com.xiaomi.xmsf 40 2>/dev/null")
+                    sb.appendLine("if [ -n \"\$_xuid\" ]; then cmd netpolicy add restrict-background-blacklist \"\$_xuid\" 2>/dev/null; fi")
+                    sb.appendLine("am set-standby-bucket --user 0 com.xiaomi.xmsf 45 2>/dev/null")
+                    sb.appendLine("am force-stop com.xiaomi.xmsf 2>/dev/null")
+                } else {
+                    sb.appendLine("if [ -n \"\$_xuid\" ]; then cmd netpolicy remove restrict-background-blacklist \"\$_xuid\" 2>/dev/null; fi")
+                    sb.appendLine("am set-standby-bucket --user 0 com.xiaomi.xmsf 10 2>/dev/null")
+                }
+            }
+            "contain_powerinsight" -> {
+                sb.appendLine("_puid=\$(dumpsys package com.miui.powerinsight 2>/dev/null | grep -m1 -oE '(userId|appId)=[0-9]+' | sed 's/.*=//')")
+                if (enableOptimized) {
+                    sb.appendLine("if [ -n \"\$_puid\" ]; then cmd netpolicy add restrict-background-blacklist \"\$_puid\" 2>/dev/null; fi")
+                    sb.appendLine("am force-stop com.miui.powerinsight 2>/dev/null")
+                } else {
+                    sb.appendLine("if [ -n \"\$_puid\" ]; then cmd netpolicy remove restrict-background-blacklist \"\$_puid\" 2>/dev/null; fi")
+                }
+            }
+            "contain_hidden_daemons" -> {
+                val bgMode = if (enableOptimized) "ignore" else "allow"
+                val alMode = if (enableOptimized) "ignore" else "default"
+                val bkt = if (enableOptimized) "restricted" else "active"
+                HIDDEN_DAEMONS_LIST.forEach { d ->
+                    sb.appendLine("cmd appops set $d RUN_ANY_IN_BACKGROUND $bgMode 2>/dev/null")
+                    sb.appendLine("cmd appops set $d WAKE_LOCK $bgMode 2>/dev/null")
+                    sb.appendLine("cmd appops set $d 10008 $bgMode 2>/dev/null")
+                    sb.appendLine("cmd appops set $d SCHEDULE_EXACT_ALARM $alMode 2>/dev/null")
+                    sb.appendLine("am set-standby-bucket $d $bkt 2>/dev/null")
+                    if (enableOptimized) sb.appendLine("am force-stop $d 2>/dev/null")
                 }
             }
             "contain_android_as" -> {
@@ -394,8 +525,31 @@ class OptimizationRepository(
                 """
                 cmd appops set ${tweak.key} RUN_ANY_IN_BACKGROUND $bgMode
                 cmd appops set ${tweak.key} WAKE_LOCK $bgMode
+                cmd appops set ${tweak.key} 10008 $bgMode 2>/dev/null
                 cmd appops set ${tweak.key} SCHEDULE_EXACT_ALARM $alMode
                 """.trimIndent()
+            }
+            TweakBackend.SHELL_ACTION -> when (tweak.key) {
+                "looper_binder_stats" -> if (enableOptimized) {
+                    """
+                    cmd looper_stats disable
+                    cmd looper_stats reset
+                    dumpsys binder_calls_stats --disable
+                    dumpsys binder_calls_stats --reset
+                    """.trimIndent()
+                } else {
+                    """
+                    cmd looper_stats enable
+                    dumpsys binder_calls_stats --enable
+                    """.trimIndent()
+                }
+                "logd_buffer_64k" -> if (enableOptimized) "logcat -G 64K" else "logcat -G 256K"
+                "com.android.bluetooth" -> if (enableOptimized) {
+                    "cmd package compile -m speed-profile com.android.bluetooth"
+                } else {
+                    "cmd package compile --reset com.android.bluetooth"
+                }
+                else -> "true"
             }
         }
     }
