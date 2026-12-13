@@ -333,7 +333,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         val nowProtected = app.containmentRepository.toggleUserProtection(item.packageName)
         val newRecommended = when {
             nowProtected -> ContainmentLevel.FREE
-            item.packageName in AppContainmentRepository.HIGH_DRAIN_STRICT_PACKAGES -> ContainmentLevel.STRICT_RESTRICTED
+            item.packageName in com.megabyte11.hypersuck.data.repository.AppContainmentRepository.HIGH_DRAIN_STRICT_PACKAGES -> ContainmentLevel.STRICT_RESTRICTED
             else -> ContainmentLevel.ON_DEMAND_RARE
         }
         _state.update { current ->
