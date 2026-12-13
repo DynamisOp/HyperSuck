@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
                                     state = state,
                                     onLoad = viewModel::loadGamingLab,
                                     onEnableMtkAll = viewModel::enableMtkDriverAllGames,
+                                    onOpenPowerModeMenu = viewModel::openHiddenPowerModeMenu,
                                     onToggleMtk = viewModel::toggleMtkDriver,
                                     onToggleAngle = viewModel::toggleAngle,
                                     onSetCmdGame = viewModel::setCmdGameProfile,

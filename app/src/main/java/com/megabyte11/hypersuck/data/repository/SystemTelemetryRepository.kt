@@ -32,6 +32,7 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             echo "TIMEOUT=${'$'}(settings get system screen_off_timeout)"
             echo "ANIM=${'$'}(settings get system miui_home_animation_rate)"
             echo "LOCKED=${'$'}(settings get system locked_apps)"
+            echo "HEADROOM=${'$'}(cmd thermalservice headroom 30 2>/dev/null | sed 's/.*: //')"
         """.trimIndent()
 
         val result = shell.exec(script)
@@ -72,7 +73,8 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             privateDnsHost = map["DNS_HOST"].orEmpty().let { if (it == "null") "" else it },
             screenTimeoutMs = map["TIMEOUT"]?.toIntOrNull() ?: 120000,
             animationRate = map["ANIM"]?.toIntOrNull() ?: 1,
-            lockedAppsRaw = map["LOCKED"].orEmpty()
+            lockedAppsRaw = map["LOCKED"].orEmpty(),
+            thermalHeadroom30s = map["HEADROOM"]?.trim()?.toFloatOrNull() ?: -1f
         )
     }
 
@@ -87,6 +89,7 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             echo "MEM_AVAIL=${'$'}(grep -m1 'MemAvailable:' /proc/meminfo | awk '{print ${'$'}2}')"
             echo "SWAP_FREE=${'$'}(grep -m1 'SwapFree:' /proc/meminfo | awk '{print ${'$'}2}')"
             echo "SERVICES=${'$'}(dumpsys activity services | grep -c 'ServiceRecord{')"
+            echo "HEADROOM=${'$'}(cmd thermalservice headroom 30 2>/dev/null | sed 's/.*: //')"
         """.trimIndent()
         val result = shell.exec(script)
         if (!result.isSuccess && result.stdout.isBlank()) return previous
@@ -102,7 +105,8 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             cpuTempC = map["CPU_TEMP"]?.toFloatOrNull() ?: previous.cpuTempC,
             memAvailableMb = (map["MEM_AVAIL"]?.toLongOrNull()?.div(1024)?.toInt()) ?: previous.memAvailableMb,
             swapFreeMb = (map["SWAP_FREE"]?.toLongOrNull()?.div(1024)?.toInt()) ?: previous.swapFreeMb,
-            runningServicesCount = map["SERVICES"]?.toIntOrNull() ?: previous.runningServicesCount
+            runningServicesCount = map["SERVICES"]?.toIntOrNull() ?: previous.runningServicesCount,
+            thermalHeadroom30s = map["HEADROOM"]?.trim()?.toFloatOrNull() ?: previous.thermalHeadroom30s
         )
     }
 

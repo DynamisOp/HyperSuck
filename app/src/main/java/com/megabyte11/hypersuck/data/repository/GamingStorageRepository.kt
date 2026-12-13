@@ -78,13 +78,38 @@ class GamingStorageRepository(
         if (enable) current.add(packageName) else current.remove(packageName)
         val joined = current.joinToString(",")
         val ok = shell.exec("settings put global updatable_driver_production_opt_in_apps '$joined'").isSuccess
+        if (enable) syncPerfProcGameList(listOf(packageName))
         DebugLogger.ok("Gaming", "mt6989.gamedriver $packageName -> enable=$enable (ok=$ok)")
         return ok
     }
 
     suspend fun enableMtkGameDriverForAll(packages: List<String>): Boolean {
         val joined = packages.distinct().joinToString(",")
-        return shell.exec("settings put global updatable_driver_production_opt_in_apps '$joined'").isSuccess
+        val ok = shell.exec("settings put global updatable_driver_production_opt_in_apps '$joined'").isSuccess
+        syncPerfProcGameList(packages)
+        return ok
+    }
+
+    /**
+     * Injects installed games/emulators into HyperOS native perf_proc_game_List
+     * (preserving existing stock entries) so perf_shielder_Proc protects them during gameplay.
+     */
+    private suspend fun syncPerfProcGameList(packages: List<String>) {
+        if (packages.isEmpty()) return
+        val existing = shell.exec("settings get system perf_proc_game_List").stdout
+            .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toMutableList()
+        packages.forEach { pkg ->
+            if (pkg !in existing) existing.add(pkg)
+        }
+        val joined = existing.joinToString(",")
+        shell.exec("settings put system perf_proc_game_List '$joined'")
+        DebugLogger.ok("Gaming", "perf_proc_game_List sincronizado (${existing.size} juegos protegidos)")
+    }
+
+    suspend fun openHiddenPowerModeMenu(): Boolean {
+        val res = shell.exec("am start -n com.android.settings/com.android.settings.fuelgauge.PowerModeSettings")
+        DebugLogger.info("Gaming", "PowerModeSettings launch exit=${res.exitCode}")
+        return res.isSuccess
     }
 
     suspend fun toggleAngleForPackage(packageName: String, enable: Boolean): Boolean {

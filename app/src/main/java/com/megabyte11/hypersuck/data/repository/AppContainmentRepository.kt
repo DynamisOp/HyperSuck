@@ -41,6 +41,13 @@ class AppContainmentRepository(
             "com.miui.notes",
             "com.xiaomi.calendar",
             "com.miui.weather2",
+            "com.miui.screenrecorder",
+            "com.android.soundrecorder",
+            "com.miui.calculator",
+            "com.miui.compass",
+            "com.xiaomi.scanner",
+            "com.miui.mediaeditor",
+            "com.duokan.phone.remotecontroller",
             "com.google.android.gms",
             "com.megabyte11.hypersuck"
         )
@@ -100,6 +107,8 @@ class AppContainmentRepository(
     suspend fun loadUserAppsContainment(): List<AppContainmentItem> {
         val pm = context.packageManager
         val lockedRaw = shell.exec("settings get system locked_apps").stdout
+        val netBlockedUids = shell.exec("cmd netpolicy list restrict-background-blacklist 2>/dev/null").stdout
+            .let { out -> Regex("\\b\\d{4,6}\\b").findAll(out).map { it.value.toInt() }.toSet() }
 
         val installedApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
             .filter { (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 }
@@ -144,25 +153,29 @@ class AppContainmentRepository(
                 currentBgMode = bg,
                 currentWakeLockMode = wl,
                 currentBucket = bucket,
-                isInLockedApps = lockedRaw.contains("\"$pkg\"")
+                isInLockedApps = lockedRaw.contains("\"$pkg\""),
+                isNetBlocked = app.uid in netBlockedUids
             )
         }
     }
 
     /**
      * Strongest possible non-root containment so apps stay asleep even after stopping Shizuku.
+     * In STRICT mode, also applies kernel-level BPF/netd background network block via cmd netpolicy.
      * Returns the verified updated item so the UI updates in ~180 ms without rescanning 60 apps.
      */
     suspend fun applyContainment(item: AppContainmentItem, level: ContainmentLevel): AppContainmentItem {
         val p = item.packageName
+        val uid = runCatching { context.packageManager.getApplicationInfo(p, 0).uid }.getOrDefault(-1)
         val cmd = when (level) {
-            ContainmentLevel.FREE -> """
-                cmd appops set $p RUN_ANY_IN_BACKGROUND allow
-                cmd appops set $p RUN_IN_BACKGROUND allow
-                cmd appops set $p WAKE_LOCK allow
-                cmd appops set $p SCHEDULE_EXACT_ALARM default
-                am set-standby-bucket $p active
-            """.trimIndent()
+            ContainmentLevel.FREE -> buildString {
+                appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND allow")
+                appendLine("cmd appops set $p RUN_IN_BACKGROUND allow")
+                appendLine("cmd appops set $p WAKE_LOCK allow")
+                appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM default")
+                appendLine("am set-standby-bucket $p active")
+                if (uid > 0) appendLine("cmd netpolicy remove restrict-background-blacklist $uid 2>/dev/null")
+            }
 
             ContainmentLevel.ON_DEMAND_RARE -> buildString {
                 appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
@@ -171,6 +184,7 @@ class AppContainmentRepository(
                     appendLine("cmd appops set $p WAKE_LOCK ignore")
                 }
                 appendLine("am set-standby-bucket $p rare")
+                if (uid > 0) appendLine("cmd netpolicy remove restrict-background-blacklist $uid 2>/dev/null")
                 appendLine("am force-stop $p")
             }
 
@@ -182,12 +196,15 @@ class AppContainmentRepository(
                     appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM ignore")
                 }
                 appendLine("am set-standby-bucket $p restricted")
+                if (uid > 0 && !item.isProtectedCritical) {
+                    appendLine("cmd netpolicy add restrict-background-blacklist $uid 2>/dev/null")
+                }
                 appendLine("am force-stop $p")
             }
         }
         shell.exec(cmd)
         val verify = shell.exec(
-            "echo \"\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
+            "echo \"\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd netpolicy list restrict-background-blacklist 2>/dev/null | grep -qw '$uid' && echo 1 || echo 0)\""
         ).stdout.split("|")
         val afterBkt = verify.getOrNull(0)?.trim()?.toIntOrNull() ?: when (level) {
             ContainmentLevel.FREE -> 10
@@ -196,11 +213,13 @@ class AppContainmentRepository(
         }
         val afterBg = verify.getOrNull(1)?.trim().orEmpty().ifBlank { if (level == ContainmentLevel.FREE) "allow" else "ignore" }
         val afterWl = verify.getOrNull(2)?.trim().orEmpty().ifBlank { if (level == ContainmentLevel.FREE || item.isGame) "allow" else "ignore" }
-        DebugLogger.ok("Containment", "$p -> ${level.label} | verificado: bg=$afterBg wl=$afterWl bucket=$afterBkt")
+        val afterNet = verify.getOrNull(3)?.trim() == "1"
+        DebugLogger.ok("Containment", "$p -> ${level.label} | verificado: bg=$afterBg wl=$afterWl bucket=$afterBkt netBlock=$afterNet")
         return item.copy(
             currentBgMode = afterBg,
             currentWakeLockMode = afterWl,
-            currentBucket = afterBkt
+            currentBucket = afterBkt,
+            isNetBlocked = afterNet
         )
     }
 
@@ -209,6 +228,7 @@ class AppContainmentRepository(
         val sb = StringBuilder()
         targets.forEach { item ->
             val p = item.packageName
+            val uid = runCatching { context.packageManager.getApplicationInfo(p, 0).uid }.getOrDefault(-1)
             sb.appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore 2>/dev/null")
             sb.appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore 2>/dev/null")
             if (!item.isGame) {
@@ -217,6 +237,7 @@ class AppContainmentRepository(
             if (item.recommendedLevel == ContainmentLevel.STRICT_RESTRICTED) {
                 if (!item.isGame) sb.appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM ignore 2>/dev/null")
                 sb.appendLine("am set-standby-bucket $p restricted 2>/dev/null")
+                if (uid > 0) sb.appendLine("cmd netpolicy add restrict-background-blacklist $uid 2>/dev/null")
             } else {
                 sb.appendLine("am set-standby-bucket $p rare 2>/dev/null")
             }

@@ -107,9 +107,9 @@ fun ContainmentScreen(
                         onShowInfo(
                             InfoDialogContent(
                                 title = "Cómo funcionan los 3 niveles",
-                                whatItDoes = "• Libre: la app puede abrirse sola en segundo plano.\n• Dormida: no corre en segundo plano ni despierta el sistema hasta que la abras.\n• Congelada: restricción máxima de Android 17 (ideal para redes sociales y tiendas que drenan batería).",
-                                whatItAffects = "Las restricciones sobreviven reinicios y no requieren dejar Shizuku activo. El botón de batería en cada app abre el menú nativo de Xiaomi.",
-                                howToRevert = "Toca 'Libre' en cualquier app cuando quieras."
+                                whatItDoes = "• Libre: la app puede abrirse sola y usar red en segundo plano.\n• Dormida: no corre en segundo plano ni despierta el CPU hasta que la abras.\n• Congelada: restricción máxima Android 17 + cortafuegos de red en segundo plano del kernel (cmd netpolicy).",
+                                whatItAffects = "Persiste aunque apagues Shizuku. Protege automáticamente WhatsApp, Telegram, bancos, BatteryGuru, Grabador de pantalla nativo y utilidades Xiaomi.",
+                                howToRevert = "Toca 'Libre' en cualquier app cuando quieras (restaura también el acceso de red en fondo)."
                             )
                         )
                     })
@@ -225,7 +225,12 @@ fun ContainmentScreen(
                                 }
                             }
                             Spacer(Modifier.height(4.dp))
-                            StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
+                                if (item.isNetBlocked) {
+                                    StatusPill(label = "Sin red fondo", accent = ObsidianColors.CoralDanger, icon = Icons.Rounded.WifiOff)
+                                }
+                            }
                         }
 
                         // Compact (i) for curious users who want raw technical values + Battery shortcut
@@ -233,11 +238,11 @@ fun ContainmentScreen(
                             onShowInfo(
                                 InfoDialogContent(
                                     title = item.label,
-                                    whatItDoes = "Estado actual: $statusLabel.\nPaquete: ${item.packageName}\nTécnico: 2.º plano=${item.currentBgMode} · WakeLock=${item.currentWakeLockMode} · Nivel Standby=${item.currentBucket}.",
+                                    whatItDoes = "Estado actual: $statusLabel.\nPaquete: ${item.packageName}\nTécnico: 2.º plano=${item.currentBgMode} · WakeLock=${item.currentWakeLockMode} · Standby=${item.currentBucket} · Cortafuegos kernel=${if (item.isNetBlocked) "Bloqueado" else "Libre"}.",
                                     whatItAffects = if (item.isGame)
                                         "Al ser juego, HyperSuck mantiene WakeLock activo para que la pantalla no se apague jugando."
                                     else
-                                        "En 'Dormida' o 'Congelada', la app solo trabaja cuando la abres.",
+                                        "En 'Congelada', también se bloquea el tráfico de red en segundo plano a nivel de kernel (cmd netpolicy). Solo consume datos cuando la abres.",
                                     howToRevert = "Toca 'Libre' en la barra inferior de esta tarjeta."
                                 )
                             )

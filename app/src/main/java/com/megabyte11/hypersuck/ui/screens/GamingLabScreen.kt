@@ -1,5 +1,6 @@
 package com.megabyte11.hypersuck.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -31,6 +32,7 @@ fun GamingLabScreen(
     state: MainUiState,
     onLoad: () -> Unit,
     onEnableMtkAll: () -> Unit,
+    onOpenPowerModeMenu: () -> Unit,
     onToggleMtk: (GameEntry, Boolean) -> Unit,
     onToggleAngle: (GameEntry, Boolean) -> Unit,
     onSetCmdGame: (GameEntry, String, Int) -> Unit,
@@ -117,10 +119,12 @@ fun GamingLabScreen(
                         modifier = Modifier.weight(1f)
                     )
                     MiniStackTile(
-                        label = "Joyose",
-                        value = joy.thermalThresholdRaw.ifBlank { "Activo" },
+                        label = "Margen 30 s",
+                        value = if (state.telemetry.thermalMarginPercent >= 0) {
+                            "${state.telemetry.thermalMarginPercent}% libre"
+                        } else joy.thermalThresholdRaw.ifBlank { "44 °C" },
                         icon = Icons.Rounded.Thermostat,
-                        accent = ObsidianColors.AmberWarn,
+                        accent = if (state.telemetry.thermalMarginPercent in 0..35) ObsidianColors.CoralDanger else ObsidianColors.AmberWarn,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -137,9 +141,9 @@ fun GamingLabScreen(
                     LeadingIconBadge(icon = Icons.Rounded.RocketLaunch, accent = ObsidianColors.VioletCyber, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Driver MediaTek (Mali-G720)", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
+                        Text("Driver MediaTek + Lista Juegos", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
                         Text(
-                            "Actívalo en todos tus juegos y emuladores",
+                            "Activa Driver Mali-G720 y perf_proc_game_List",
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -148,9 +152,9 @@ fun GamingLabScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "MediaTek Updatable Game Driver",
-                                whatItDoes = "Usa las librerías Vulkan/OpenGL ES optimizadas de MediaTek en vez de la ruta genérica.",
-                                whatItAffects = "No choca con Game Turbo ni WildBoost. Reduce micro-tirones al compilar shaders.",
+                                title = "Driver MediaTek + Protección de Procesos",
+                                whatItDoes = "Activa las librerías Vulkan/OpenGL ES optimizadas de MediaTek e inyecta automáticamente tus juegos y emuladores en 'system.perf_proc_game_List' (protección nativa de HyperOS 4).",
+                                whatItAffects = "No choca con Game Turbo ni WildBoost. Reduce micro-tirones y evita que HyperOS cierre tus juegos al cambiar de app.",
                                 howToRevert = "Apaga el interruptor en cualquier juego."
                             )
                         )
@@ -167,6 +171,19 @@ fun GamingLabScreen(
                     Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Activar en Todos (${state.gamesList.size})", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onOpenPowerModeMenu,
+                    enabled = connected && !state.isBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                    border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.CyanNeon),
+                    shape = RoundedCornerShape(11.dp)
+                ) {
+                    Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Menú Oculto de Energía (HyperOS)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

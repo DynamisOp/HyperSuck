@@ -61,9 +61,9 @@ HyperOS viene cargado de escaneos BLE pasivos, telemetría en segundo plano, app
     <td width="50%" valign="top">
       <h3>📊 1. Inicio y Monitor en Vivo</h3>
       <ul>
-        <li>Lectura real de temperatura (Batería / CPU), RAM física + ZRAM, servicios activos y latencia UFS.</li>
+        <li>Lectura real de temperatura (Batería / CPU), <strong>Margen Térmico Predictivo (30 s)</strong>, RAM física + ZRAM, servicios activos y latencia UFS.</li>
         <li><strong>Monitor de Sesión en Vivo</strong> con gráfica de tendencia (RAM libre, Batería °C y Servicios) con auto-auditoría ligera cada 8 s solo con la app en pantalla.</li>
-        <li><strong>Perfiles Rápidos Transparentes:</strong> <em>Post-Reinicio</em>, <em>Plan Maestro Batería + Fluidez</em> y <em>Solo Privacidad</em> (siempre con vista previa antes de aplicar).</li>
+        <li><strong>Perfiles Rápidos:</strong> <em>Post-Reinicio</em>, <em>Plan Maestro Batería + Fluidez</em> y <em>Solo Privacidad</em> (siempre con vista previa antes de aplicar y sin tocar toggles opcionales sensibles).</li>
         <li>Respaldo automático y restauración en 1 toque.</li>
       </ul>
     </td>
@@ -79,19 +79,18 @@ HyperOS viene cargado de escaneos BLE pasivos, telemetría en segundo plano, app
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>⚡ 3. Ajustes (Energía, Radio y Privacidad)</h3>
+      <h3>⚡ 3. Ajustes (42 Controles con Advertencias)</h3>
       <ul>
-        <li>Desactiva hasta <strong>18 escaneos pasivos</strong> de Bluetooth/BLE, búsqueda sin conexión y rastreadores de accesorios.</li>
-        <li>Control rápido de <strong>Datos móviles siempre activos</strong>, Dual 5G y <strong>DNS Privado</strong> (AdGuard / Cloudflare / Auto).</li>
-        <li>Desactiva telemetría, raspado de pantalla (<em>Content Capture</em>), trazas <em>Perfetto</em> y activa animaciones nativas más ágiles del launcher.</li>
-        <li>Activa la auto-restricción nativa de drenaje en segundo plano de Android 17.</li>
+        <li>Apagado sticky de <strong>Android 17 AdServices / Privacy Sandbox / Cobalt</strong> (8 overrides inmunes a Google Phenotype) y <strong>Phantom Processes</strong> real.</li>
+        <li>Contención sin desinstalar de los 2 mayores despertadores de CPU (<code>xmsf</code> y <code>PowerInsight</code>) + <strong>18 escaneos BLE</strong>, GPS en 2.º plano (30 min), Wi-Fi suspend y respuesta táctil a 250 ms.</li>
+        <li>Cada ajuste con efectos secundarios muestra una <strong>advertencia visible directa</strong> (y toggles como <em>Window Blurs</em>, <em>Circle to Search</em> o <em>Android System Intelligence</em> quedan opcionales fuera del Plan Maestro).</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>❄️ 4. Contención de Apps (Sin Shizuku activo)</h3>
+      <h3>❄️ 4. Contención de Apps + Cortafuegos Kernel</h3>
       <ul>
-        <li>Congela apps pesadas en segundo plano (<code>appops</code> + <code>stay_stopped</code> + <code>bucket restricted</code>) para que no despierten solas.</li>
-        <li>Escudo inteligente que excluye mensajería, bancos, alarmas, VPN, navegadores y gestores de descarga.</li>
+        <li>Congela apps drenadoras con <code>appops</code> + <code>stay_stopped</code> + <code>bucket restricted</code> + <strong>cortafuegos de red en 2.º plano del kernel (<code>cmd netpolicy</code>)</strong>.</li>
+        <li>Escudo inteligente que excluye mensajería, bancos, alarmas, VPN, navegadores y utilidades nativas Xiaomi (Grabador de pantalla, Notas, Calculadora, etc.).</li>
         <li>Limpiador de candados de RAM (<code>locked_apps</code>) y acceso directo a la pantalla nativa de Batería de Xiaomi.</li>
         <li>Botón directo para <strong>desconectar Shizuku</strong> al terminar.</li>
       </ul>

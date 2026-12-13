@@ -225,15 +225,23 @@ fun DashboardScreen(
                 MetricTile(
                     title = "Térmica Batería / CPU",
                     value = if (tel.batteryTempC > 0f) "${"%.1f".format(tel.batteryTempC)} °C" else "-- °C",
-                    subValue = if (tel.cpuTempC > 0f) "CPU ${"%.1f".format(tel.cpuTempC)} °C · ${tel.batteryLevel}%" else "Batería ${tel.batteryLevel}%",
+                    subValue = buildString {
+                        if (tel.cpuTempC > 0f) append("CPU ${"%.0f".format(tel.cpuTempC)}°")
+                        else append("Bat ${tel.batteryLevel}%")
+                        if (tel.thermalMarginPercent >= 0) append(" · Margen ${tel.thermalMarginPercent}%")
+                        else if (tel.cpuTempC > 0f) append(" · ${tel.batteryLevel}%")
+                    },
                     icon = Icons.Rounded.DeviceThermostat,
                     accent = tempColor,
                     modifier = Modifier.weight(1f),
                     onInfoClick = {
+                        val headroomNote = if (tel.thermalMarginPercent >= 0) {
+                            "\n\nMargen térmico predictivo (30 s): ${tel.thermalMarginPercent}% disponible antes de throttling severo (cmd thermalservice headroom 30)."
+                        } else ""
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Temperatura Real (Batería / CPU)",
-                                whatItDoes = "Lee los sensores reales de dumpsys battery y thermalservice. Verde <38 °C (fresco), Ámbar 38–42 °C (carga moderada), Rojo >42 °C (cerca del techo de 44 °C de Joyose).",
+                                title = "Temperatura Real + Margen Térmico",
+                                whatItDoes = "Lee sensores reales de dumpsys battery y thermalservice. Verde <38 °C (fresco), Ámbar 38–42 °C (carga moderada), Rojo >42 °C (cerca del techo de 44 °C de Joyose).$headroomNote",
                                 whatItAffects = "Solo lectura en tiempo real; no modifica frecuencias ni límites térmicos.",
                                 howToRevert = "No aplica (indicador informativo)."
                             )

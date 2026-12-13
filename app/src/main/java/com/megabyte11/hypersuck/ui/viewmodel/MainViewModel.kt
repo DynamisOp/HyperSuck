@@ -324,12 +324,19 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _snackbar.tryEmit("${game.label}: Driver MediaTek ${if (enable) "activado" else "desactivado"}.")
     }
 
-    fun enableMtkDriverAllGames() = runBusy("Activando Driver MediaTek para todos tus juegos...", celebrate = true) {
+    fun enableMtkDriverAllGames() = runBusy("Activando Driver MediaTek + perf_proc_game_List...", celebrate = true) {
         val games = _state.value.gamesList.ifEmpty { app.gamingStorageRepository.loadGames() }
         app.gamingStorageRepository.enableMtkGameDriverForAll(games.map { it.packageName })
         val updated = app.gamingStorageRepository.loadGames()
         _state.update { it.copy(gamesList = updated) }
-        _snackbar.tryEmit("MediaTek Game Driver activado en ${updated.size} juegos/emuladores.")
+        _snackbar.tryEmit("Driver MediaTek + protección de juegos activados en ${updated.size} títulos.")
+    }
+
+    fun openHiddenPowerModeMenu() = runBusy("Abriendo Menú Oculto de Energía...") {
+        val ok = app.gamingStorageRepository.openHiddenPowerModeMenu()
+        if (!ok) {
+            _snackbar.tryEmit("Tu versión de HyperOS no expone PowerModeSettings.")
+        }
     }
 
     fun toggleAngle(game: GameEntry, enable: Boolean) = runBusy("Actualizando Google ANGLE...", celebrate = true) {

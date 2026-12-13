@@ -202,16 +202,27 @@ fun TweaksScreen(
                             text = tweak.shortDesc,
                             style = MaterialTheme.typography.bodySmall,
                             color = ObsidianColors.TextSecondary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (tweak.resetsOnReboot) {
+                        if (tweak.resetsOnReboot || !tweak.includeInMasterProfile) {
                             Spacer(Modifier.height(5.dp))
-                            StatusPill(
-                                label = "Post-reinicio",
-                                accent = ObsidianColors.AmberWarn,
-                                icon = Icons.Rounded.RestartAlt
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (tweak.resetsOnReboot) {
+                                    StatusPill(
+                                        label = "Post-reinicio",
+                                        accent = ObsidianColors.AmberWarn,
+                                        icon = Icons.Rounded.RestartAlt
+                                    )
+                                }
+                                if (!tweak.includeInMasterProfile) {
+                                    StatusPill(
+                                        label = "Opcional",
+                                        accent = ObsidianColors.VioletCyber,
+                                        icon = Icons.Rounded.Tune
+                                    )
+                                }
+                            }
                         }
                     }
                     InfoIconButton(onClick = {
@@ -219,7 +230,11 @@ fun TweaksScreen(
                             InfoDialogContent(
                                 title = tweak.title,
                                 whatItDoes = tweak.detailedInfo,
-                                whatItAffects = tweak.impactNote,
+                                whatItAffects = if (tweak.warningNote.isNotBlank()) {
+                                    "${tweak.warningNote}\n\n${tweak.impactNote}"
+                                } else {
+                                    tweak.impactNote
+                                },
                                 howToRevert = tweak.revertNote
                             )
                         )
@@ -231,6 +246,36 @@ fun TweaksScreen(
                         activeColor = catColor,
                         onCheckedChange = { enable -> onToggleTweak(tweak, enable) }
                     )
+                }
+                if (tweak.warningNote.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(ObsidianColors.AmberWarn.copy(alpha = 0.10f))
+                            .border(
+                                1.dp,
+                                ObsidianColors.AmberWarn.copy(alpha = 0.32f),
+                                RoundedCornerShape(9.dp)
+                            )
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WarningAmber,
+                            contentDescription = null,
+                            tint = ObsidianColors.AmberWarn,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = tweak.warningNote,
+                            fontSize = 11.sp,
+                            color = ObsidianColors.AmberWarn,
+                            lineHeight = 14.sp
+                        )
+                    }
                 }
             }
         }

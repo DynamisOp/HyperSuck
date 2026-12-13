@@ -30,13 +30,17 @@ data class DeviceTelemetry(
     val privateDnsHost: String = "",
     val screenTimeoutMs: Int = 120000,
     val animationRate: Int = 1,
-    val lockedAppsRaw: String = ""
+    val lockedAppsRaw: String = "",
+    val thermalHeadroom30s: Float = -1f
 ) {
     val memUsedPercent: Int
         get() = if (memTotalMb > 0) (((memTotalMb - memAvailableMb) * 100f) / memTotalMb).toInt() else 0
 
     val isCoolAndHealthy: Boolean
         get() = batteryTempC in 1f..38.0f
+
+    val thermalMarginPercent: Int
+        get() = if (thermalHeadroom30s >= 0f) ((1f - thermalHeadroom30s).coerceIn(0f, 1f) * 100f).toInt() else -1
 }
 
 data class JoyoseLiveInfo(

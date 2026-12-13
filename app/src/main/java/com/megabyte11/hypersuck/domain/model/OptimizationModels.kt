@@ -13,8 +13,10 @@ enum class TweakBackend {
     SETTINGS_SECURE,
     SETTINGS_SYSTEM,
     DEVICE_CONFIG,
+    DEVICE_CONFIG_OVERRIDE,
     SYSPROP,
-    DOZE_REMOVE
+    DOZE_REMOVE,
+    APPOPS_CONTAIN
 }
 
 data class TweakItem(
@@ -30,7 +32,9 @@ data class TweakItem(
     val key: String,
     val optimizedValue: String,
     val defaultValue: String,
-    val resetsOnReboot: Boolean = false
+    val resetsOnReboot: Boolean = false,
+    val warningNote: String = "",
+    val includeInMasterProfile: Boolean = true
 )
 
 enum class DebloatTier(val label: String, val bannerNote: String) {
@@ -75,7 +79,8 @@ data class AppContainmentItem(
     val currentBgMode: String = "allow",
     val currentWakeLockMode: String = "allow",
     val currentBucket: Int = 10,
-    val isInLockedApps: Boolean = false
+    val isInLockedApps: Boolean = false,
+    val isNetBlocked: Boolean = false
 )
 
 data class GameEntry(

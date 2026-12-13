@@ -343,6 +343,33 @@ object VerifiedTweaksCatalog {
             optimizedValue = "0",
             defaultValue = "1"
         ),
+        TweakItem(
+            id = "location_bg_throttle",
+            title = "GPS en 2.º Plano cada 30 min",
+            shortDesc = "Espacia 3× las consultas pasivas de ubicación de apps cerradas.",
+            detailedInfo = "Sube global.location_background_throttle_interval_ms de 600000 (10 min) a 1800000 (30 min). Verificado persistente tras reinicio en HyperOS 4.",
+            impactNote = "Google Maps, Waze y Uber en pantalla siguen funcionando en tiempo real. Solo espacia rastreo silencioso en segundo plano.",
+            revertNote = "Desactivar vuelve al intervalo de fábrica (10 min).",
+            category = TweakCategory.NETWORK_DNS,
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "location_background_throttle_interval_ms",
+            optimizedValue = "1800000",
+            defaultValue = "600000",
+            warningNote = "Afecta: rastreo GPS continuo en apps cerradas (tipo Life360)"
+        ),
+        TweakItem(
+            id = "wifi_suspend_opt",
+            title = "Suspensión Inteligente de Wi-Fi",
+            shortDesc = "Reduce consumo de la radio Wi-Fi cuando la pantalla está apagada.",
+            detailedInfo = "Pone global.wifi_suspend_optimizations_enabled=1. Verificado persistente tras reinicio en HyperOS 4.",
+            impactNote = "Ahorra batería en reposo sin cortar notificaciones ni descargas activas.",
+            revertNote = "Desactivar restaura valor 0.",
+            category = TweakCategory.NETWORK_DNS,
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "wifi_suspend_optimizations_enabled",
+            optimizedValue = "1",
+            defaultValue = "0"
+        ),
 
         // ==================== 3. TELEMETRY, LOGS & AI ====================
         TweakItem(
@@ -532,16 +559,60 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "log_tag_warn",
-            title = "Reducir Ruido de Logcat (Solo Warnings/Errores)",
-            shortDesc = "Filtra logs Verbose/Debug/Info manteniendo errores visibles.",
-            detailedInfo = "Ejecuta setprop persist.log.tag W. Sobrevive reinicios en HyperOS 4.",
-            impactNote = "Reduce escritura en el buffer logd sin cegar errores reales.",
-            revertNote = "Restaurar a vacío o I.",
+            title = "Logger Logcat Solo Errores (E)",
+            shortDesc = "Corta logs Verbose/Debug/Info/Warn en buffers logd.",
+            detailedInfo = "Ejecuta setprop persist.log.tag E. Verificado en vivo en HyperOS 4: sobrevive reinicios y reduce escritura continua del módem y sistema.",
+            impactNote = "Menor uso de CPU/RAM en logd manteniendo errores críticos visibles.",
+            revertNote = "Restaurar a I o W.",
             category = TweakCategory.TELEMETRY_AI,
             backend = TweakBackend.SYSPROP,
             key = "persist.log.tag",
-            optimizedValue = "W",
-            defaultValue = "I"
+            optimizedValue = "E",
+            defaultValue = "W"
+        ),
+        TweakItem(
+            id = "adservices_kill_switch",
+            title = "Apagar Privacy Sandbox / AdServices",
+            shortDesc = "Bloquea 8 flags de medición publicitaria, AdID y telemetría Cobalt (Android 17).",
+            detailedInfo = "Aplica 8 overrides sticky con 'cmd device_config override adservices ...' (global_kill_switch, adservice_enabled, adid_kill_switch, cobalt_logging, background_jobs_logging). Sobrevive reinicios y es inmune a sobrescritura de Google Phenotype sin congelar parches de seguridad.",
+            impactNote = "Cero impacto en Play Store, pagos o notificaciones. Corta jobs silenciosos de medición publicitaria y FLEDGE.",
+            revertNote = "Desactivar ejecuta clear_override en los 8 flags.",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
+            namespace = "adservices",
+            key = "global_kill_switch",
+            optimizedValue = "true",
+            defaultValue = "false"
+        ),
+        TweakItem(
+            id = "smart_replies_off",
+            title = "Apagar Respuestas IA en Notificaciones",
+            shortDesc = "Detiene el escaneo IA local de cada notificación entrante.",
+            detailedInfo = "Pone global.smart_replies_enabled=0. Verificado persistente tras reinicio en HyperOS 4.",
+            impactNote = "Menos CPU/RAM al recibir mensajes. No retrasa ni oculta ninguna notificación.",
+            revertNote = "Desactivar vuelve a habilitar respuestas sugeridas (valor 1).",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "smart_replies_enabled",
+            optimizedValue = "0",
+            defaultValue = "1",
+            warningNote = "Quita: botones de respuesta rápida IA en notificaciones"
+        ),
+        TweakItem(
+            id = "assist_screen_scan_off",
+            title = "Bloquear Lectura de Pantalla Assistant",
+            shortDesc = "Impide que Google Assistant / Gemini capture tu pantalla y jerarquía UI.",
+            detailedInfo = "Pone secure.assist_screenshot_enabled=0 y secure.assist_structure_enabled=0. HyperOS/Google los reactiva al reiniciar.",
+            impactNote = "Mayor privacidad y menos análisis en segundo plano. Opcional: fuera del Plan Maestro para no romper Rodea para buscar sin aviso.",
+            revertNote = "Desactivar vuelve a poner ambos en 1.",
+            category = TweakCategory.TELEMETRY_AI,
+            backend = TweakBackend.SETTINGS_SECURE,
+            key = "assist_screenshot_enabled",
+            optimizedValue = "0",
+            defaultValue = "1",
+            resetsOnReboot = true,
+            warningNote = "Rompe: Rodea para buscar (Circle to Search) y 'leer pantalla' de Gemini",
+            includeInMasterProfile = false
         ),
 
         // ==================== 4. DISPLAY & UX ====================
@@ -623,6 +694,34 @@ object VerifiedTweaksCatalog {
             optimizedValue = "0",
             defaultValue = "1"
         ),
+        TweakItem(
+            id = "touch_timeouts_fast",
+            title = "Respuesta Táctil Ágil (250 ms)",
+            shortDesc = "Reduce el tiempo de pulsación larga y multi-toque de 300 ms a 250 ms.",
+            detailedInfo = "Pone secure.long_press_timeout=250 y secure.multi_press_timeout=250. Verificado persistente tras reinicio en HyperOS 4.",
+            impactNote = "Menús contextuales e interacciones más ágiles sin causar toques accidentales.",
+            revertNote = "Desactivar restaura 300 ms en ambos.",
+            category = TweakCategory.DISPLAY_UX,
+            backend = TweakBackend.SETTINGS_SECURE,
+            key = "long_press_timeout",
+            optimizedValue = "250",
+            defaultValue = "300"
+        ),
+        TweakItem(
+            id = "disable_window_blurs",
+            title = "Desactivar Desenfoques (Window Blurs)",
+            shortDesc = "Elimina pasadas de desenfoque Gaussiano en GPU para máxima fluidez.",
+            detailedInfo = "Pone global.disable_window_blurs=1. Opcional: fuera del Plan Maestro para conservar el diseño translúcido de HyperOS.",
+            impactNote = "Reduce carga de composición en SurfaceFlinger/GPU, pero deja paneles y diálogos con fondo sólido.",
+            revertNote = "Desactivar restaura las transparencias al instante (valor 0).",
+            category = TweakCategory.DISPLAY_UX,
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "disable_window_blurs",
+            optimizedValue = "1",
+            defaultValue = "0",
+            warningNote = "Visual: quita el efecto glass/blur del Centro de Control y paneles",
+            includeInMasterProfile = false
+        ),
 
         // ==================== 5. ANDROID 17 ENGINE & DOZE ====================
         TweakItem(
@@ -641,24 +740,83 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "phantom_procs_off",
-            title = "Desactivar Phantom Process Killer",
-            shortDesc = "Evita cierres de Termux, Shizuku y emuladores PC (Box64/GameNative).",
-            detailedInfo = "Pone global.settings_enable_monitor_phantom_procs=false. Impide que Android mate procesos hijos por superar el límite de 32.",
-            impactNote = "Esencial si usas emuladores de PC, LLMs locales o Termux.",
-            revertNote = "Cambiar a true.",
+            title = "Liberar Phantom Processes (Sticky Android 17)",
+            shortDesc = "Sube el límite real de subprocesos de 32 a 2147483647 (inmune a reinicios).",
+            detailedInfo = "Aplica 'cmd device_config override activity_manager max_phantom_processes 2147483647' + global.settings_enable_monitor_phantom_procs=false. Verificado vivo en dumpsys activity settings tras reiniciar.",
+            impactNote = "Esencial si usas emuladores PC (GameNative/Winlator), Termux o Shizuku sin cierres silenciosos.",
+            revertNote = "Desactivar limpia el override y restaura el límite de 32.",
             category = TweakCategory.ANDROID_ENGINE,
-            backend = TweakBackend.SETTINGS_GLOBAL,
-            key = "settings_enable_monitor_phantom_procs",
-            optimizedValue = "false",
-            defaultValue = "true"
+            backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
+            namespace = "activity_manager",
+            key = "max_phantom_processes",
+            optimizedValue = "2147483647",
+            defaultValue = "32"
+        ),
+        TweakItem(
+            id = "contain_xmsf",
+            title = "Contener Xiaomi Push (xmsf · #1 Wakeups)",
+            shortDesc = "Frena el PING_TIMER de Xiaomi sin desinstalar xmsf (cero riesgo bootloop).",
+            detailedInfo = "Aplica appops ignore (RUN_ANY_IN_BACKGROUND, WAKE_LOCK, SCHEDULE_EXACT_ALARM) a com.xiaomi.xmsf y lo saca de la lista blanca Doze. En auditoría generó 118 wakeups de CPU. NUNCA desinstala xmsf. Los appops sobreviven reinicios; la lista Doze se reaplica en Post-Reinicio.",
+            impactNote = "WhatsApp, Telegram, Discord, Gmail y bancos usan Google FCM y siguen llegando al instante. Solo puede retrasar alertas en reposo de apps que usen Mi Push (Mi Home, relojes Xiaomi).",
+            revertNote = "Desactivar restaura allow + devuelve xmsf a Doze Whitelist.",
+            category = TweakCategory.ANDROID_ENGINE,
+            backend = TweakBackend.APPOPS_CONTAIN,
+            key = "com.xiaomi.xmsf",
+            optimizedValue = "contained",
+            defaultValue = "allowed",
+            resetsOnReboot = true,
+            warningNote = "Afecta: push en reposo de Mi Home/relojes Xiaomi (WhatsApp/Telegram/bancos siguen intactos)"
+        ),
+        TweakItem(
+            id = "contain_powerinsight",
+            title = "Contener PowerInsight (#2 Wakeups)",
+            shortDesc = "Frena el módulo interno de telemetría de batería de HyperOS 4 sin desinstalarlo.",
+            detailedInfo = "Aplica appops ignore (RUN_ANY_IN_BACKGROUND, WAKE_LOCK, SCHEDULE_EXACT_ALARM) a com.miui.powerinsight. En auditoría registró 110 wakeups y ~95 MB RAM continuos. Sobrevive reinicios.",
+            impactNote = "No afecta la carga rápida, el porcentaje real ni Battery Guru. Solo reduce la frecuencia con la que se actualiza la gráfica nativa dentro de Ajustes > Batería.",
+            revertNote = "Desactivar restaura los permisos de fondo de PowerInsight al instante.",
+            category = TweakCategory.ANDROID_ENGINE,
+            backend = TweakBackend.APPOPS_CONTAIN,
+            key = "com.miui.powerinsight",
+            optimizedValue = "contained",
+            defaultValue = "allowed",
+            warningNote = "Afecta: detalle de gráfica nativa en Ajustes > Batería (carga y BatteryGuru siguen igual)"
+        ),
+        TweakItem(
+            id = "contain_android_as",
+            title = "Contener Android System Intelligence",
+            shortDesc = "Frena com.google.android.as + Private Compute (~293 MB RAM en fondo).",
+            detailedInfo = "Aplica appops ignore (RUN_ANY_IN_BACKGROUND, WAKE_LOCK, SCHEDULE_EXACT_ALARM) a com.google.android.as y com.google.android.as.oss sin desinstalarlos. Sobrevive reinicios. Opcional: fuera del Plan Maestro.",
+            impactNote = "Libera presión de RAM e inferencia ML en segundo plano, pero desactiva en fondo Subtítulos en vivo (Live Caption) y sugerencias contextuales inteligentes.",
+            revertNote = "Desactivar restaura ambos paquetes al instante.",
+            category = TweakCategory.ANDROID_ENGINE,
+            backend = TweakBackend.APPOPS_CONTAIN,
+            key = "com.google.android.as",
+            optimizedValue = "contained",
+            defaultValue = "allowed",
+            warningNote = "Afecta: Subtítulos en vivo (Live Caption) y sugerencias inteligentes de texto",
+            includeInMasterProfile = false
+        ),
+        TweakItem(
+            id = "doze_clean_discover",
+            title = "Sacar Actualizador Xiaomi de Doze",
+            shortDesc = "Impide que com.xiaomi.discover despierte el CPU en reposo profundo.",
+            detailedInfo = "Ejecuta cmd deviceidle whitelist -com.xiaomi.discover. HyperOS lo re-agrega al reiniciar (cubierto por Post-Reinicio).",
+            impactNote = "Las actualizaciones manuales desde Ajustes siguen funcionando normal.",
+            revertNote = "cmd deviceidle whitelist +com.xiaomi.discover.",
+            category = TweakCategory.ANDROID_ENGINE,
+            backend = TweakBackend.DOZE_REMOVE,
+            key = "com.xiaomi.discover",
+            optimizedValue = "removed",
+            defaultValue = "whitelisted",
+            resetsOnReboot = true
         ),
         TweakItem(
             id = "doze_clean_milink",
             title = "Sacar MiLink de Lista Blanca Doze",
             shortDesc = "Impide que MiLink/Cast despierte la CPU con pantalla apagada.",
-            detailedInfo = "Ejecuta dumpsys deviceidle whitelist -com.milink.service. Proyectar pantalla en primer plano sigue funcionando normal. HyperOS lo re-agrega al reiniciar (cubierto por Post-Reinicio).",
+            detailedInfo = "Ejecuta cmd deviceidle whitelist -com.milink.service. Proyectar pantalla en primer plano sigue funcionando normal. HyperOS lo re-agrega al reiniciar (cubierto por Post-Reinicio).",
             impactNote = "Mejora el sueño profundo nocturno.",
-            revertNote = "dumpsys deviceidle whitelist +com.milink.service.",
+            revertNote = "cmd deviceidle whitelist +com.milink.service.",
             category = TweakCategory.ANDROID_ENGINE,
             backend = TweakBackend.DOZE_REMOVE,
             key = "com.milink.service",
@@ -670,9 +828,9 @@ object VerifiedTweaksCatalog {
             id = "doze_clean_aicr",
             title = "Sacar Xiaomi AI (aicr) de Lista Blanca Doze",
             shortDesc = "Impide que el motor IA de Galería bloquee Doze en reposo.",
-            detailedInfo = "Ejecuta dumpsys deviceidle whitelist -com.xiaomi.aicr. Se re-agrega al reiniciar (cubierto por Post-Reinicio).",
+            detailedInfo = "Ejecuta cmd deviceidle whitelist -com.xiaomi.aicr. Se re-agrega al reiniciar (cubierto por Post-Reinicio).",
             impactNote = "Menos despertares nocturnos sin romper la Galería.",
-            revertNote = "dumpsys deviceidle whitelist +com.xiaomi.aicr.",
+            revertNote = "cmd deviceidle whitelist +com.xiaomi.aicr.",
             category = TweakCategory.ANDROID_ENGINE,
             backend = TweakBackend.DOZE_REMOVE,
             key = "com.xiaomi.aicr",
@@ -682,5 +840,11 @@ object VerifiedTweaksCatalog {
         )
     )
 
-    val postRebootResetIds: List<String> = allTweaks.filter { it.resetsOnReboot }.map { it.id }
+    val postRebootResetIds: List<String> = allTweaks
+        .filter { it.resetsOnReboot && it.includeInMasterProfile }
+        .map { it.id }
+
+    val masterProfileIds: List<String> = allTweaks
+        .filter { it.includeInMasterProfile }
+        .map { it.id }
 }
