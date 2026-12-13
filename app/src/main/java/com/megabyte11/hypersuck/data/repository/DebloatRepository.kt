@@ -28,7 +28,7 @@ class DebloatRepository(
             .toSet()
 
         val activeTargets = DebloatCatalog.entries.filter {
-            it.packageName in installed && it.tier != DebloatTier.PROTECTED_LOCKED
+            it.packageName in installed
         }
 
         val sb = StringBuilder()
@@ -67,8 +67,11 @@ class DebloatRepository(
      * 2) Classic shell `pm uninstall --user 0` (works on HyperOS 2/3 & /data/app packages).
      * 3) Full Android 17 Freeze Stack (`pm suspend --user 0` + appops ignore + restricted + force-stop).
      */
-    suspend fun removeOrNeutralize(entry: DebloatEntry): DebloatActionResult {
-        if (entry.tier == DebloatTier.PROTECTED_LOCKED) {
+    suspend fun removeOrNeutralize(
+        entry: DebloatEntry,
+        allowProtectedOverride: Boolean = false
+    ): DebloatActionResult {
+        if (entry.tier == DebloatTier.PROTECTED_LOCKED && !allowProtectedOverride) {
             return DebloatActionResult(
                 packageName = entry.packageName,
                 uninstalled = false,

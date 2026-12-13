@@ -312,13 +312,14 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _snackbar.tryEmit("Restauración completa: $settingsCount ajustes + $restoredAppsCount apps devueltas a Libre.")
     }
 
-    fun removeOrNeutralizeDebloat(entry: DebloatEntry) = runBusy("Procesando ${entry.name}...", celebrate = true) {
-        val res = app.debloatRepository.removeOrNeutralize(entry)
-        val updated = app.debloatRepository.loadCatalogStatus()
-        _state.update { it.copy(debloatList = updated) }
-        silentRefreshTelemetryOnly()
-        _snackbar.tryEmit(res.message)
-    }
+    fun removeOrNeutralizeDebloat(entry: DebloatEntry, allowProtectedOverride: Boolean = false) =
+        runBusy("Procesando ${entry.name}...", celebrate = true) {
+            val res = app.debloatRepository.removeOrNeutralize(entry, allowProtectedOverride)
+            val updated = app.debloatRepository.loadCatalogStatus()
+            _state.update { it.copy(debloatList = updated) }
+            silentRefreshTelemetryOnly()
+            _snackbar.tryEmit(res.message)
+        }
 
     fun restoreDebloat(entry: DebloatEntry) = runBusy("Restaurando ${entry.name}...", celebrate = true) {
         val (_, msg) = app.debloatRepository.restorePackage(entry.packageName)
@@ -326,6 +327,28 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _state.update { it.copy(debloatList = updated) }
         silentRefreshTelemetryOnly()
         _snackbar.tryEmit("${entry.name}: $msg")
+    }
+
+    fun toggleAppProtection(item: AppContainmentItem) {
+        val nowProtected = app.containmentRepository.toggleUserProtection(item.packageName)
+        val newRecommended = when {
+            nowProtected -> ContainmentLevel.FREE
+            item.packageName in AppContainmentRepository.HIGH_DRAIN_STRICT_PACKAGES -> ContainmentLevel.STRICT_RESTRICTED
+            else -> ContainmentLevel.ON_DEMAND_RARE
+        }
+        _state.update { current ->
+            current.copy(
+                containmentApps = current.containmentApps.map {
+                    if (it.packageName == item.packageName) {
+                        it.copy(isProtectedCritical = nowProtected, recommendedLevel = newRecommended)
+                    } else it
+                }
+            )
+        }
+        _snackbar.tryEmit(
+            if (nowProtected) "${item.label} añadida a Protegidas"
+            else "${item.label} quitada de Protegidas: ya puedes optimizarla o hibernarla"
+        )
     }
 
     fun setAppContainment(item: AppContainmentItem, level: ContainmentLevel) =

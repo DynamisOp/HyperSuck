@@ -68,12 +68,12 @@ HyperOS viene cargado de escaneos BLE pasivos, telemetría en segundo plano, app
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🧹 2. Debloat Inteligente (Semáforo)</h3>
+      <h3>🧹 2. Debloat Inteligente (Semáforo — +140 paquetes)</h3>
       <ul>
-        <li>🟢 <strong>Verde (Seguro):</strong> telemetría, publicidad del sistema y bloatware sin efectos secundarios.</li>
-        <li>🟡 <strong>Amarillo (Ecosistema):</strong> marcado claramente para eliminar <em>solo si NO usas</em> tablet/PC/reloj Xiaomi, Cast o funciones IA de Galería.</li>
-        <li>🔴 <strong>Rojo (Protegido):</strong> candado anti-bootloop para paquetes críticos del sistema.</li>
-        <li>🗑️ <strong>Papelera de 1 toque</strong> + buscador rápido para filtrar y restaurar cualquier app al instante.</li>
+        <li>🟢 <strong>Verde (Seguro):</strong> +55 módulos de telemetría, publicidad del sistema y bloatware sin efectos secundarios.</li>
+        <li>🟡 <strong>Amarillo (Ecosistema):</strong> +70 paquetes opcionales marcados con advertencia exacta antes de quitarlos.</li>
+        <li>🔴 <strong>Rojo (Protegido + Desbloqueo Experto):</strong> candado anti-bootloop para paquetes críticos con diálogo rojo de confirmación experta si decides quitar alguno.</li>
+        <li>🗑️ <strong>Papelera de 1 toque</strong> + buscador rápido para filtrar y restaurar cualquier app al instante (incluyendo módulos protegidos).</li>
       </ul>
     </td>
   </tr>
@@ -90,7 +90,7 @@ HyperOS viene cargado de escaneos BLE pasivos, telemetría en segundo plano, app
       <h3>❄️ 4. Contención de Apps + Hibernación</h3>
       <ul>
         <li>4 niveles claros: <strong>Libre</strong>, <strong>Dormida</strong>, <strong>Congelada</strong> (<code>appops</code> + <strong>Auto-Inicio Xiaomi <code>10008</code></strong> + <strong>cortafuegos kernel <code>cmd netpolicy</code></strong>) e <strong>Hibernar</strong> (<code>cmd app_hibernation</code>).</li>
-        <li>Buscador instantáneo y escudo inteligente que protege mensajería, bancos, alarmas, VPN, navegadores y utilidades nativas Xiaomi.</li>
+        <li>Buscador instantáneo, detección automática de teclado/SMS activos y <strong>escudo editable por app (+270 apps reconocidas)</strong> para proteger o desproteger bancos, mensajería, VPN, juegos y apps clave en 1 toque.</li>
         <li>Limpiador de candados de RAM (<code>locked_apps</code>) y acceso directo a la pantalla nativa de Batería de Xiaomi.</li>
         <li>Botón directo para <strong>desconectar Shizuku</strong> al terminar.</li>
       </ul>

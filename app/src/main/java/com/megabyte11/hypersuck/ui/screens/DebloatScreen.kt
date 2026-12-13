@@ -30,13 +30,138 @@ import com.megabyte11.hypersuck.ui.viewmodel.MainUiState
 fun DebloatScreen(
     state: MainUiState,
     onLoad: () -> Unit,
-    onRemove: (DebloatEntry) -> Unit,
+    onRemove: (DebloatEntry, Boolean) -> Unit,
     onRestore: (DebloatEntry) -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     var selectedFilter by remember { mutableStateOf("SAFE") }
     var searchQuery by remember { mutableStateOf("") }
+    var pendingProtectedEntry by remember { mutableStateOf<DebloatEntry?>(null) }
+    var protectedRiskAccepted by remember { mutableStateOf(false) }
+
+    pendingProtectedEntry?.let { riskyEntry ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                pendingProtectedEntry = null
+                protectedRiskAccepted = false
+            },
+            containerColor = ObsidianColors.SurfaceElevated,
+            titleContentColor = ObsidianColors.CoralDanger,
+            icon = {
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier
+                        .size(52.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(ObsidianColors.CoralDanger.copy(alpha = 0.18f)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = ObsidianColors.CoralDanger,
+                        modifier = androidx.compose.ui.Modifier.size(28.dp)
+                    )
+                }
+            },
+            title = {
+                Text(
+                    "⚠️ ADVERTENCIA CRÍTICA DE SISTEMA",
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    color = ObsidianColors.CoralDanger
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Estás a punto de desinstalar o neutralizar un componente protegido de HyperOS / Android:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ObsidianColors.TextPrimary
+                    )
+                    Surface(
+                        color = ObsidianColors.CoralDanger.copy(alpha = 0.14f),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            ObsidianColors.CoralDanger.copy(alpha = 0.55f)
+                        )
+                    ) {
+                        Column(
+                            modifier = androidx.compose.ui.Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                "${riskyEntry.name} (${riskyEntry.packageName})",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = ObsidianColors.TextPrimary
+                            )
+                            Text(
+                                riskyEntry.ecosystemWarning,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ObsidianColors.CoralDanger,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                            )
+                        }
+                    }
+                    Text(
+                        "RIESGO REAL: Quitar módulos protegidos sin alternativa instalada (otro teclado, otro SMS o app crítica) puede provocar fallos graves del sistema, pérdida de funciones esenciales o inestabilidad/bootloop que requiera restablecimiento de fábrica. Si sigues teniendo arranque normal, podrás restaurarlo desde la Papelera.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ObsidianColors.TextMuted
+                    )
+                    Row(
+                        modifier = androidx.compose.ui.Modifier
+                            .fillMaxWidth()
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                            .clickable { protectedRiskAccepted = !protectedRiskAccepted }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.Checkbox(
+                            checked = protectedRiskAccepted,
+                            onCheckedChange = { protectedRiskAccepted = it },
+                            colors = androidx.compose.material3.CheckboxDefaults.colors(
+                                checkedColor = ObsidianColors.CoralDanger,
+                                uncheckedColor = ObsidianColors.CoralDanger
+                            )
+                        )
+                        Text(
+                            "Entiendo el riesgo de fallo o bootloop y asumo la responsabilidad",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = ObsidianColors.TextPrimary,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.Button(
+                    onClick = {
+                        pendingProtectedEntry = null
+                        protectedRiskAccepted = false
+                        onRemove(riskyEntry, true)
+                    },
+                    enabled = protectedRiskAccepted && !state.isBusy,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = ObsidianColors.CoralDanger,
+                        contentColor = androidx.compose.ui.graphics.Color.White
+                    )
+                ) {
+                    Text("Quitar bajo mi riesgo", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        pendingProtectedEntry = null
+                        protectedRiskAccepted = false
+                    }
+                ) {
+                    Text("Cancelar", color = ObsidianColors.TextPrimary)
+                }
+            }
+        )
+    }
 
     LaunchedEffect(connected) {
         if (connected && state.debloatList.isEmpty()) onLoad()
@@ -49,18 +174,18 @@ fun DebloatScreen(
         state.debloatList.count { it.tier == DebloatTier.CAUTION_ECOSYSTEM && it.isInstalled && !it.isSuspended }
     }
     val lockedCount = remember(state.debloatList) {
-        state.debloatList.count { it.tier == DebloatTier.PROTECTED_LOCKED }
+        state.debloatList.count { it.tier == DebloatTier.PROTECTED_LOCKED && it.isInstalled && !it.isSuspended }
     }
     val trashCount = remember(state.debloatList) {
-        state.debloatList.count { (!it.isInstalled || it.isSuspended) && it.tier != DebloatTier.PROTECTED_LOCKED }
+        state.debloatList.count { !it.isInstalled || it.isSuspended }
     }
 
     val filtered = remember(state.debloatList, selectedFilter, searchQuery) {
         val base = when (selectedFilter) {
             "SAFE" -> state.debloatList.filter { it.tier == DebloatTier.SAFE && it.isInstalled && !it.isSuspended }
             "CAUTION" -> state.debloatList.filter { it.tier == DebloatTier.CAUTION_ECOSYSTEM && it.isInstalled && !it.isSuspended }
-            "LOCKED" -> state.debloatList.filter { it.tier == DebloatTier.PROTECTED_LOCKED }
-            else -> state.debloatList.filter { (!it.isInstalled || it.isSuspended) && it.tier != DebloatTier.PROTECTED_LOCKED }
+            "LOCKED" -> state.debloatList.filter { it.tier == DebloatTier.PROTECTED_LOCKED && it.isInstalled && !it.isSuspended }
+            else -> state.debloatList.filter { !it.isInstalled || it.isSuspended }
         }
         val q = searchQuery.trim().lowercase()
         if (q.isEmpty()) base
@@ -277,15 +402,15 @@ fun DebloatScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         when {
-                            entry.tier == DebloatTier.PROTECTED_LOCKED -> {
-                                StatusPill("Vital para HyperOS", ObsidianColors.CoralDanger, Icons.Rounded.Security)
-                            }
                             selectedFilter == "TRASH" -> {
                                 if (entry.isSuspended) {
                                     StatusPill("Congelada (HyperOS 4)", ObsidianColors.VioletCyber, Icons.Rounded.AcUnit)
                                 } else {
-                                    StatusPill("Desinstalada", ObsidianColors.CyanNeon, Icons.Rounded.DeleteOutline)
+                                    StatusPill("Desinstalada (Toca Restaurar)", ObsidianColors.CyanNeon, Icons.Rounded.DeleteOutline)
                                 }
+                            }
+                            entry.tier == DebloatTier.PROTECTED_LOCKED -> {
+                                StatusPill("Riesgo crítico · Protegida", ObsidianColors.CoralDanger, Icons.Rounded.Security)
                             }
                             entry.isAppOpsNeutralized && entry.isInstalled -> {
                                 StatusPill("Dormida · 0% consumo", ObsidianColors.CyanNeon, Icons.Rounded.Bedtime)
@@ -299,8 +424,36 @@ fun DebloatScreen(
                         }
 
                         when {
-                            entry.tier == DebloatTier.PROTECTED_LOCKED -> {
-                                StatusPill("Bloqueada", ObsidianColors.CoralDanger, Icons.Rounded.Lock)
+                            entry.tier == DebloatTier.PROTECTED_LOCKED && entry.isInstalled && !entry.isSuspended -> {
+                                androidx.compose.material3.OutlinedButton(
+                                    onClick = {
+                                        protectedRiskAccepted = false
+                                        pendingProtectedEntry = entry
+                                    },
+                                    enabled = connected && !state.isBusy,
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        1.dp,
+                                        ObsidianColors.CoralDanger.copy(alpha = 0.7f)
+                                    ),
+                                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                        containerColor = ObsidianColors.CoralDanger.copy(alpha = 0.12f),
+                                        contentColor = ObsidianColors.CoralDanger
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = androidx.compose.ui.Modifier.height(34.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Lock,
+                                        contentDescription = null,
+                                        modifier = androidx.compose.ui.Modifier.size(14.dp)
+                                    )
+                                    Spacer(androidx.compose.ui.Modifier.width(5.dp))
+                                    Text(
+                                        "Quitar (Riesgo)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                    )
+                                }
                             }
                             selectedFilter == "TRASH" -> {
                                 OutlinedButton(
@@ -317,7 +470,7 @@ fun DebloatScreen(
                             }
                             else -> {
                                 Button(
-                                    onClick = { onRemove(entry) },
+                                    onClick = { onRemove(entry, false) },
                                     enabled = connected && !state.isBusy,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = accent.copy(alpha = 0.22f),

@@ -38,6 +38,7 @@ fun ContainmentScreen(
     state: MainUiState,
     onLoadApps: () -> Unit,
     onSetLevel: (AppContainmentItem, ContainmentLevel) -> Unit,
+    onToggleProtection: (AppContainmentItem) -> Unit,
     onApplyAllRecommended: () -> Unit,
     onCleanLockedApps: () -> Unit,
     onDisconnectShizuku: () -> Unit,
@@ -316,6 +317,16 @@ fun ContainmentScreen(
                                 )
                             )
                         })
+                        IconButton(
+                            onClick = { onToggleProtection(item) }
+                        ) {
+                            Icon(
+                                imageVector = if (item.isProtectedCritical) Icons.Rounded.VerifiedUser else Icons.Rounded.Shield,
+                                contentDescription = if (item.isProtectedCritical) "Quitar de Protegidas" else "Proteger app",
+                                tint = if (item.isProtectedCritical) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted.copy(alpha = 0.65f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         IconButton(
                             onClick = {
                                 val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {

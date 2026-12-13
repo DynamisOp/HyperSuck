@@ -12,32 +12,216 @@ class AppContainmentRepository(
     private val context: Context,
     private val shell: ShizukuShellClient
 ) {
+    private val prefs by lazy {
+        context.getSharedPreferences("hypersuck_protection_prefs", Context.MODE_PRIVATE)
+    }
+
+    @Volatile
+    private var cachedAutoCritical: Set<String> = emptySet()
+
+    fun isPackageEffectivelyProtected(
+        pkg: String,
+        autoCriticalSet: Set<String> = cachedAutoCritical
+    ): Boolean {
+        val userProtected = prefs.getStringSet("user_protected_pkgs", emptySet()) ?: emptySet()
+        val userUnprotected = prefs.getStringSet("user_unprotected_pkgs", emptySet()) ?: emptySet()
+        if (pkg in userUnprotected) return false
+        return (pkg in userProtected) || (pkg in PROTECTED_CRITICAL_PACKAGES) || (pkg in autoCriticalSet)
+    }
+
+    fun toggleUserProtection(pkg: String): Boolean {
+        val userProtected = (prefs.getStringSet("user_protected_pkgs", emptySet()) ?: emptySet()).toMutableSet()
+        val userUnprotected = (prefs.getStringSet("user_unprotected_pkgs", emptySet()) ?: emptySet()).toMutableSet()
+        val currentlyProtected = isPackageEffectivelyProtected(pkg)
+        val isDefaultCritical = (pkg in PROTECTED_CRITICAL_PACKAGES) || (pkg in cachedAutoCritical)
+        val newProtected = !currentlyProtected
+        if (newProtected) {
+            userUnprotected.remove(pkg)
+            if (!isDefaultCritical) userProtected.add(pkg)
+        } else {
+            userProtected.remove(pkg)
+            if (isDefaultCritical) userUnprotected.add(pkg)
+        }
+        prefs.edit()
+            .putStringSet("user_protected_pkgs", userProtected)
+            .putStringSet("user_unprotected_pkgs", userUnprotected)
+            .apply()
+        DebugLogger.info("Protection", "$pkg -> protected=$newProtected (default=$isDefaultCritical)")
+        return newProtected
+    }
+
     companion object {
-        // Never touch messaging, banking, auth, alarms, VPN, monitoring, or Shizuku
+        // Universal ~160+ critical packages (editable per-app via shield button)
         val PROTECTED_CRITICAL_PACKAGES = setOf(
+            // Messaging & Calls
             "com.whatsapp",
             "com.whatsapp.w4b",
             "org.telegram.messenger",
+            "org.telegram.plus",
+            "org.thunderdog.challegram",
+            "tw.nekomimi.nekogram",
             "com.discord",
             "org.thoughtcrime.securesms",
+            "com.viber.voip",
+            "jp.naver.line.android",
+            "com.Slack",
+            "com.microsoft.teams",
+            "us.zoom.videomeetings",
+            "com.google.android.apps.dynamite",
+            "com.skype.raider",
+            "com.facebook.orca",
+
+            // Email
+            "com.google.android.gm",
             "com.microsoft.office.outlook",
+            "me.proton.android.mail",
+            "com.fsck.k9",
+            "net.thunderbird.android",
+            "com.yahoo.mobile.client.android.mail",
+
+            // Banking & Fintech (Colombia, LatAm, Spain, US, Global)
             "com.nequi.MobileApp",
             "com.nu.production",
+            "co.com.bancolombia.personas.superapp",
+            "com.todo1.mobile",
+            "com.davivienda.daviviendaapp",
+            "com.davivienda.daviplataapp",
+            "com.bbva.bbvacontigo",
+            "com.bbva.netcash",
+            "com.banco.bogota.bancamovil",
+            "co.com.scotiabankcolpatria.bancamovil",
+            "com.bcp.bank.bcp",
+            "pe.com.interbank.mobilebanking",
+            "com.bcp.innovacxion.yapeapp",
+            "com.mercadopago.wallet",
+            "com.mercadolibre",
+            "com.paypal.android.p2pmobile",
+            "com.revolut.revolut",
+            "com.transferwise.android",
+            "com.santander.app",
+            "es.caixabank.caixabanknow",
+            "es.openbank.mobile",
+            "com.ing.mobile",
+            "com.chase.sig.android",
+            "com.infonow.bofa",
+            "com.wf.wellsfargomobile",
+            "com.citibank.mobile.android",
+            "com.itau",
+            "com.bradesco",
+            "com.banamex.android",
+            "mx.bancos.banorte",
+            "com.binance.dev",
+            "com.coinbase.android",
+            "com.wallet.crypto.trustapp",
+            "io.metamask",
             "com.google.android.apps.walletnfcrel",
+
+            // 2FA, Password Managers & Auth
             "com.google.android.apps.authenticator2",
+            "com.authy.authy",
+            "com.microsoft.authenticator",
+            "com.duosecurity.duomobile",
+            "com.okta.android.auth",
+            "org.fedorahosted.freeotp",
+            "com.x8bit.bitwarden",
+            "keepass2android.keepass2android",
+            "com.kunzisoft.keepass.free",
+            "com.agilebits.onepassword",
             "com.valvesoftware.android.steam.community",
+            "com.blizzard.bma",
+            "com.riotgames.mobile.leagueclient",
+            "com.epicgames.portal",
+
+            // Alarms, Clocks, Keyboards, Launchers & Essential Tools
             "com.android.deskclock",
+            "com.google.android.deskclock",
             "com.paget96.batteryguru",
             "moe.shizuku.privileged.api",
+            "com.termux",
+            "com.google.android.inputmethod.latin",
+            "com.touchtype.swiftkey",
+            "org.dslul.openboard.inputmethod.latin",
+            "helium314.keyboard",
+            "com.teslacoilsw.launcher",
+            "bitpit.launcher",
+            "app.lawnchair",
+            "ginlemon.flowerfree",
+            "com.microsoft.launcher",
+
+            // VPNs, DNS & Security
+            "com.nordvpn.android",
+            "com.protonvpn.android",
+            "com.wireguard.android",
+            "org.strongswan.android",
+            "com.tailscale.ipn",
+            "com.cloudflare.onedotonedotonedotone",
+            "com.mullvad.mullvadvpn",
+            "com.surfshark.vpnclient.android",
+            "com.expressvpn.vpn",
+            "com.adguard.android",
+            "app.rethinkdns.app",
+            "net.mullvad.mullvadvpn",
+
+            // Browsers & Downloaders
+            "com.brave.browser",
+            "com.android.chrome",
+            "org.mozilla.firefox",
+            "org.mozilla.fenix",
+            "com.opera.browser",
+            "com.opera.gx",
+            "com.vivaldi.browser",
+            "com.kiwibrowser.browser",
+            "com.duckduckgo.mobile.android",
+            "com.microsoft.emmx",
+            "idm.internet.download.manager.plus",
             "com.deniscerri.ytdl",
             "com.junkfood.seal",
-            "com.nordvpn.android",
-            "com.termux",
+
+            // Maps, Navigation, Rideshare & Delivery (keep GPS/push alive)
+            "com.google.android.apps.maps",
+            "com.waze",
+            "com.ubercab",
+            "com.ubercab.eats",
+            "com.didiglobal.passenger",
+            "ee.mtakso.client",
+            "com.indriver.client",
+            "com.cabify.rider",
+            "com.grability.rappi",
+            "com.pedidosya",
+            "net.osmand.plus",
+
+            // Music & Audio Playback (avoid choppy playback in background)
+            "com.spotify.music",
+            "com.google.android.apps.youtube.music",
+            "com.apple.android.music",
+            "deezer.android.app",
+            "com.aspiro.tidal",
+            "com.soundcloud.android",
+            "com.maxmpz.audioplayer",
+            "app.revanced.android.apps.youtube.music",
+
+            // Wearables, Smart Devices, Health & Smart Home
+            "com.xiaomi.wearable",
+            "com.huami.watch.hmwatchmanager",
+            "com.garmin.android.apps.connectmobile",
+            "com.samsung.android.app.watchmanager",
+            "com.strava",
+            "com.tuya.smartlife",
+            "com.google.android.apps.chromecast.app",
+            "io.homeassistant.companion.android",
+
+            // Cloud, Work, Connectivity & User Personal Apps
+            "com.google.android.apps.docs",
+            "com.dropbox.android",
+            "mega.privacy.android.app",
+            "com.nextcloud.client",
+            "com.notion.id",
+            "md.obsidian",
             "ph.spacedesk.beta",
-            "idm.internet.download.manager.plus",
             "com.zarz.mornye",
-            "com.brave.browser",
             "com.dusky.streamingmanager",
+
+            // Xiaomi Essential Utilities & Core
             "com.miui.notes",
             "com.xiaomi.calendar",
             "com.miui.weather2",
@@ -53,19 +237,50 @@ class AppContainmentRepository(
         )
 
         val HIGH_DRAIN_STRICT_PACKAGES = setOf(
-            "co.com.myWom",
+            // Shopping & Tracking Commerce
             "com.alibaba.aliexpresshd",
             "com.einnovation.temu",
+            "com.zzkko",
+            "com.shopee.co",
+            "com.shopee.mx",
+            "com.contextlogic.wish",
+            "com.amazon.mShop.android.shopping",
+            "com.ebay.mobile",
+            "com.walmart.android",
+            "co.com.myWom",
+
+            // High-Wakeup Social, Video & Community Feeds
             "com.zhiliaoapp.musically",
             "com.ss.android.ugc.aweme",
-            "cn.wps.moffice_eng",
+            "com.ss.android.ugc.trill",
+            "com.instagram.android",
+            "com.instagram.lite",
+            "com.instagram.barcelona",
+            "com.facebook.katana",
+            "com.facebook.lite",
+            "com.snapchat.android",
+            "com.twitter.android",
+            "com.reddit.frontpage",
             "com.pinterest",
+            "com.kwai.video",
+            "tv.twitch.android.app",
+            "com.ss.android.article.news",
+            "com.linkedin.android",
+
+            // Heavy Travel / Food / Utility / Office Bloat
+            "cn.wps.moffice_eng",
+            "com.duolingo",
+            "com.booking",
+            "com.airbnb.android",
+            "com.tripadvisor.tripadvisor",
+            "com.adobe.reader",
+            "com.adobe.lrmobile",
+            "com.camscanner.android",
             "com.radolyn.ayugram",
             "en.hyperosdownloader",
             "com.mi.global.bbs",
-            "com.instagram.android",
-            "com.instagram.lite",
-            "com.facebook.katana"
+            "com.speedsoftware.explorer",
+            "com.cleanmaster.mguard"
         )
 
         val UNUSED_SYSTEM_DAEMONS = listOf(
@@ -92,25 +307,89 @@ class AppContainmentRepository(
         )
 
         val KNOWN_GAME_PACKAGES = setOf(
+            // Emulators & PC/Console Translators
+            "com.armsx2",
+            "app.gamenative",
+            "com.winlator",
+            "xyz.aethersx2.android",
+            "org.ppsspp.ppsspp",
+            "org.ppsspp.ppssppgold",
+            "org.dolphinemu.dolphinemu",
+            "org.citra.citra_emu",
+            "org.yuzu.yuzu_emu",
+            "org.suyu.suyu_emu",
+            "io.github.lime3ds.android",
+            "com.retroarch",
+            "com.retroarch.aarch64",
+            "com.explusalpha.Snes9xPlus",
+            "com.dsemu.drastic",
+            "org.melonds.melonds_android",
+            "com.github.stenzek.duckstation",
+            "me.magnum.melonds",
+            "com.termux.x11",
+
+            // Heavy AAA, Gacha, Shooter & Indie Ports
             "com.roblox.client",
             "com.epicgames.fortnite",
-            "com.armsx2",
             "com.cotl.port",
-            "app.gamenative",
             "com.msandroid.mobileNF",
             "org.nx2a.t010035f022078000",
             "com.tboi.rebirth",
             "com.kurogame.wutheringwaves.global",
             "com.HoYoverse.Nap",
+            "com.HoYoverse.hkrpgoversea",
             "com.miHoYo.GenshinImpact",
+            "com.miHoYo.bh3global",
             "com.activision.callofduty.shooter",
-            "com.tencent.ig"
+            "com.activision.callofduty.warzone",
+            "com.tencent.ig",
+            "com.pubg.imobile",
+            "com.pubg.newstate",
+            "com.dts.freefireth",
+            "com.dts.freefiremax",
+            "com.mobile.legends",
+            "com.riotgames.league.wildrift",
+            "com.riotgames.league.teamfighttactics",
+            "com.supercell.brawlstars",
+            "com.supercell.clashroyale",
+            "com.supercell.clashofclans",
+            "com.mojang.minecraftpe",
+            "com.innersloth.spacemafia",
+            "com.ea.gp.fifamobile",
+            "jp.konami.pesam",
+            "com.rockstargames.gtasa",
+            "com.netflix.NGP.Hades",
+            "com.netflix.NGP.DeadCells",
+            "com.playdigious.deadcells.mobile",
+            "com.FeralInteractive.GridAutosport",
+            "com.chucklefish.stardewvalley",
+            "com.devolver.balatro",
+            "com.miniclip.eightballpool",
+            "com.kiloo.subwaysurf",
+            "com.nianticlabs.pokemongo",
+            "com.levelinfinite.sgameGlobal",
+            "com.proximabeta.nikke",
+            "com.YoStarEN.Arknights",
+            "com.bluearchive.global"
         )
     }
 
     suspend fun loadUserAppsContainment(): List<AppContainmentItem> {
         val pm = context.packageManager
-        val lockedRaw = shell.exec("settings get system locked_apps").stdout
+        val lockedAndDefaults = shell.exec(
+            "echo \"LOCK=\$(settings get system locked_apps)\"; echo \"IME=\$(settings get secure default_input_method)\"; echo \"SMS=\$(settings get secure sms_default_application)\""
+        ).stdout
+        val lockedRaw = lockedAndDefaults.lines().firstOrNull { it.startsWith("LOCK=") }?.removePrefix("LOCK=").orEmpty()
+        val activeImePkg = lockedAndDefaults.lines().firstOrNull { it.startsWith("IME=") }
+            ?.removePrefix("IME=")?.substringBefore("/")?.trim().orEmpty()
+        val defaultSmsPkg = lockedAndDefaults.lines().firstOrNull { it.startsWith("SMS=") }
+            ?.removePrefix("SMS=")?.trim().orEmpty()
+        val autoCriticalSet = buildSet {
+            if (activeImePkg.isNotBlank() && activeImePkg != "null") add(activeImePkg)
+            if (defaultSmsPkg.isNotBlank() && defaultSmsPkg != "null") add(defaultSmsPkg)
+        }
+        cachedAutoCritical = autoCriticalSet
+
         val netBlockedUids = shell.exec("cmd netpolicy list restrict-background-blacklist 2>/dev/null").stdout
             .let { out -> Regex("\\b\\d{4,6}\\b").findAll(out).map { it.value.toInt() }.toSet() }
 
@@ -136,7 +415,7 @@ class AppContainmentRepository(
         return installedApps.map { app ->
             val pkg = app.packageName
             val isGame = (app.category == ApplicationInfo.CATEGORY_GAME) || pkg in KNOWN_GAME_PACKAGES
-            val isProtected = pkg in PROTECTED_CRITICAL_PACKAGES
+            val isProtected = isPackageEffectivelyProtected(pkg, autoCriticalSet)
             val recommended = when {
                 isProtected -> ContainmentLevel.FREE
                 pkg in HIGH_DRAIN_STRICT_PACKAGES -> ContainmentLevel.STRICT_RESTRICTED

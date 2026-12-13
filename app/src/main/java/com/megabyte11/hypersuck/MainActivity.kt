@@ -101,7 +101,9 @@ class MainActivity : ComponentActivity() {
                                 AppTab.DEBLOAT -> DebloatScreen(
                                     state = state,
                                     onLoad = viewModel::loadDebloat,
-                                    onRemove = viewModel::removeOrNeutralizeDebloat,
+                                    onRemove = { entry, allowProtected ->
+                                        viewModel.removeOrNeutralizeDebloat(entry, allowProtected)
+                                    },
                                     onRestore = viewModel::restoreDebloat,
                                     onShowInfo = viewModel::showInfo
                                 )
@@ -119,6 +121,7 @@ class MainActivity : ComponentActivity() {
                                     state = state,
                                     onLoadApps = viewModel::loadContainmentApps,
                                     onSetLevel = viewModel::setAppContainment,
+                                    onToggleProtection = viewModel::toggleAppProtection,
                                     onApplyAllRecommended = viewModel::applyAllRecommendedContainment,
                                     onCleanLockedApps = viewModel::cleanLockedAppsKeepBatteryGuru,
                                     onDisconnectShizuku = viewModel::disconnectShizuku,

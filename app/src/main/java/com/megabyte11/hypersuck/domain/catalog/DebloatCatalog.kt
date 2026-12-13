@@ -221,8 +221,190 @@ object DebloatCatalog {
             whatItDoes = "Visor de documentos WPS preinstalado con anuncios.",
             ecosystemWarning = "Solo quita el visor integrado; puedes abrir PDFs/Docs con Google Drive u otra app."
         ),
+        DebloatEntry(
+            packageName = "android.autoinstalls.config.Xiaomi.model",
+            name = "Auto-Instalador Inicial Xiaomi",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Configura descargas automáticas de apps promocionales tras el primer inicio.",
+            ecosystemWarning = "Ninguno en uso diario tras la configuración inicial."
+        ),
+        DebloatEntry(
+            packageName = "com.android.providers.partnerbookmarks",
+            name = "Marcadores de Socio",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Provee marcadores patrocinados de operadores/socios en navegadores.",
+            ecosystemWarning = "Ninguno; tus marcadores personales no se tocan."
+        ),
+        DebloatEntry(
+            packageName = "com.android.traceur",
+            name = "Trazas del Sistema (Traceur)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Herramienta interna de captura de rendimiento Perfetto/systrace para desarrolladores.",
+            ecosystemWarning = "Ninguno en uso diario."
+        ),
+        DebloatEntry(
+            packageName = "com.android.egg",
+            name = "Huevo de Pascua Android",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Minijuego oculto al tocar repetidamente la versión de Android en Ajustes.",
+            ecosystemWarning = "Ninguno; solo es el minijuego easter egg."
+        ),
+        DebloatEntry(
+            packageName = "com.android.microdroid.empty_payload",
+            name = "Carga Virtual Microdroid",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Payload de ejemplo vacío para la máquina virtual Microdroid.",
+            ecosystemWarning = "Ninguno en uso diario."
+        ),
+        DebloatEntry(
+            packageName = "com.bsp.catchlog",
+            name = "Capturador de Logs BSP",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Recopila registros de bajo nivel del Board Support Package (hardware).",
+            ecosystemWarning = "Ninguno; libera escritura y despertadores de diagnóstico."
+        ),
+        DebloatEntry(
+            packageName = "com.debug.loggerui",
+            name = "DebugLoggerUI (MediaTek)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Interfaz y demonio de depuración para capturar logs de módem/kernel MTK.",
+            ecosystemWarning = "Ninguno; ahorra RAM y ciclos en segundo plano."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.adservices.api",
+            name = "Google Privacy Sandbox / AdServices",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "API publicitaria de Google para medir anuncios y temas de interés.",
+            ecosystemWarning = "Ninguno en apps ni en Play Store."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.ondevicepersonalization.services",
+            name = "Personalización On-Device (Anuncios)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Analiza preferencias localmente para segmentación publicitaria.",
+            ecosystemWarning = "Ninguno; mejora la privacidad sin romper apps."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.federatedcompute",
+            name = "Aprendizaje Federado Google",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Entrenamiento distribuido de modelos de telemetría de Google en reposo.",
+            ecosystemWarning = "Ninguno; evita cómputo y red en segundo plano."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.gms.location.history",
+            name = "Historial de Ubicación Heredado",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Módulo heredado de seguimiento continuo del historial de ubicaciones.",
+            ecosystemWarning = "GPS y Google Maps funcionan normal; solo detiene el historial antiguo."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.as.oss",
+            name = "Private Compute Services",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Puente de red para descargar modelos IA de Android System Intelligence.",
+            ecosystemWarning = "Solo deja de actualizar modelos locales de Live Caption."
+        ),
+        DebloatEntry(
+            packageName = "com.mi.globalminusscreen",
+            name = "Bóveda de Aplicaciones (App Vault)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Pantalla izquierda del launcher con widgets promocionales, clima y noticias.",
+            ecosystemWarning = "Quita esa pantalla lateral (-1) del launcher; puedes usar Google Discover o desactivarla."
+        ),
+        DebloatEntry(
+            packageName = "com.mi.appfinder",
+            name = "Buscador Global Xiaomi (App Finder)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Motor de búsqueda interna con sugerencias online de la tienda.",
+            ecosystemWarning = "El cajón de apps de POCO Launcher conserva su buscador local."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.misightservice",
+            name = "Telemetría MiSight",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Recopila diagnósticos de fallos y métricas de estabilidad para Xiaomi.",
+            ecosystemWarning = "Ninguno en el uso diario."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.audiomonitor",
+            name = "Monitor de Audio MIUI",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Servicio interno de diagnóstico y captura de métricas de audio.",
+            ecosystemWarning = "Ninguno; el sonido, llamadas y Bluetooth siguen igual."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.vsimcore",
+            name = "Roaming Virtual Xiaomi (vSIM)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Infraestructura para planes de datos virtuales de Xiaomi en viajes internacionales.",
+            ecosystemWarning = "Ninguno; tus tarjetas SIM y eSIM físicas funcionan normal."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.barrage",
+            name = "Notificaciones Flotantes (Barrage)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Muestra mensajes desplazándose sobre juegos o videos (estilo danmaku).",
+            ecosystemWarning = "Solo quita las burbujas flotantes danmaku; tus notificaciones normales siguen intactas."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.atmwifimeta",
+            name = "Prueba de Fábrica WiFi MediaTek",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Herramienta META de calibración en línea de producción MediaTek.",
+            ecosystemWarning = "Ninguno; el Wi-Fi del sistema sigue intacto."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.lbs.em2.ui",
+            name = "Modo Ingeniero GPS MediaTek",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Interfaz de pruebas de laboratorio para el receptor GNSS.",
+            ecosystemWarning = "Ninguno; el GPS funciona con total normalidad."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.location.mtkgeofence",
+            name = "Geocercas GPS MediaTek",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Servicio de geocercas propietario MTK redundante frente a Google Location.",
+            ecosystemWarning = "Ninguno en mapas ni apps de transporte."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.mdmconfig",
+            name = "Configurador Módem MediaTek",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Herramienta de diagnóstico de parámetros de radio para pruebas.",
+            ecosystemWarning = "Ninguno; los datos móviles y 5G funcionan normal."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.mdmlsample",
+            name = "Telemetría Módem MediaTek (MDML)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Muestreador de logs de radio y telefonía para depuración de ingeniería.",
+            ecosystemWarning = "Ninguno en llamadas ni red móvil."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.ygps",
+            name = "Utilidad YGPS MediaTek",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "App de diagnóstico de satélites usada en test de fábrica.",
+            ecosystemWarning = "Ninguno; Google Maps y Waze siguen igual."
+        ),
+        DebloatEntry(
+            packageName = "com.wdstechnology.android.kryten",
+            name = "Aprovisionamiento Operador (Kryten)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Cliente heredado OMA DM para mensajes automáticos de configuración APN.",
+            ecosystemWarning = "Ninguno; los APN ya configurados se conservan."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.xmsfkeeper",
+            name = "Vigilante XMSF (XMSF Keeper)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Mantiene vivo y reactiva por la fuerza el demonio push Xiaomi (com.xiaomi.xmsf).",
+            ecosystemWarning = "Corta despertadores PING de Xiaomi; FCM de Google y WhatsApp siguen igual."
+        ),
 
-        // ==================== YELLOW · OPTIONAL / ECOSYSTEM (23 PACKAGES) ====================
+        // ==================== YELLOW · OPTIONAL / ECOSYSTEM (71 PACKAGES) ====================
         DebloatEntry(
             packageName = "com.milink.service",
             name = "MiLink / HyperConnect Cast",
@@ -384,8 +566,344 @@ object DebloatCatalog {
             whatItDoes = "Permite aplicar fondos de pantalla animados 3D de terceros.",
             ecosystemWarning = "Rompe: establecer fondos animados (Live Wallpapers); los fondos normales siguen igual."
         ),
+        DebloatEntry(
+            packageName = "com.android.DeviceAsWebcam",
+            name = "Teléfono como Webcam USB",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Permite usar las cámaras del móvil como cámara web UVC al conectar por cable a un PC.",
+            ecosystemWarning = "Rompe: modo Webcam USB nativo al conectar al ordenador."
+        ),
+        DebloatEntry(
+            packageName = "com.android.printspooler",
+            name = "Cola de Impresión Android",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Gestiona trabajos enviados a impresoras locales o en red desde el sistema.",
+            ecosystemWarning = "Rompe: imprimir directamente desde Android sin una app externa."
+        ),
+        DebloatEntry(
+            packageName = "com.android.privatespace",
+            name = "Espacio Privado Android",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Contenedor aislado de Android para ocultar apps y cuentas bajo bloqueo separado.",
+            ecosystemWarning = "Rompe: crear o abrir la sección de Espacio Privado."
+        ),
+        DebloatEntry(
+            packageName = "com.android.stk",
+            name = "Menú SIM Toolkit",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Interfaz para menús interactivos y mensajes flash enviados por tu operador SIM.",
+            ecosystemWarning = "Rompe: acceso al menú de servicios de la SIM (saldo/operador antiguo); llamadas e internet siguen igual."
+        ),
+        DebloatEntry(
+            packageName = "com.android.systemui.accessibility.accessibilitymenu",
+            name = "Menú Flotante de Accesibilidad",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Botón flotante en pantalla con atajos de volumen, captura y apagado.",
+            ecosystemWarning = "Rompe: el botón flotante del Menú de Accesibilidad."
+        ),
+        DebloatEntry(
+            packageName = "com.android.wallpaperbackup",
+            name = "Respaldo de Fondo en Nube",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Guarda tu fondo de pantalla actual en la copia de seguridad de Google.",
+            ecosystemWarning = "Rompe: restauración automática del wallpaper al cambiar de móvil."
+        ),
+        DebloatEntry(
+            packageName = "com.android.hotwordenrollment.okgoogle",
+            name = "Escucha \"Hey Google\"",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Detecta el comando de voz \"Ok/Hey Google\" mediante el DSP del micrófono.",
+            ecosystemWarning = "Rompe: activar Gemini/Assistant por voz con pantalla apagada; sigue funcionando por botón."
+        ),
+        DebloatEntry(
+            packageName = "com.android.hotwordenrollment.xgoogle",
+            name = "Motor Auxiliar \"Ok Google\"",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Modelo acústico complementario de reconocimiento de palabra clave de Google.",
+            ecosystemWarning = "Rompe: activación manos libres de Google Assistant/Gemini."
+        ),
+        DebloatEntry(
+            packageName = "com.google.ambient.streaming",
+            name = "Transmisión Cross-Device Google",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Permite transmitir apps del móvil a un Chromebook mediante Phone Hub.",
+            ecosystemWarning = "Rompe: streaming de aplicaciones hacia Chromebook."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.accessibility.switchaccess",
+            name = "Accesibilidad Switch Access",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Control del dispositivo mediante interruptores externos o gestos faciales.",
+            ecosystemWarning = "Rompe: soporte para pulsadores de accesibilidad externa."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.bard",
+            name = "Google Gemini (Asistente IA)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Cliente oficial del asistente conversacional Gemini de Google.",
+            ecosystemWarning = "Rompe: acceso directo al asistente Gemini integrado; la web sigue funcionando."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.photos",
+            name = "Google Fotos",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Galería y copia de seguridad automática de fotos/videos en la nube de Google.",
+            ecosystemWarning = "Rompe: respaldo en Google Fotos y sus álbumes en la nube; la Galería Xiaomi no se afecta."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.restore",
+            name = "Migración / Restauración Google",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Asistente para transferir datos por cable o nube desde otro móvil Android/iPhone.",
+            ecosystemWarning = "Rompe: migración inicial guiada de copias de Google Drive."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.safetyhub",
+            name = "Emergencias Personales (Safety Hub)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Información médica en pantalla de bloqueo, alertas de sismo y comprobación de seguridad.",
+            ecosystemWarning = "Rompe: tarjeta médica de emergencia, alertas de terremoto y detección SOS Google."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.setupwizard.searchselector",
+            name = "Selector de Buscador",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Muestra la pantalla regulatoria para elegir buscador predeterminado al iniciar.",
+            ecosystemWarning = "Solo necesario en configuraciones iniciales bajo normativa DMA."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.subscriptions.red",
+            name = "Google One",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Gestión de almacenamiento ampliado, beneficios y respaldos en Google One.",
+            ecosystemWarning = "Rompe: app de gestión de Google One y copias desde esa app."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.tachyon",
+            name = "Google Meet (Videollamadas)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Cliente de videollamadas Google Meet preinstalado en el sistema.",
+            ecosystemWarning = "Rompe: videollamadas desde Google Meet."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.youtube.music",
+            name = "YouTube Music",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Reproductor oficial de música en streaming de YouTube.",
+            ecosystemWarning = "Rompe: app oficial YouTube Music (puedes reinstalar desde Play Store)."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.gms.policy_sidecar_aps",
+            name = "Políticas Auxiliares Play Services",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Módulo auxiliar de configuración dinámica para componentes de Google Play.",
+            ecosystemWarning = "Puede retrasar actualizaciones silenciosas de flags en Google Play."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.gms.supervision",
+            name = "Control Parental Family Link",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Motor de supervisión parental y límites de pantalla de Google Family Link.",
+            ecosystemWarning = "Rompe: control parental Family Link en el dispositivo."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.health.connect.backuprestore",
+            name = "Respaldo Health Connect",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Guarda y restaura en la nube los registros médicos/fitness de Health Connect.",
+            ecosystemWarning = "Rompe: copia en la nube de datos de Health Connect."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.healthconnect.controller",
+            name = "Salud Conectada (Health Connect)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Puente central de Android para compartir pasos, sueño y pulso entre apps fitness.",
+            ecosystemWarning = "Rompe: sincronización entre Mi Fitness / Strava / Google Fit / Samsung Health."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.printservice.recommendation",
+            name = "Recomendador de Impresoras",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Detecta impresoras Wi-Fi cercanas y sugiere plugins de marcas.",
+            ecosystemWarning = "Rompe: descubrimiento automático de impresoras nuevas por Wi-Fi."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.syncadapters.calendar",
+            name = "Sincronizador Google Calendar",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Sincroniza eventos de tu cuenta Google hacia apps de calendario del sistema.",
+            ecosystemWarning = "Rompe: sincronización de eventos Google dentro del Calendario nativo de Xiaomi."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.verifier",
+            name = "Android System Key Verifier",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Verifica claves criptográficas E2EE entre contactos en Mensajes de Google.",
+            ecosystemWarning = "Rompe: verificación por código QR de claves cifradas en Google Mensajes."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.youtube",
+            name = "YouTube (Sistema)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "App preinstalada de YouTube en partición de sistema.",
+            ecosystemWarning = "Quita YouTube oficial (útil si usas alternativa o navegador)."
+        ),
+        DebloatEntry(
+            packageName = "com.mi.android.globalFileexplorer",
+            name = "Gestor de Archivos Xiaomi",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Explorador de archivos preinstalado con limpiador y pestaña de descargas.",
+            ecosystemWarning = "Rompe: app Archivos de Xiaomi (instala Solid Explorer, ZArchiver o Files de Google antes)."
+        ),
+        DebloatEntry(
+            packageName = "com.microsoft.appmanager",
+            name = "Enlace a Windows (Compañero)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Sincroniza notificaciones, fotos, llamadas y portapapeles con Windows 11.",
+            ecosystemWarning = "Rompe: Enlace Móvil / Phone Link con PC Windows."
+        ),
+        DebloatEntry(
+            packageName = "com.microsoft.deviceintegrationservice",
+            name = "Integración de Dispositivos Microsoft",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Daemon auxiliar en segundo plano para Enlace a Windows y continuidad PC.",
+            ecosystemWarning = "Rompe: continuidad y reflejo de pantalla en Windows 11."
+        ),
+        DebloatEntry(
+            packageName = "com.microsoftsdk.crossdeviceservicebroker",
+            name = "Broker Cross-Device Microsoft",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Canal de descubrimiento de dispositivos Microsoft cercanos.",
+            ecosystemWarning = "Rompe: detección automática de tu PC Windows cercano."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.accessibility",
+            name = "Suite de Accesibilidad MIUI",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Servicios de voz, subtítulos y ampliador propios de Xiaomi.",
+            ecosystemWarning = "Rompe: funciones de accesibilidad integradas de HyperOS."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.cloudservice",
+            name = "Núcleo Xiaomi Cloud",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Infraestructura principal de almacenamiento en la nube de Xiaomi.",
+            ecosystemWarning = "Rompe: Xiaomi Cloud, respaldo de Galería/Notas/Ajustes y acceso web i.mi.com."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.micloudsync",
+            name = "Sincronizador Xiaomi Cloud",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Mantiene sincronizados Contactos, Notas, Grabaciones y claves Wi-Fi en cuenta Mi.",
+            ecosystemWarning = "Rompe: sincronización automática con Xiaomi Cloud."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.extraphoto",
+            name = "IA Galería (ExtraPhoto)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Módulos de edición avanzada como Borrador IA, cielo dinámico y expansión.",
+            ecosystemWarning = "Rompe: herramientas de edición IA dentro de la Galería de Xiaomi."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.mediaviewer",
+            name = "Visor Multimedia MIUI",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Visor ligero interno para previsualizar fotos/PDF/videos desde el gestor de archivos.",
+            ecosystemWarning = "Rompe: vista previa rápida desde Archivos Xiaomi (abrirá con otras apps)."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.mishare.connectivity",
+            name = "Xiaomi Share (Envío Rápido)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Protocolo Wi-Fi Direct de alta velocidad para enviar archivos a móviles Xiaomi/OPPO/vivo.",
+            ecosystemWarning = "Rompe: botón Compartir con Xiaomi Share (Quick Share de Google sigue igual)."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.qr",
+            name = "Escáner QR Nativo",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Lector de códigos QR integrado en el Centro de Control y cámara rápida.",
+            ecosystemWarning = "Rompe: acceso directo Escanear QR del panel rápido."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.touchassistant",
+            name = "Bola Flotante (Quick Ball)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Botón flotante lateral personalizable con 5 accesos rápidos.",
+            ecosystemWarning = "Rompe: función Bola Flotante de Ajustes adicionales."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.aiasst.vision",
+            name = "Visión IA HyperOS",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Motor OCR para copiar texto de imágenes, traducir en pantalla y escanear documentos.",
+            ecosystemWarning = "Rompe: extraer texto de capturas/fotos y traducción visual HyperAI."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.aon",
+            name = "Sensor Inteligente AON",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Cámara frontal de bajo consumo para mantener pantalla encendida al mirarla o gestos en el aire.",
+            ecosystemWarning = "Rompe: pantalla activa por detección de mirada y bloqueo al alejarte."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.cameramind",
+            name = "CameraMind (IA de Cámara)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Motor neuronal de reconocimiento de escenas, tracking de enfoque y HDR adaptativo.",
+            ecosystemWarning = "Rompe: detección automática de escenas IA y seguimiento de enfoque en Cámara."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.cameratools",
+            name = "CameraTools Xiaomi",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Biblioteca auxiliar de filtros, marca de agua y efectos en la app de Cámara.",
+            ecosystemWarning = "Rompe: algunos filtros avanzados o marcas de agua personalizadas en Cámara."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.mi_connect_service",
+            name = "HyperOS Interconnectivity (Mi Connect)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Bus principal para conectar Xiaomi Pad, Smart Hub, audio compartido y portapapeles PC.",
+            ecosystemWarning = "Rompe: HyperOS Interconnectivity, Smart Hub y continuidad con tablet/laptop Xiaomi."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.mirror",
+            name = "HyperOS Mirror (Pantalla PC/Tablet)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Permite abrir y controlar ventanas del teléfono desde una Xiaomi Pad o PC.",
+            ecosystemWarning = "Rompe: proyectar pantalla en Xiaomi Pad / Smart Connect."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.simactivate.service",
+            name = "Servicio Activación SIM Xiaomi",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Envía verificación SMS silenciosa para activar Buscar Dispositivo, Mi Message y Sincronización SMS.",
+            ecosystemWarning = "Rompe: reactivación por SMS de Mi Cloud / Buscar Dispositivo tras cambiar SIM."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.trustservice",
+            name = "Xiaomi Trust Service",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Verifica identidad confiable entre dispositivos vinculados a la misma cuenta Mi.",
+            ecosystemWarning = "Rompe: desbloqueo de confianza y handoff seguro con relojes/tablets Xiaomi."
+        ),
+        DebloatEntry(
+            packageName = "com.tencent.soter.soterserver",
+            name = "Soter Biometric Framework",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Estándar biométrico de Tencent usado por pagos chinos (WeChat Pay).",
+            ecosystemWarning = "Rompe: pagos con huella dentro de WeChat o apps bancarias chinas."
+        ),
+        DebloatEntry(
+            packageName = "org.ifaa.aidl.manager",
+            name = "IFAA Biometric Manager",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Estándar chino de autenticación biométrica (Alipay / ecosistemas CN).",
+            ecosystemWarning = "Rompe: huella digital en Alipay y apps financieras chinas."
+        ),
 
-        // ==================== RED · LOCKED ANTI-BOOTLOOP (9 PACKAGES) ====================
+        // ==================== RED · EXPERT UNLOCK / SYSTEM CRITICAL (16 PACKAGES) ====================
         DebloatEntry(
             packageName = "com.xiaomi.joyose",
             name = "Joyose (Game Turbo & Térmicas)",
@@ -447,7 +965,56 @@ object DebloatCatalog {
             name = "MediaTek Game Driver (Mali-G720)",
             tier = DebloatTier.PROTECTED_LOCKED,
             whatItDoes = "Driver gráfico dedicado de MediaTek para tus juegos y emuladores.",
-            ecosystemWarning = "BLOQUEADO: Activo y esencial para el rendimiento gráfico."
+            ecosystemWarning = "RIESGO ALTO: Quita el driver gráfico Vulkan/GLES optimizado y empeora los FPS."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.inputmethod.latin",
+            name = "Gboard (Teclado Google)",
+            tier = DebloatTier.PROTECTED_LOCKED,
+            whatItDoes = "Teclado principal del sistema para escribir contraseñas y texto.",
+            ecosystemWarning = "RIESGO CRÍTICO: Si no instalaste OTRO teclado antes (SwiftKey, HeliBoard, etc.), te quedarás SIN TECLADO en pantalla."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.messaging",
+            name = "Mensajes de Google (SMS / RCS)",
+            tier = DebloatTier.PROTECTED_LOCKED,
+            whatItDoes = "App predeterminada para recibir mensajes SMS y códigos OTP bancarios.",
+            ecosystemWarning = "RIESGO ALTO: Dejarás de recibir códigos bancarios por SMS si no instalaste otra app SMS."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.bluetooth",
+            name = "Núcleo Bluetooth HyperOS",
+            tier = DebloatTier.PROTECTED_LOCKED,
+            whatItDoes = "Controlador propietario de códecs Bluetooth, baja latencia y perfiles de audio.",
+            ecosystemWarning = "RIESGO ALTO: Puede romper audífonos Bluetooth, mandos (GameSir), LHDC/LDAC y relojes."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.touchservice",
+            name = "Servicio Táctil HyperOS",
+            tier = DebloatTier.PROTECTED_LOCKED,
+            whatItDoes = "Gestiona tasas de muestreo táctil en juegos y rechazo de palma en bordes.",
+            ecosystemWarning = "RIESGO ALTO: Puede degradar la respuesta táctil de pantalla y Game Turbo."
+        ),
+        DebloatEntry(
+            packageName = "com.android.providers.downloads.ui",
+            name = "Gestor de Descargas UI",
+            tier = DebloatTier.PROTECTED_LOCKED,
+            whatItDoes = "Proveedor del sistema para descargar archivos, APKs y recursos.",
+            ecosystemWarning = "RIESGO CRÍTICO: Rompe la app Descargas y puede provocar cierres en navegadores y Play Store."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.setupwizard",
+            name = "Asistente Inicial Google (SetupWizard)",
+            tier = DebloatTier.PROTECTED_LOCKED,
+            whatItDoes = "Flujo de bienvenida al iniciar tras formatear o actualizar Android.",
+            ecosystemWarning = "RIESGO CRÍTICO: Tras una actualización OTA o reinicio de fábrica puede dejar el teléfono bloqueado."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.cit",
+            name = "Menú Técnico CIT (Calibración)",
+            tier = DebloatTier.PROTECTED_LOCKED,
+            whatItDoes = "Diagnóstico de fábrica y calibración de sensores (*#*#6484#*#*).",
+            ecosystemWarning = "RIESGO MEDIO/ALTO: Impide recalibrar giroscopio, proximidad o huella si falla un sensor."
         )
     )
 }
