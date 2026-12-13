@@ -79,7 +79,7 @@ HyperOS viene cargado de escaneos BLE pasivos, telemetría en segundo plano, app
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>⚡ 3. Ajustes (71 Controles Reales + Advertencias)</h3>
+      <h3>⚡ 3. Ajustes (73 Controles Reales + Advertencias)</h3>
       <ul>
         <li>Apagado sticky de <strong>Android 17 AdServices / Privacy Sandbox</strong> (12 overrides), <strong>Phantom Processes</strong>, profilers internos (<code>jank_monitor</code>, <code>latency_tracker</code>, <code>lock_profiling</code>, <code>looper/binder stats</code>), telemetría de zona horaria/Autofill y búfer <code>logcat -G 64K</code>.</li>
         <li>Contención sin desinstalar de <code>PowerInsight</code> (#2 wakeups), 7 demonios ocultos de HyperOS y <code>xmsf</code> (opcional), más <strong>19 controles BLE/HFP</strong>, GPS en 2.º plano (30 min), Wi-Fi suspend, selector nativo de Hz (incluye <strong>90 Hz</strong>) y Bluetooth AOT.</li>

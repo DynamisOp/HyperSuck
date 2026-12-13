@@ -249,7 +249,7 @@ object VerifiedTweaksCatalog {
             optimizedValue = "false",
             defaultValue = "true"
         ),
-
+        TweakItem(
             id = "watch_hfp_off",
             title = "Apagar Escucha HFP para Relojes",
             shortDesc = "Corta la escucha continua de llamadas HFP para relojes Xiaomi.",
@@ -727,7 +727,7 @@ object VerifiedTweaksCatalog {
             warningNote = "Rompe: Rodea para buscar (Circle to Search) y 'leer pantalla' de Gemini",
             includeInMasterProfile = false
         ),
-
+        TweakItem(
             id = "disable_digital_assistant",
             title = "Desactivar Asistente Digital (Google/Gemini)",
             shortDesc = "Desenlaza googlequicksearchbox de la escucha del asistente (~800 MB RAM).",
