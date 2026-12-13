@@ -1,6 +1,13 @@
 package com.megabyte11.hypersuck.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -183,7 +191,7 @@ fun MaintenanceScreen(
                 Button(
                     onClick = onRunFstrimArt,
                     enabled = connected && !state.isBusy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CobaltElectric),
                     shape = RoundedCornerShape(11.dp)
                 ) {
@@ -227,7 +235,7 @@ fun MaintenanceScreen(
                 OutlinedButton(
                     onClick = onLoadCompiledApps,
                     enabled = connected && !state.isBusy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
                     border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.55f)),
                     shape = RoundedCornerShape(11.dp)
                 ) {
@@ -249,6 +257,7 @@ fun MaintenanceScreen(
             items(state.compiledApps, key = { it.packageName }) { app ->
                 val isFast = app.status.startsWith("speed")
                 ObsidianGlassCard(
+                    modifier = Modifier.animateItem(),
                     accentBorder = if (isFast) ObsidianColors.EmeraldCool.copy(alpha = 0.4f) else ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
                 ) {
                     Row(
@@ -283,7 +292,7 @@ fun MaintenanceScreen(
                         OutlinedButton(
                             onClick = { onCompileApp(app.packageName, app.label, "speed-profile") },
                             enabled = connected && !state.isBusy,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).weight(1f),
                             border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
                             shape = RoundedCornerShape(10.dp)
                         ) {
@@ -292,7 +301,7 @@ fun MaintenanceScreen(
                         Button(
                             onClick = { onCompileApp(app.packageName, app.label, "speed") },
                             enabled = connected && !state.isBusy,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CobaltElectric),
                             shape = RoundedCornerShape(10.dp)
                         ) {
@@ -305,7 +314,15 @@ fun MaintenanceScreen(
 
         // ==================== PROGRESSIVE DISCLOSURE: ZERO MYTHS ACCORDION ====================
         item {
-            ObsidianGlassCard(accentBorder = ObsidianColors.CoralDanger.copy(alpha = 0.42f)) {
+            val mythsChevronRot by animateFloatAsState(
+                targetValue = if (showMyths) 180f else 0f,
+                animationSpec = HyperMotion.RevealSpring,
+                label = "mythsChevron"
+            )
+            ObsidianGlassCard(
+                modifier = Modifier.animateContentSize(),
+                accentBorder = ObsidianColors.CoralDanger.copy(alpha = 0.42f)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -324,13 +341,18 @@ fun MaintenanceScreen(
                         )
                     }
                     Icon(
-                        imageVector = if (showMyths) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        imageVector = Icons.Rounded.ExpandMore,
                         contentDescription = null,
-                        tint = ObsidianColors.CoralDanger
+                        tint = ObsidianColors.CoralDanger,
+                        modifier = Modifier.graphicsLayer { rotationZ = mythsChevronRot }
                     )
                 }
 
-                AnimatedVisibility(visible = showMyths) {
+                AnimatedVisibility(
+                    visible = showMyths,
+                    enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 380f)) + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
                     Column(
                         modifier = Modifier.padding(top = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -370,6 +392,7 @@ private fun CompactHealthTile(
 ) {
     Column(
         modifier = modifier
+            .tactilePressScale()
             .clip(RoundedCornerShape(16.dp))
             .background(ObsidianColors.SurfaceGlass)
             .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
@@ -390,7 +413,11 @@ private fun CompactHealthTile(
             )
         }
         Spacer(Modifier.height(10.dp))
-        Text(value, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.TextPrimary, maxLines = 1)
+        AnimatedMetricValue(
+            text = value,
+            style = androidx.compose.ui.text.TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+            color = ObsidianColors.TextPrimary
+        )
         Text(title, fontSize = 12.sp, color = ObsidianColors.TextSecondary, maxLines = 1)
         Spacer(Modifier.height(4.dp))
         Text(badge, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)

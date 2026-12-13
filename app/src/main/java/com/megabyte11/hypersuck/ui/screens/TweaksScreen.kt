@@ -1,12 +1,16 @@
 package com.megabyte11.hypersuck.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -16,7 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,26 +72,38 @@ fun TweaksScreen(
             )
         }
 
-        // Visual Category Bar with clear semantic icons
+        // Visual Category Bar with clear semantic icons and animated scrolling
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val catListState = rememberLazyListState()
+            val scope = rememberCoroutineScope()
+            LazyRow(
+                state = catListState,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 item {
                     CategoryIconPill(
                         label = "Todos",
                         icon = Icons.Rounded.GridView,
                         accent = ObsidianColors.CyanNeon,
                         selected = selectedCategory == null,
-                        onClick = { selectedCategory = null }
+                        onClick = {
+                            selectedCategory = null
+                            scope.launch { catListState.animateScrollToItem(0) }
+                        }
                     )
                 }
                 items(TweakCategory.entries) { cat ->
                     val (catIcon, shortLabel, catColor) = categoryVisuals(cat)
+                    val targetIdx = TweakCategory.entries.indexOf(cat) + 1
                     CategoryIconPill(
                         label = shortLabel,
                         icon = catIcon,
                         accent = catColor,
                         selected = selectedCategory == cat,
-                        onClick = { selectedCategory = cat }
+                        onClick = {
+                            selectedCategory = cat
+                            scope.launch { catListState.animateScrollToItem(targetIdx) }
+                        }
                     )
                 }
             }
@@ -223,6 +243,7 @@ fun TweaksScreen(
             val (catIcon, _, catColor) = categoryVisuals(tweak.category)
 
             ObsidianGlassCard(
+                modifier = Modifier.animateItem(),
                 accentBorder = if (isOn) catColor.copy(alpha = 0.5f) else ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
             ) {
                 Row(
@@ -353,23 +374,58 @@ private fun CategoryIconPill(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val haptics = LocalHapticFeedback.current
+    val bg by animateColorAsState(
+        targetValue = if (selected) accent.copy(alpha = 0.22f) else ObsidianColors.SurfaceGlass,
+        animationSpec = HyperMotion.ColorSpec,
+        label = "catBg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) accent.copy(alpha = 0.72f) else ObsidianColors.BorderSubtle,
+        animationSpec = HyperMotion.ColorSpec,
+        label = "catBorder"
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (selected) accent else ObsidianColors.TextSecondary,
+        animationSpec = HyperMotion.ColorSpec,
+        label = "catIconTint"
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) accent else ObsidianColors.TextPrimary,
+        animationSpec = HyperMotion.ColorSpec,
+        label = "catTextColor"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.04f else 1f,
+        animationSpec = HyperMotion.PressSpring,
+        label = "catScale"
+    )
     Row(
         modifier = Modifier
+            .tactilePressScale()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) accent.copy(alpha = 0.22f) else ObsidianColors.SurfaceGlass)
-            .border(
-                width = 1.dp,
-                color = if (selected) accent.copy(alpha = 0.7f) else ObsidianColors.BorderSubtle,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .clickable { onClick() }
+            .background(bg)
+            .border(width = 1.dp, color = borderColor, shape = RoundedCornerShape(12.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {
+                if (!selected) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                onClick()
+            }
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (selected) accent else ObsidianColors.TextSecondary,
+            tint = iconTint,
             modifier = Modifier.size(16.dp)
         )
         Spacer(Modifier.width(6.dp))
@@ -377,7 +433,7 @@ private fun CategoryIconPill(
             text = label,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) accent else ObsidianColors.TextPrimary
+            color = textColor
         )
     }
 }

@@ -5,6 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,7 +66,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                ObsidianBackground {
+                ObsidianBackground(accentColor = currentTab.accent) {
                     Scaffold(
                         containerColor = Color.Transparent,
                         snackbarHost = {
@@ -80,80 +91,99 @@ class MainActivity : ComponentActivity() {
                                 .fillMaxSize()
                                 .padding(top = innerPadding.calculateTopPadding())
                         ) {
-                            when (currentTab) {
-                                AppTab.DASHBOARD -> DashboardScreen(
-                                    state = state,
-                                    onConnectShizuku = viewModel::requestShizukuConnect,
-                                    onDisconnectShizuku = viewModel::disconnectShizuku,
-                                    onRefresh = viewModel::refreshDashboardAndTweaks,
-                                    onPreviewProfile = viewModel::openProfilePreview,
-                                    onApplyProfile = viewModel::applyQuickProfile,
-                                    onDismissProfilePreview = viewModel::closeProfilePreview,
-                                    onRestoreBackup = viewModel::restoreOriginalBackup,
-                                    onRestoreFullSystemAndApps = viewModel::restoreFullSystemAndApps,
-                                    onRunBackgroundAudit = viewModel::runBackgroundAudit,
-                                    onDismissUpdate = viewModel::dismissUpdateBanner,
-                                    onToggleLiveAudit = viewModel::toggleLiveAutoAudit,
-                                    onOpenDebugConsole = viewModel::openDebugConsole,
-                                    onShowInfo = viewModel::showInfo
-                                )
+                            AnimatedContent(
+                                targetState = currentTab,
+                                transitionSpec = {
+                                    val forward = targetState.ordinal >= initialState.ordinal
+                                    if (forward) {
+                                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 10 } + fadeIn(tween(240))) togetherWith
+                                            (slideOutHorizontally(tween(190)) { -it / 12 } + fadeOut(tween(160)))
+                                    } else {
+                                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 10 } + fadeIn(tween(240))) togetherWith
+                                            (slideOutHorizontally(tween(190)) { it / 12 } + fadeOut(tween(160)))
+                                    }
+                                },
+                                label = "tabTransition"
+                            ) { activeTab ->
+                                when (activeTab) {
+                                    AppTab.DASHBOARD -> DashboardScreen(
+                                        state = state,
+                                        onConnectShizuku = viewModel::requestShizukuConnect,
+                                        onDisconnectShizuku = viewModel::disconnectShizuku,
+                                        onRefresh = viewModel::refreshDashboardAndTweaks,
+                                        onPreviewProfile = viewModel::openProfilePreview,
+                                        onApplyProfile = viewModel::applyQuickProfile,
+                                        onDismissProfilePreview = viewModel::closeProfilePreview,
+                                        onRestoreBackup = viewModel::restoreOriginalBackup,
+                                        onRestoreFullSystemAndApps = viewModel::restoreFullSystemAndApps,
+                                        onRunBackgroundAudit = viewModel::runBackgroundAudit,
+                                        onDismissUpdate = viewModel::dismissUpdateBanner,
+                                        onToggleLiveAudit = viewModel::toggleLiveAutoAudit,
+                                        onOpenDebugConsole = viewModel::openDebugConsole,
+                                        onShowInfo = viewModel::showInfo
+                                    )
 
-                                AppTab.DEBLOAT -> DebloatScreen(
-                                    state = state,
-                                    onLoad = viewModel::loadDebloat,
-                                    onRemove = { entry, allowProtected ->
-                                        viewModel.removeOrNeutralizeDebloat(entry, allowProtected)
-                                    },
-                                    onRestore = viewModel::restoreDebloat,
-                                    onShowInfo = viewModel::showInfo
-                                )
+                                    AppTab.DEBLOAT -> DebloatScreen(
+                                        state = state,
+                                        onLoad = viewModel::loadDebloat,
+                                        onRemove = { entry, allowProtected ->
+                                            viewModel.removeOrNeutralizeDebloat(entry, allowProtected)
+                                        },
+                                        onRestore = viewModel::restoreDebloat,
+                                        onShowInfo = viewModel::showInfo
+                                    )
 
-                                AppTab.TWEAKS -> TweaksScreen(
-                                    state = state,
-                                    onToggleTweak = viewModel::toggleTweak,
-                                    onSetPrivateDns = viewModel::setPrivateDns,
-                                    onSetScreenTimeout = viewModel::setScreenTimeout,
-                                    onSetRefreshRate = viewModel::setRefreshRatePreset,
-                                    onShowInfo = viewModel::showInfo
-                                )
+                                    AppTab.TWEAKS -> TweaksScreen(
+                                        state = state,
+                                        onToggleTweak = viewModel::toggleTweak,
+                                        onSetPrivateDns = viewModel::setPrivateDns,
+                                        onSetScreenTimeout = viewModel::setScreenTimeout,
+                                        onSetRefreshRate = viewModel::setRefreshRatePreset,
+                                        onShowInfo = viewModel::showInfo
+                                    )
 
-                                AppTab.CONTAINMENT -> ContainmentScreen(
-                                    state = state,
-                                    onLoadApps = viewModel::loadContainmentApps,
-                                    onSetLevel = viewModel::setAppContainment,
-                                    onToggleProtection = viewModel::toggleAppProtection,
-                                    onApplyAllRecommended = viewModel::applyAllRecommendedContainment,
-                                    onCleanLockedApps = viewModel::cleanLockedAppsKeepBatteryGuru,
-                                    onDisconnectShizuku = viewModel::disconnectShizuku,
-                                    onShowInfo = viewModel::showInfo
-                                )
+                                    AppTab.CONTAINMENT -> ContainmentScreen(
+                                        state = state,
+                                        onLoadApps = viewModel::loadContainmentApps,
+                                        onSetLevel = viewModel::setAppContainment,
+                                        onToggleProtection = viewModel::toggleAppProtection,
+                                        onApplyAllRecommended = viewModel::applyAllRecommendedContainment,
+                                        onCleanLockedApps = viewModel::cleanLockedAppsKeepBatteryGuru,
+                                        onDisconnectShizuku = viewModel::disconnectShizuku,
+                                        onShowInfo = viewModel::showInfo
+                                    )
 
-                                AppTab.GAMING -> GamingLabScreen(
-                                    state = state,
-                                    onLoad = viewModel::loadGamingLab,
-                                    onEnableMtkAll = viewModel::enableMtkDriverAllGames,
-                                    onOpenPowerModeMenu = viewModel::openHiddenPowerModeMenu,
-                                    onToggleMtk = viewModel::toggleMtkDriver,
-                                    onToggleAngle = viewModel::toggleAngle,
-                                    onSetCmdGame = viewModel::setCmdGameProfile,
-                                    onCompileGameSpeed = viewModel::compileGameSpeed,
-                                    onToggleFixedPerf = viewModel::toggleFixedPerformanceMode,
-                                    onShowInfo = viewModel::showInfo
-                                )
+                                    AppTab.GAMING -> GamingLabScreen(
+                                        state = state,
+                                        onLoad = viewModel::loadGamingLab,
+                                        onEnableMtkAll = viewModel::enableMtkDriverAllGames,
+                                        onOpenPowerModeMenu = viewModel::openHiddenPowerModeMenu,
+                                        onToggleMtk = viewModel::toggleMtkDriver,
+                                        onToggleAngle = viewModel::toggleAngle,
+                                        onSetCmdGame = viewModel::setCmdGameProfile,
+                                        onCompileGameSpeed = viewModel::compileGameSpeed,
+                                        onToggleFixedPerf = viewModel::toggleFixedPerformanceMode,
+                                        onShowInfo = viewModel::showInfo
+                                    )
 
-                                AppTab.MAINTENANCE -> MaintenanceScreen(
-                                    state = state,
-                                    onRunFstrimArt = viewModel::runFstrimAndArtCleanup,
-                                    onDisableMemExt = viewModel::disableMemoryExtension,
-                                    onRemoveGhost999 = viewModel::removeGhostUser999,
-                                    onLoadCompiledApps = viewModel::loadCompiledApps,
-                                    onCompileApp = viewModel::compileApp,
-                                    onShowInfo = viewModel::showInfo
-                                )
+                                    AppTab.MAINTENANCE -> MaintenanceScreen(
+                                        state = state,
+                                        onRunFstrimArt = viewModel::runFstrimAndArtCleanup,
+                                        onDisableMemExt = viewModel::disableMemoryExtension,
+                                        onRemoveGhost999 = viewModel::removeGhostUser999,
+                                        onLoadCompiledApps = viewModel::loadCompiledApps,
+                                        onCompileApp = viewModel::compileApp,
+                                        onShowInfo = viewModel::showInfo
+                                    )
+                                }
                             }
 
-                            // Non-intrusive Obsidian Busy Overlay with Optimizing Mascot!
-                            if (state.isBusy) {
+                            // Non-intrusive Obsidian Busy Overlay with Animated Mascot Entrance
+                            AnimatedVisibility(
+                                visible = state.isBusy,
+                                enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.92f, animationSpec = HyperMotion.RevealSpring),
+                                exit = fadeOut(tween(180)) + scaleOut(targetScale = 0.94f)
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()

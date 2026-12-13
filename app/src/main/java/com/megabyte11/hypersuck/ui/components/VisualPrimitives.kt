@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,9 +30,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -143,15 +147,36 @@ fun LeadingIconBadge(
     size: Dp = 38.dp,
     active: Boolean = true
 ) {
-    val bgAlpha = if (active) 0.18f else 0.08f
-    val borderAlpha = if (active) 0.45f else 0.22f
-    val iconTint = if (active) accent else ObsidianColors.TextMuted
+    val bgColor by animateColorAsState(
+        targetValue = accent.copy(alpha = if (active) 0.18f else 0.08f),
+        animationSpec = HyperMotion.ColorSpec,
+        label = "badgeBg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = accent.copy(alpha = if (active) 0.48f else 0.22f),
+        animationSpec = HyperMotion.ColorSpec,
+        label = "badgeBorder"
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (active) accent else ObsidianColors.TextMuted,
+        animationSpec = HyperMotion.ColorSpec,
+        label = "badgeTint"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (active) 1f else 0.94f,
+        animationSpec = HyperMotion.PressSpring,
+        label = "badgeScale"
+    )
     Box(
         modifier = Modifier
             .size(size)
+            .graphicsLayer {
+                scaleX = iconScale
+                scaleY = iconScale
+            }
             .clip(RoundedCornerShape(12.dp))
-            .background(accent.copy(alpha = bgAlpha))
-            .border(1.dp, accent.copy(alpha = borderAlpha), RoundedCornerShape(12.dp)),
+            .background(bgColor)
+            .border(1.dp, borderColor, RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -172,8 +197,7 @@ data class SegmentOption<T>(
 )
 
 /**
- * 100% symmetrical full-width segmented capsule bar.
- * Replaces lopsided chip rows with balanced, thumb-friendly equal-width targets.
+ * 100% symmetrical full-width segmented capsule bar with smooth sliding active indicator.
  */
 @Composable
 fun <T> ObsidianSegmentedBar(
@@ -184,99 +208,153 @@ fun <T> ObsidianSegmentedBar(
     enabled: Boolean = true,
     compact: Boolean = false
 ) {
-    Row(
+    if (options.isEmpty()) return
+    val haptics = LocalHapticFeedback.current
+    val selectedIndex = options.indexOfFirst { it.value == selected }.coerceAtLeast(0)
+    val barHeight = if (compact) 36.dp else 48.dp
+    val activeAccent by animateColorAsState(
+        targetValue = options[selectedIndex].accent,
+        animationSpec = HyperMotion.ColorSpec,
+        label = "segActiveAccent"
+    )
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(ObsidianColors.BgDeep.copy(alpha = 0.85f))
             .border(1.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+            .padding(3.dp)
     ) {
-        options.forEach { opt ->
-            val isSelected = opt.value == selected
-            val bg by animateColorAsState(
-                targetValue = if (isSelected) opt.accent.copy(alpha = 0.22f) else Color.Transparent,
-                animationSpec = tween(180),
-                label = "segBg"
-            )
-            val borderColor by animateColorAsState(
-                targetValue = if (isSelected) opt.accent.copy(alpha = 0.65f) else Color.Transparent,
-                animationSpec = tween(180),
-                label = "segBorder"
-            )
-            val fg by animateColorAsState(
-                targetValue = if (isSelected) opt.accent else ObsidianColors.TextSecondary,
-                animationSpec = tween(180),
-                label = "segFg"
-            )
+        val slotWidth = maxWidth / options.size
+        val pillOffset by animateDpAsState(
+            targetValue = slotWidth * selectedIndex,
+            animationSpec = HyperMotion.SlideSpring,
+            label = "segSlideOffset"
+        )
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(bg)
-                    .border(1.dp, borderColor, RoundedCornerShape(11.dp))
-                    .clickable(enabled = enabled) { onSelect(opt.value) }
-                    .padding(vertical = if (compact) 7.dp else 9.dp, horizontal = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (compact) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        if (opt.icon != null) {
-                            Icon(
-                                imageVector = opt.icon,
-                                contentDescription = null,
-                                tint = fg,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        Text(
-                            text = opt.label,
-                            fontSize = 11.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = fg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+        // Single sliding glowing indicator behind options
+        Box(
+            modifier = Modifier
+                .offset(x = pillOffset)
+                .width(slotWidth)
+                .height(barHeight)
+                .clip(RoundedCornerShape(11.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            activeAccent.copy(alpha = 0.25f),
+                            activeAccent.copy(alpha = 0.12f)
                         )
-                    }
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        if (opt.icon != null) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                    )
+                )
+                .border(1.dp, activeAccent.copy(alpha = 0.70f), RoundedCornerShape(11.dp))
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(barHeight),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEach { opt ->
+                val isSelected = opt.value == selected
+                val fg by animateColorAsState(
+                    targetValue = if (isSelected) opt.accent else ObsidianColors.TextSecondary,
+                    animationSpec = HyperMotion.ColorSpec,
+                    label = "segFg"
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (isSelected) 1.10f else 1f,
+                    animationSpec = HyperMotion.PressSpring,
+                    label = "segIconScale"
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(11.dp))
+                        .clickable(
+                            enabled = enabled,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            if (!isSelected) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            onSelect(opt.value)
+                        }
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (compact) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            if (opt.icon != null) {
                                 Icon(
                                     imageVector = opt.icon,
                                     contentDescription = null,
                                     tint = fg,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                        .size(14.dp)
                                 )
-                                if (opt.badgeCount != null && opt.badgeCount > 0) {
-                                    Spacer(Modifier.width(3.dp))
-                                    Text(
-                                        text = "${opt.badgeCount}",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = fg
-                                    )
-                                }
+                                Spacer(Modifier.width(4.dp))
                             }
-                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = opt.label,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = fg,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                        Text(
-                            text = opt.label,
-                            fontSize = 11.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = fg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            if (opt.icon != null) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = opt.icon,
+                                        contentDescription = null,
+                                        tint = fg,
+                                        modifier = Modifier
+                                            .graphicsLayer {
+                                                scaleX = iconScale
+                                                scaleY = iconScale
+                                            }
+                                            .size(16.dp)
+                                    )
+                                    if (opt.badgeCount != null && opt.badgeCount > 0) {
+                                        Spacer(Modifier.width(3.dp))
+                                        Text(
+                                            text = "${opt.badgeCount}",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = fg
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(2.dp))
+                            }
+                            Text(
+                                text = opt.label,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = fg,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -285,7 +363,7 @@ fun <T> ObsidianSegmentedBar(
 }
 
 /**
- * Clean human-readable status pill with optional icon (replaces raw shell strings).
+ * Clean human-readable status pill with smooth color transitions.
  */
 @Composable
 fun StatusPill(
@@ -294,11 +372,26 @@ fun StatusPill(
     icon: ImageVector? = null,
     modifier: Modifier = Modifier
 ) {
+    val bg by animateColorAsState(
+        targetValue = accent.copy(alpha = 0.14f),
+        animationSpec = HyperMotion.ColorSpec,
+        label = "pillBg"
+    )
+    val border by animateColorAsState(
+        targetValue = accent.copy(alpha = 0.38f),
+        animationSpec = HyperMotion.ColorSpec,
+        label = "pillBorder"
+    )
+    val fg by animateColorAsState(
+        targetValue = accent,
+        animationSpec = HyperMotion.ColorSpec,
+        label = "pillFg"
+    )
     Row(
         modifier = modifier
             .clip(CircleShape)
-            .background(accent.copy(alpha = 0.14f))
-            .border(0.8.dp, accent.copy(alpha = 0.38f), CircleShape)
+            .background(bg)
+            .border(0.8.dp, border, CircleShape)
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -306,7 +399,7 @@ fun StatusPill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = accent,
+                tint = fg,
                 modifier = Modifier.size(12.dp)
             )
             Spacer(Modifier.width(4.dp))
@@ -315,7 +408,7 @@ fun StatusPill(
             text = label,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
-            color = accent,
+            color = fg,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

@@ -2,6 +2,13 @@ package com.megabyte11.hypersuck.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -130,7 +137,7 @@ fun DashboardScreen(
                             ) {
                                 OutlinedButton(
                                     onClick = { showUpdateNotesSheet = true },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.tactilePressScale().weight(1f),
                                     border = BorderStroke(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.6f)),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.EmeraldCool),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
@@ -148,7 +155,7 @@ fun DashboardScreen(
                                             )
                                         }
                                     },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.tactilePressScale().weight(1f),
                                     colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.EmeraldCool),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                                     shape = RoundedCornerShape(10.dp)
@@ -235,12 +242,7 @@ fun DashboardScreen(
                                     .padding(horizontal = 10.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(statusColor)
-                                )
+                                PulseDot(color = statusColor, active = connected, size = 7.dp)
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = statusText,
@@ -261,7 +263,7 @@ fun DashboardScreen(
                     if (!connected) {
                         Button(
                             onClick = onConnectShizuku,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.tactilePressScale().weight(1f),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ObsidianColors.CobaltElectric,
                                 contentColor = ObsidianColors.TextPrimary
@@ -275,7 +277,7 @@ fun DashboardScreen(
                     } else {
                         Button(
                             onClick = onRefresh,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.tactilePressScale().weight(1f),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ObsidianColors.CobaltElectric,
                                 contentColor = ObsidianColors.TextPrimary
@@ -288,6 +290,7 @@ fun DashboardScreen(
                         }
                         OutlinedButton(
                             onClick = onDisconnectShizuku,
+                            modifier = Modifier.tactilePressScale(),
                             border = BorderStroke(1.dp, ObsidianColors.BorderSubtle),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.TextSecondary),
                             shape = RoundedCornerShape(12.dp)
@@ -428,6 +431,13 @@ fun DashboardScreen(
                     FilterChip(
                         selected = state.liveAutoAuditEnabled,
                         onClick = onToggleLiveAudit,
+                        leadingIcon = {
+                            PulseDot(
+                                color = if (state.liveAutoAuditEnabled) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted,
+                                active = state.liveAutoAuditEnabled,
+                                size = 6.dp
+                            )
+                        },
                         label = {
                             Text(
                                 text = if (state.liveAutoAuditEnabled) "8s ON" else "Pausa",
@@ -518,7 +528,7 @@ fun DashboardScreen(
                 ) {
                     OutlinedButton(
                         onClick = { onPreviewProfile(profile) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.tactilePressScale().weight(1f),
                         border = BorderStroke(1.dp, profAccent.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = profAccent),
                         shape = RoundedCornerShape(11.dp)
@@ -530,7 +540,7 @@ fun DashboardScreen(
                     Button(
                         onClick = { onPreviewProfile(profile) },
                         enabled = connected && !state.isBusy,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ObsidianColors.CobaltElectric,
                             contentColor = ObsidianColors.TextPrimary
@@ -548,7 +558,10 @@ fun DashboardScreen(
         // ==================== LIVE WAKEUPS, SYNCS & JOBS AUDITOR ====================
         item {
             val audit = state.backgroundAudit
-            ObsidianGlassCard(accentBorder = ObsidianColors.VioletCyber.copy(alpha = 0.45f)) {
+            ObsidianGlassCard(
+                modifier = Modifier.animateContentSize(),
+                accentBorder = ObsidianColors.VioletCyber.copy(alpha = 0.45f)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -572,6 +585,7 @@ fun DashboardScreen(
                     OutlinedButton(
                         onClick = onRunBackgroundAudit,
                         enabled = connected && !state.isBusy,
+                        modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy),
                         border = BorderStroke(1.dp, ObsidianColors.VioletCyber.copy(alpha = 0.6f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.VioletCyber),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -583,61 +597,67 @@ fun DashboardScreen(
                     }
                 }
 
-                if (audit.auditedAtMs > 0L) {
-                    Spacer(Modifier.height(10.dp))
-                    Text("TOP 5 WAKEUPS DESDE ARRANQUE:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.AmberWarn)
-                    Spacer(Modifier.height(4.dp))
-                    if (audit.topWakeups.isEmpty()) {
-                        Text("Sin wakeups relevantes acumulados.", style = MaterialTheme.typography.bodySmall)
-                    } else {
-                        audit.topWakeups.forEach { w ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = w.packageName,
-                                    fontSize = 12.sp,
-                                    color = ObsidianColors.TextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "${w.wakeups} wakes (${w.runningTime})",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = ObsidianColors.AmberWarn
-                                )
+                AnimatedVisibility(
+                    visible = audit.auditedAtMs > 0L,
+                    enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 380f)) + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    Column {
+                        Spacer(Modifier.height(10.dp))
+                        Text("TOP 5 WAKEUPS DESDE ARRANQUE:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.AmberWarn)
+                        Spacer(Modifier.height(4.dp))
+                        if (audit.topWakeups.isEmpty()) {
+                            Text("Sin wakeups relevantes acumulados.", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            audit.topWakeups.forEach { w ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = w.packageName,
+                                        fontSize = 12.sp,
+                                        color = ObsidianColors.TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "${w.wakeups} wakes (${w.runningTime})",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = ObsidianColors.AmberWarn
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    if (audit.topPendingJobs.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        Text("TOP JOBS PENDIENTES:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
-                        Spacer(Modifier.height(4.dp))
-                        audit.topPendingJobs.forEach { (pkg, cnt) ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = pkg,
-                                    fontSize = 12.sp,
-                                    color = ObsidianColors.TextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "$cnt jobs",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = ObsidianColors.CyanNeon
-                                )
+                        if (audit.topPendingJobs.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text("TOP JOBS PENDIENTES:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
+                            Spacer(Modifier.height(4.dp))
+                            audit.topPendingJobs.forEach { (pkg, cnt) ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = pkg,
+                                        fontSize = 12.sp,
+                                        color = ObsidianColors.TextSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "$cnt jobs",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = ObsidianColors.CyanNeon
+                                    )
+                                }
                             }
                         }
                     }
@@ -666,6 +686,7 @@ fun DashboardScreen(
                     OutlinedButton(
                         onClick = onRestoreBackup,
                         enabled = connected && state.hasBackup && !state.isBusy,
+                        modifier = Modifier.tactilePressScale(enabled = connected && state.hasBackup && !state.isBusy),
                         border = BorderStroke(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.6f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.EmeraldCool),
                         shape = RoundedCornerShape(10.dp)
@@ -679,7 +700,7 @@ fun DashboardScreen(
                 OutlinedButton(
                     onClick = { showFullRestoreConfirm = true },
                     enabled = connected && !state.isBusy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
                     border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.45f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.CoralDanger),
                     shape = RoundedCornerShape(10.dp)

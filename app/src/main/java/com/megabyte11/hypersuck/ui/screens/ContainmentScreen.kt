@@ -4,6 +4,14 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +27,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -134,7 +145,7 @@ fun ContainmentScreen(
                     Button(
                         onClick = onApplyAllRecommended,
                         enabled = connected && !state.isBusy,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CobaltElectric),
                         shape = RoundedCornerShape(11.dp)
                     ) {
@@ -145,7 +156,7 @@ fun ContainmentScreen(
                     OutlinedButton(
                         onClick = onDisconnectShizuku,
                         enabled = connected,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.tactilePressScale(enabled = connected).weight(1f),
                         border = BorderStroke(1.dp, ObsidianColors.BorderSubtle),
                         shape = RoundedCornerShape(11.dp)
                     ) {
@@ -158,7 +169,7 @@ fun ContainmentScreen(
                 OutlinedButton(
                     onClick = onCleanLockedApps,
                     enabled = connected && !state.isBusy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
                     border = BorderStroke(1.dp, ObsidianColors.AmberWarn.copy(alpha = 0.45f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.AmberWarn),
                     shape = RoundedCornerShape(11.dp)
@@ -194,7 +205,15 @@ fun ContainmentScreen(
 
         // Collapsible plain-Spanish legend explaining all 4 modes + badges
         item {
-            ObsidianGlassCard(accentBorder = ObsidianColors.BorderSubtle.copy(alpha = 0.65f)) {
+            val guideChevronRot by animateFloatAsState(
+                targetValue = if (showGuide) 180f else 0f,
+                animationSpec = HyperMotion.RevealSpring,
+                label = "guideChevron"
+            )
+            ObsidianGlassCard(
+                modifier = Modifier.animateContentSize(),
+                accentBorder = ObsidianColors.BorderSubtle.copy(alpha = 0.65f)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -211,12 +230,17 @@ fun ContainmentScreen(
                         modifier = Modifier.weight(1f)
                     )
                     Icon(
-                        imageVector = if (showGuide) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        imageVector = Icons.Rounded.ExpandMore,
                         contentDescription = null,
-                        tint = ObsidianColors.CyanNeon
+                        tint = ObsidianColors.CyanNeon,
+                        modifier = Modifier.graphicsLayer { rotationZ = guideChevronRot }
                     )
                 }
-                AnimatedVisibility(visible = showGuide) {
+                AnimatedVisibility(
+                    visible = showGuide,
+                    enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 380f)) + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
                     Column(
                         modifier = Modifier.padding(top = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -255,6 +279,7 @@ fun ContainmentScreen(
                 }
 
                 ObsidianGlassCard(
+                    modifier = Modifier.animateItem(),
                     accentBorder = when {
                         item.isProtectedCritical -> ObsidianColors.EmeraldCool.copy(alpha = 0.45f)
                         currentLevel != ContainmentLevel.FREE -> statusColor.copy(alpha = 0.42f)
@@ -317,14 +342,34 @@ fun ContainmentScreen(
                                 )
                             )
                         })
+                        val haptics = LocalHapticFeedback.current
+                        val shieldTint by animateColorAsState(
+                            targetValue = if (item.isProtectedCritical) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted.copy(alpha = 0.65f),
+                            animationSpec = HyperMotion.ColorSpec,
+                            label = "shieldTint"
+                        )
+                        val shieldScale by animateFloatAsState(
+                            targetValue = if (item.isProtectedCritical) 1.14f else 1f,
+                            animationSpec = HyperMotion.PressSpring,
+                            label = "shieldScale"
+                        )
                         IconButton(
-                            onClick = { onToggleProtection(item) }
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onToggleProtection(item)
+                            },
+                            modifier = Modifier.tactilePressScale(pressedScale = 0.85f)
                         ) {
                             Icon(
                                 imageVector = if (item.isProtectedCritical) Icons.Rounded.VerifiedUser else Icons.Rounded.Shield,
                                 contentDescription = if (item.isProtectedCritical) "Quitar de Protegidas" else "Proteger app",
-                                tint = if (item.isProtectedCritical) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted.copy(alpha = 0.65f),
-                                modifier = Modifier.size(20.dp)
+                                tint = shieldTint,
+                                modifier = Modifier
+                                    .graphicsLayer {
+                                        scaleX = shieldScale
+                                        scaleY = shieldScale
+                                    }
+                                    .size(20.dp)
                             )
                         }
                         IconButton(

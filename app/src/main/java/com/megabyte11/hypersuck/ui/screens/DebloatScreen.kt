@@ -1,5 +1,11 @@
 package com.megabyte11.hypersuck.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -265,26 +271,43 @@ fun DebloatScreen(
                     ObsidianColors.CyanNeon
                 )
             }
+            val animatedZoneColor by animateColorAsState(
+                targetValue = zoneColor,
+                animationSpec = HyperMotion.ColorSpec,
+                label = "zoneStripColor"
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(13.dp))
-                    .background(zoneColor.copy(alpha = 0.11f))
-                    .border(1.dp, zoneColor.copy(alpha = 0.35f), RoundedCornerShape(13.dp))
+                    .background(animatedZoneColor.copy(alpha = 0.11f))
+                    .border(1.dp, animatedZoneColor.copy(alpha = 0.35f), RoundedCornerShape(13.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(zoneIcon, contentDescription = null, tint = zoneColor, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = zoneTitle,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = zoneColor,
+                AnimatedContent(
+                    targetState = Triple(zoneIcon, zoneTitle, animatedZoneColor),
+                    transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(140)) },
                     modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                    label = "zoneStripContent"
+                ) { (zIcon, zTitle, zColor) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(zIcon, contentDescription = null, tint = zColor, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = zTitle,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = zColor,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
                 InfoIconButton(onClick = {
                     onShowInfo(
                         InfoDialogContent(
@@ -338,7 +361,10 @@ fun DebloatScreen(
                     DebloatTier.PROTECTED_LOCKED -> Icons.Rounded.Shield
                 }
 
-                ObsidianGlassCard(accentBorder = accent.copy(alpha = 0.4f)) {
+                ObsidianGlassCard(
+                    modifier = Modifier.animateItem(),
+                    accentBorder = accent.copy(alpha = 0.4f)
+                ) {
                     // Row 1: Real App Icon + Large Crisp Name + 1-line summary + (i)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -441,7 +467,9 @@ fun DebloatScreen(
                                         contentColor = ObsidianColors.CoralDanger
                                     ),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    modifier = androidx.compose.ui.Modifier.height(34.dp)
+                                    modifier = androidx.compose.ui.Modifier
+                                        .tactilePressScale(enabled = connected && !state.isBusy)
+                                        .height(34.dp)
                                 ) {
                                     Icon(
                                         Icons.Rounded.Lock,
@@ -460,6 +488,7 @@ fun DebloatScreen(
                                 OutlinedButton(
                                     onClick = { onRestore(entry) },
                                     enabled = connected && !state.isBusy,
+                                    modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy),
                                     border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.7f)),
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                                     shape = RoundedCornerShape(10.dp)
@@ -473,6 +502,7 @@ fun DebloatScreen(
                                 Button(
                                     onClick = { onRemove(entry, false) },
                                     enabled = connected && !state.isBusy,
+                                    modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = accent.copy(alpha = 0.22f),
                                         contentColor = accent

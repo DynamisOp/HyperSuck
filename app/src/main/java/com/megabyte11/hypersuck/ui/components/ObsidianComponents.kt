@@ -1,10 +1,26 @@
 package com.megabyte11.hypersuck.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -18,7 +34,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,8 +46,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,8 +75,25 @@ enum class ChartMetric(val label: String, val unit: String) {
 @Composable
 fun ObsidianBackground(
     modifier: Modifier = Modifier,
+    accentColor: Color = ObsidianColors.CobaltElectric,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val animatedAccent by animateColorAsState(
+        targetValue = accentColor,
+        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        label = "bgAccent"
+    )
+    val transition = rememberInfiniteTransition(label = "bgDrift")
+    val glowX by transition.animateFloat(
+        initialValue = 0.14f,
+        targetValue = 0.28f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 9000, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glowX"
+    )
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -68,19 +107,19 @@ fun ObsidianBackground(
                 )
             )
     ) {
-        // Subtle ambient Smart Home radial glow at top edge
+        // Chromatic Smart Home ambient glow that adapts to active tab and breathes softly
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        ObsidianColors.CobaltElectric.copy(alpha = 0.14f),
+                        animatedAccent.copy(alpha = 0.16f),
                         Color.Transparent
                     ),
-                    center = Offset(size.width * 0.18f, size.height * 0.08f),
-                    radius = size.width * 0.85f
+                    center = Offset(size.width * glowX, size.height * 0.08f),
+                    radius = size.width * 0.88f
                 ),
-                radius = size.width * 0.85f,
-                center = Offset(size.width * 0.18f, size.height * 0.08f)
+                radius = size.width * 0.88f,
+                center = Offset(size.width * glowX, size.height * 0.08f)
             )
             drawCircle(
                 brush = Brush.radialGradient(
@@ -108,7 +147,13 @@ fun ObsidianGlassCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
+    val animatedBorder by animateColorAsState(
+        targetValue = accentBorder,
+        animationSpec = HyperMotion.ColorSpec,
+        label = "cardBorder"
+    )
     val baseModifier = modifier
+        .let { if (onClick != null) it.tactilePressScale() else it }
         .clip(shape)
         .background(
             Brush.linearGradient(
@@ -122,7 +167,7 @@ fun ObsidianGlassCard(
             width = 1.dp,
             brush = Brush.linearGradient(
                 colors = listOf(
-                    accentBorder.copy(alpha = 0.7f),
+                    animatedBorder.copy(alpha = 0.72f),
                     ObsidianColors.BorderSubtle.copy(alpha = 0.35f)
                 )
             ),
@@ -137,7 +182,7 @@ fun ObsidianGlassCard(
 }
 
 /**
- * Smart Home inspired glowing electric cyan toggle switch.
+ * Smart Home inspired glowing electric switch with bouncy spring travel and haptics.
  */
 @Composable
 fun ObsidianGlowSwitch(
@@ -146,30 +191,40 @@ fun ObsidianGlowSwitch(
     enabled: Boolean = true,
     activeColor: Color = ObsidianColors.CyanNeon
 ) {
+    val haptics = LocalHapticFeedback.current
     val trackColor by animateColorAsState(
-        targetValue = if (checked) activeColor.copy(alpha = 0.28f) else ObsidianColors.BgDeep,
-        animationSpec = tween(180),
+        targetValue = if (checked) activeColor.copy(alpha = 0.30f) else ObsidianColors.BgDeep,
+        animationSpec = HyperMotion.ColorSpec,
         label = "track"
     )
     val borderColor by animateColorAsState(
         targetValue = if (checked) activeColor else ObsidianColors.BorderSubtle,
-        animationSpec = tween(180),
+        animationSpec = HyperMotion.ColorSpec,
         label = "border"
     )
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 22.dp else 2.dp,
-        animationSpec = tween(180),
+        animationSpec = HyperMotion.SwitchSpring,
         label = "thumb"
+    )
+    val thumbScale by animateFloatAsState(
+        targetValue = if (checked) 1.08f else 0.92f,
+        animationSpec = HyperMotion.PressSpring,
+        label = "thumbScale"
     )
 
     Box(
         modifier = Modifier
+            .tactilePressScale(enabled = enabled, pressedScale = 0.92f)
             .width(48.dp)
             .height(26.dp)
             .clip(CircleShape)
             .background(trackColor)
             .border(1.dp, borderColor, CircleShape)
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .clickable(enabled = enabled) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onCheckedChange(!checked)
+            }
             .padding(2.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -177,6 +232,10 @@ fun ObsidianGlowSwitch(
             modifier = Modifier
                 .offset(x = thumbOffset)
                 .size(20.dp)
+                .graphicsLayer {
+                    scaleX = thumbScale
+                    scaleY = thumbScale
+                }
                 .clip(CircleShape)
                 .background(
                     if (checked) Brush.linearGradient(listOf(activeColor, ObsidianColors.CobaltElectric))
@@ -238,7 +297,7 @@ fun MetricTile(
             }
         }
         Spacer(Modifier.height(10.dp))
-        Text(text = value, style = TabularMetricStyle, color = ObsidianColors.TextPrimary, maxLines = 1)
+        AnimatedMetricValue(text = value, style = TabularMetricStyle, color = ObsidianColors.TextPrimary)
         Spacer(Modifier.height(2.dp))
         Text(text = title, style = MaterialTheme.typography.labelMedium, color = ObsidianColors.TextSecondary, maxLines = 1)
         Text(
@@ -259,8 +318,28 @@ fun MascotSlot(
     @DrawableRes drawableRes: Int,
     slotLabel: String,
     size: Dp = 94.dp,
-    accent: Color = ObsidianColors.CyanNeon
+    accent: Color = ObsidianColors.CyanNeon,
+    animateFloat: Boolean = true
 ) {
+    val animatedAccent by animateColorAsState(
+        targetValue = accent,
+        animationSpec = HyperMotion.ColorSpec,
+        label = "mascotAccent"
+    )
+    val floatOffset by if (animateFloat) {
+        rememberInfiniteTransition(label = "mascotFloat").animateFloat(
+            initialValue = -2.5f,
+            targetValue = 2.5f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2800, easing = EaseInOutSine),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "mascotBob"
+        )
+    } else {
+        remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    }
+
     Box(
         modifier = Modifier
             .size(size)
@@ -268,25 +347,32 @@ fun MascotSlot(
             .background(
                 Brush.radialGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.30f),
+                        animatedAccent.copy(alpha = 0.30f),
                         Color(0xFF15294D),
                         ObsidianColors.BgDeep
                     )
                 )
             )
-            .border(1.2.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(20.dp)),
+            .border(1.2.dp, animatedAccent.copy(alpha = 0.55f), RoundedCornerShape(20.dp)),
         contentAlignment = Alignment.BottomCenter
     ) {
-        Crossfade(
+        AnimatedContent(
             targetState = drawableRes,
-            animationSpec = tween(260),
-            label = "mascotCrossfade"
+            transitionSpec = {
+                (scaleIn(initialScale = 0.86f, animationSpec = HyperMotion.RevealSpring) + fadeIn(tween(260))) togetherWith
+                    (scaleOut(targetScale = 0.92f) + fadeOut(tween(180)))
+            },
+            label = "mascotAnim"
         ) { targetRes ->
             Image(
                 painter = painterResource(id = targetRes),
                 contentDescription = slotLabel,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationY = floatOffset.dp.toPx()
+                    }
             )
         }
     }
@@ -322,6 +408,28 @@ fun TelemetryAreaChart(
         ChartMetric.TEMP -> ObsidianColors.AmberWarn
         ChartMetric.SERVICES -> ObsidianColors.VioletCyber
     }
+    val animatedAccent by animateColorAsState(
+        targetValue = lineAccent,
+        animationSpec = HyperMotion.ColorSpec,
+        label = "chartAccent"
+    )
+    val revealProgress = remember { Animatable(0f) }
+    LaunchedEffect(metric, samples.isEmpty()) {
+        if (samples.isNotEmpty()) {
+            revealProgress.snapTo(0f)
+            revealProgress.animateTo(1f, animationSpec = tween(520, easing = FastOutSlowInEasing))
+        }
+    }
+    val beaconTransition = rememberInfiniteTransition(label = "chartBeacon")
+    val beaconPhase by beaconTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "beaconPhase"
+    )
 
     if (samples.isEmpty()) {
         Box(
@@ -370,12 +478,22 @@ fun TelemetryAreaChart(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = deltaText,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = lineAccent
-        )
+        AnimatedContent(
+            targetState = deltaText,
+            transitionSpec = {
+                (slideInVertically(tween(200)) { it / 4 } + fadeIn(tween(200))) togetherWith
+                    (slideOutVertically(tween(140)) { -it / 4 } + fadeOut(tween(140))) using
+                    SizeTransform(clip = false)
+            },
+            label = "deltaAnim"
+        ) { labelText ->
+            Text(
+                text = labelText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = animatedAccent
+            )
+        }
         Spacer(Modifier.height(6.dp))
 
         Row(
@@ -444,28 +562,36 @@ fun TelemetryAreaChart(
                     close()
                 }
 
-                drawPath(
-                    path = fillPath,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            lineAccent.copy(alpha = 0.34f),
-                            lineAccent.copy(alpha = 0.08f),
-                            Color.Transparent
+                clipRect(right = (w * revealProgress.value).coerceAtLeast(1f)) {
+                    drawPath(
+                        path = fillPath,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                animatedAccent.copy(alpha = 0.34f),
+                                animatedAccent.copy(alpha = 0.08f),
+                                Color.Transparent
+                            )
                         )
                     )
-                )
 
-                drawPath(
-                    path = linePath,
-                    brush = Brush.horizontalGradient(
-                        listOf(ObsidianColors.CobaltElectric, lineAccent)
-                    ),
-                    style = Stroke(width = 4.2f, cap = StrokeCap.Round)
-                )
+                    drawPath(
+                        path = linePath,
+                        brush = Brush.horizontalGradient(
+                            listOf(ObsidianColors.CobaltElectric, animatedAccent)
+                        ),
+                        style = Stroke(width = 4.2f, cap = StrokeCap.Round)
+                    )
+                }
 
-                val last = coords.last()
-                drawCircle(color = lineAccent.copy(alpha = 0.28f), radius = 11f, center = last)
-                drawCircle(color = lineAccent, radius = 5f, center = last)
+                if (revealProgress.value > 0.92f) {
+                    val last = coords.last()
+                    drawCircle(
+                        color = animatedAccent.copy(alpha = (1f - beaconPhase) * 0.48f),
+                        radius = 6f + 14f * beaconPhase,
+                        center = last
+                    )
+                    drawCircle(color = animatedAccent, radius = 5f, center = last)
+                }
             }
         }
 

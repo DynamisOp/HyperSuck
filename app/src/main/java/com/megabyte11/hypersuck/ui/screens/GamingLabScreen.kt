@@ -168,7 +168,7 @@ fun GamingLabScreen(
                 Button(
                     onClick = onEnableMtkAll,
                     enabled = connected && state.gamesList.isNotEmpty() && !state.isBusy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.tactilePressScale(enabled = connected && state.gamesList.isNotEmpty() && !state.isBusy).fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.VioletCyber),
                     shape = RoundedCornerShape(11.dp)
                 ) {
@@ -180,7 +180,7 @@ fun GamingLabScreen(
                 OutlinedButton(
                     onClick = onOpenPowerModeMenu,
                     enabled = connected && !state.isBusy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
                     border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.CyanNeon),
                     shape = RoundedCornerShape(11.dp)
@@ -263,6 +263,7 @@ fun GamingLabScreen(
                 }
 
                 ObsidianGlassCard(
+                    modifier = Modifier.animateItem(),
                     accentBorder = if (game.mtkDriverEnabled) ObsidianColors.VioletCyber.copy(alpha = 0.45f)
                     else ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
                 ) {
@@ -433,7 +434,7 @@ fun GamingLabScreen(
                     OutlinedButton(
                         onClick = { onCompileGameSpeed(game) },
                         enabled = connected && !state.isBusy,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
                         border = BorderStroke(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.EmeraldCool),
                         shape = RoundedCornerShape(10.dp)
