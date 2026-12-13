@@ -3,7 +3,11 @@ package com.megabyte11.hypersuck.ui.screens
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,6 +32,7 @@ import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 import com.megabyte11.hypersuck.ui.viewmodel.MainUiState
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ContainmentScreen(
     state: MainUiState,
@@ -41,6 +47,7 @@ fun ContainmentScreen(
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     var filter by remember { mutableStateOf("TARGET") }
     var searchQuery by remember { mutableStateOf("") }
+    var showGuide by remember { mutableStateOf(false) }
 
     LaunchedEffect(connected) {
         if (connected && state.containmentApps.isEmpty()) onLoadApps()
@@ -184,6 +191,47 @@ fun ContainmentScreen(
             )
         }
 
+        // Collapsible plain-Spanish legend explaining all 4 modes + badges
+        item {
+            ObsidianGlassCard(accentBorder = ObsidianColors.BorderSubtle.copy(alpha = 0.65f)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showGuide = !showGuide },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.HelpOutline, contentDescription = null, tint = ObsidianColors.CyanNeon, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "¿Diferencia entre Dormida, Congelar e Hibernar?",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ObsidianColors.TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = if (showGuide) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = ObsidianColors.CyanNeon
+                    )
+                }
+                AnimatedVisibility(visible = showGuide) {
+                    Column(
+                        modifier = Modifier.padding(top = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text("• Libre: funciona normal y puede abrirse sola en segundo plano.", fontSize = 11.5.sp, color = ObsidianColors.TextSecondary)
+                        Text("• Dormida: se pausa al cerrarla. Ideal para apps de uso frecuente sin avisos urgentes.", fontSize = 11.5.sp, color = ObsidianColors.CobaltElectric)
+                        Text("• Congelar: bloqueo fuerte (Sin auto-inicio + Sin red en fondo). Conserva caché y permisos.", fontSize = 11.5.sp, color = ObsidianColors.CyanNeon)
+                        Text("• Hibernar: igual que Congelar, pero Android además vacía su caché y revoca permisos temporales hasta que vuelvas a abrirla.", fontSize = 11.5.sp, color = ObsidianColors.VioletCyber)
+                        HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f), modifier = Modifier.padding(vertical = 3.dp))
+                        Text("• Sin auto-inicio (MIUIOP 10008): apaga el Inicio Automático de HyperOS para que no arranque al encender el teléfono.", fontSize = 11.sp, color = ObsidianColors.TextMuted)
+                        Text("• Sin red (netpolicy): corta su internet en segundo plano a nivel de kernel mientras está cerrada.", fontSize = 11.sp, color = ObsidianColors.CoralDanger)
+                    }
+                }
+            }
+        }
+
         // Shimmer Skeleton loading state
         if (state.isBusy && state.containmentApps.isEmpty()) {
             items(6) { ShimmerSkeletonCard(showBottomBar = true) }
@@ -201,8 +249,8 @@ fun ContainmentScreen(
                     item.isProtectedCritical -> Triple("Protegida · sin cortes", Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool)
                     currentLevel == ContainmentLevel.HIBERNATED -> Triple("Hibernada", Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
                     currentLevel == ContainmentLevel.STRICT_RESTRICTED -> Triple("Congelada", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
-                    currentLevel == ContainmentLevel.ON_DEMAND_RARE -> Triple("Dormida en 2.º plano", Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric)
-                    else -> Triple("Activa en 2.º plano", Icons.Rounded.Bolt, ObsidianColors.AmberWarn)
+                    currentLevel == ContainmentLevel.ON_DEMAND_RARE -> Triple("Dormida", Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric)
+                    else -> Triple("Libre", Icons.Rounded.Bolt, ObsidianColors.AmberWarn)
                 }
 
                 ObsidianGlassCard(
@@ -239,14 +287,17 @@ fun ContainmentScreen(
                                     StatusPill("Juego", ObsidianColors.VioletCyber, Icons.Rounded.SportsEsports)
                                 }
                             }
-                            Spacer(Modifier.height(4.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Spacer(Modifier.height(5.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
                                 StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
                                 if (item.isAutoStartBlocked) {
-                                    StatusPill(label = "10008 OFF", accent = ObsidianColors.VioletCyber, icon = Icons.Rounded.Block)
+                                    StatusPill(label = "Sin auto-inicio", accent = ObsidianColors.VioletCyber, icon = Icons.Rounded.Block)
                                 }
                                 if (item.isNetBlocked) {
-                                    StatusPill(label = "Sin red fondo", accent = ObsidianColors.CoralDanger, icon = Icons.Rounded.WifiOff)
+                                    StatusPill(label = "Sin red", accent = ObsidianColors.CoralDanger, icon = Icons.Rounded.WifiOff)
                                 }
                             }
                         }

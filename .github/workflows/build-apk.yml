@@ -71,5 +71,4 @@ jobs:
           APK_FILE=$(ls HyperSuck-v*.apk | head -n 1)
           gh release create "$TAG" "$APK_FILE" \
             --title "HyperSuck $TAG" \
-            --notes "Lanzamiento oficial firmado de **HyperSuck $TAG** (APK ligero R8 ~3 MB). Probado en **POCO X7 Pro (12 GB RAM)** con HyperOS 4 / Android 17." \
-            --prerelease || gh release upload "$TAG" "$APK_FILE" --clobber
+            --notes "Lanzamiento oficial firmado de HyperSuck $TAG (APK ligero R8 ~3.5 MB). Probado en POCO X7 Pro (12 GB RAM) con HyperOS 4 / Android 17." || gh release upload "$TAG" "$APK_FILE" --clobber

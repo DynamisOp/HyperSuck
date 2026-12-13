@@ -137,8 +137,17 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             echo "MAGT=${'$'}(getprop ro.vendor.magt.mtk_magt_version)"
             echo "TURBO=${'$'}(getprop persist.sys.turbosched.enable_v2)"
             GFX_DRV=${'$'}(getprop ro.gfx.driver.0)
-            echo "GFX_DRV=${'$'}GFX_DRV"
-            echo "MTK_DRV=${'$'}(if [ -n "${'$'}GFX_DRV" ]; then pm list packages "${'$'}GFX_DRV" | grep -c "${'$'}GFX_DRV"; else echo 0; fi)"
+            INSTALLED_DRV=${'$'}(pm list packages -a 2>/dev/null | grep -m1 -i 'gamedriver' | sed 's/package://')
+            if [ -n "${'$'}INSTALLED_DRV" ]; then
+              echo "GFX_DRV=${'$'}INSTALLED_DRV"
+              echo "MTK_DRV=1"
+            elif [ -n "${'$'}GFX_DRV" ] && (pm list packages -a "${'$'}GFX_DRV" 2>/dev/null | grep -q "${'$'}GFX_DRV" || dumpsys package "${'$'}GFX_DRV" 2>/dev/null | grep -q 'Package \['); then
+              echo "GFX_DRV=${'$'}GFX_DRV"
+              echo "MTK_DRV=1"
+            else
+              echo "GFX_DRV=${'$'}GFX_DRV"
+              echo "MTK_DRV=0"
+            fi
             echo "ANGLE=${'$'}(pm list packages com.android.angle | grep -c angle)"
         """.trimIndent()
 

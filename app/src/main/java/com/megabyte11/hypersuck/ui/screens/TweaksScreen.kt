@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
 import com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog
 import com.megabyte11.hypersuck.domain.model.InfoDialogContent
+import com.megabyte11.hypersuck.domain.model.TweakBackend
 import com.megabyte11.hypersuck.domain.model.TweakCategory
 import com.megabyte11.hypersuck.domain.model.TweakItem
 import com.megabyte11.hypersuck.ui.components.*
@@ -275,10 +276,23 @@ fun TweaksScreen(
                         }
                     }
                     InfoIconButton(onClick = {
+                        val backendLabel = when (tweak.backend) {
+                            TweakBackend.SETTINGS_GLOBAL -> "settings global"
+                            TweakBackend.SETTINGS_SECURE -> "settings secure"
+                            TweakBackend.SETTINGS_SYSTEM -> "settings system"
+                            TweakBackend.DEVICE_CONFIG -> "device_config"
+                            TweakBackend.DEVICE_CONFIG_OVERRIDE -> "device_config override"
+                            TweakBackend.SYSPROP -> "propiedad sistema"
+                            TweakBackend.DOZE_REMOVE -> "deviceidle whitelist"
+                            TweakBackend.APPOPS_CONTAIN -> "appops + netpolicy"
+                            TweakBackend.SHELL_ACTION -> "comando shell"
+                        }
+                        val nsPrefix = if (tweak.namespace.isNotBlank()) "${tweak.namespace}/" else ""
+                        val valLabel = tweak.optimizedValue.ifBlank { "(vacío)" }
                         onShowInfo(
                             InfoDialogContent(
                                 title = tweak.title,
-                                whatItDoes = tweak.detailedInfo,
+                                whatItDoes = "${tweak.detailedInfo}\n\nParámetro técnico: $backendLabel · $nsPrefix${tweak.key} → $valLabel",
                                 whatItAffects = if (tweak.warningNote.isNotBlank()) {
                                     "${tweak.warningNote}\n\n${tweak.impactNote}"
                                 } else {

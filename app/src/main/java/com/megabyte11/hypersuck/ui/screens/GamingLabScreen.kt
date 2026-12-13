@@ -147,7 +147,7 @@ fun GamingLabScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Driver Gráfico + Lista Juegos + TurboSched", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                         Text(
-                            "Inyecta driver, perf_proc y turbo_sched_core_app_list",
+                            "Activa driver GPU, protección en RAM y núcleos rápidos",
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -157,9 +157,9 @@ fun GamingLabScreen(
                         onShowInfo(
                             InfoDialogContent(
                                 title = "Inyección Única Gaming (Cero Game Launcher)",
-                                whatItDoes = "En 1 toque sincroniza 3 listas nativas: Driver gráfico (${joy.gfxDriverPackage.ifBlank { "ro.gfx.driver.0" }}), perf_proc_game_List y turbo_sched_core_app_list (limpiando bloatware como AliExpress/WPS/Shein).",
+                                whatItDoes = "Sincroniza 3 listas nativas en 1 toque:\n• Driver Gráfico (global.updatable_driver_production_opt_in_apps → ${joy.gfxDriverPackage.ifBlank { "ro.gfx.driver.0" }}): usa el driver GPU dedicado de tu procesador.\n• Protección en RAM (system.perf_proc_game_List): marca tus juegos para que HyperOS no los cierre en segundo plano.\n• Núcleos rápidos (system.turbo_sched_core_app_list): quita bloatware (AliExpress, Shein, WPS) y asigna núcleos rápidos de TurboSched v2 a tus juegos.",
                                 whatItAffects = "Se configura una sola vez y queda guardado en el sistema: HyperSuck NO intercepta el lanzamiento de juegos ni corre en segundo plano.",
-                                howToRevert = "Apaga el interruptor en cualquier juego."
+                                howToRevert = "Apaga el interruptor 'Driver Gráfico' en cualquier juego."
                             )
                         )
                     })
@@ -286,6 +286,11 @@ fun GamingLabScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            val aotLabel = when (game.aotStatus) {
+                                "speed" -> "AOT: Speed"
+                                "speed-profile" -> "AOT: Profile"
+                                else -> "AOT: ${game.aotStatus}"
+                            }
                             Spacer(Modifier.height(4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 StatusPill(
@@ -294,7 +299,7 @@ fun GamingLabScreen(
                                     icon = Icons.Rounded.HighQuality
                                 )
                                 StatusPill(
-                                    label = game.aotStatus,
+                                    label = aotLabel,
                                     accent = if (game.aotStatus == "speed") ObsidianColors.EmeraldCool else ObsidianColors.AmberWarn,
                                     icon = Icons.Rounded.Bolt
                                 )
@@ -382,10 +387,10 @@ fun GamingLabScreen(
                         InfoIconButton(onClick = {
                             onShowInfo(
                                 InfoDialogContent(
-                                    title = "Resolución y FPS (cmd game)",
-                                    whatItDoes = "Permite elegir entre resolución nativa 100 % o reducirla ligeramente para bajar 4–5 °C jugando sin cooler.",
-                                    whatItAffects = "Por defecto mantiene 100 % resolución nativa 1.5K.",
-                                    howToRevert = "Selecciona 'Nativo' aquí mismo."
+                                    title = "Resolución, FPS y Compilación AOT Speed",
+                                    whatItDoes = "• cmd game set --mode 4: ajusta resolución de renderizado y tope de FPS nativos (60 / 90 / 120) para bajar 4–5 °C jugando sin cooler.\n• Compilar Speed (cmd package compile -m speed): pre-compila el código del juego a binario nativo ARM64 para reducir micro-tirones al cargar mapas o texturas.",
+                                    whatItAffects = "Por defecto mantiene 100 % resolución nativa y AOT Speed ocupa unos MB extra sin tocar tu partida.",
+                                    howToRevert = "Selecciona 'Nativo' aquí mismo para restaurar la resolución."
                                 )
                             )
                         })

@@ -10,8 +10,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -61,6 +63,7 @@ fun DashboardScreen(
     var lastTapMs by remember { mutableLongStateOf(0L) }
     var selectedChartMetric by remember { mutableStateOf(ChartMetric.RAM) }
     var showFullRestoreConfirm by remember { mutableStateOf(false) }
+    var showUpdateNotesSheet by remember { mutableStateOf(false) }
 
     val tempColor = when {
         tel.batteryTempC <= 0f -> ObsidianColors.TextMuted
@@ -112,30 +115,48 @@ fun DashboardScreen(
                                 }
                             }
                             Spacer(Modifier.height(4.dp))
-                            Text("Actualización disponible en GitHub", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                            Text("HyperSuck ${upd.latestTag} disponible", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                             Text(
-                                text = upd.releaseNotes.ifBlank { "Mejoras de rendimiento, batería y estabilidad." },
+                                text = upd.releaseNotes.ifBlank { "Toca 'Ver novedades' para revisar los cambios antes de actualizar." },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ObsidianColors.TextSecondary,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Spacer(Modifier.height(8.dp))
-                            Button(
-                                onClick = {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, Uri.parse(upd.releaseUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        )
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.EmeraldCool),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                shape = RoundedCornerShape(10.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp), tint = ObsidianColors.BgDeep)
-                                Spacer(Modifier.width(5.dp))
-                                Text("Descargar ${upd.latestTag}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep)
+                                OutlinedButton(
+                                    onClick = { showUpdateNotesSheet = true },
+                                    modifier = Modifier.weight(1f),
+                                    border = BorderStroke(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.6f)),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.EmeraldCool),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Novedades", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                }
+                                Button(
+                                    onClick = {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse(upd.releaseUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.EmeraldCool),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(15.dp), tint = ObsidianColors.BgDeep)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Descargar", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep, maxLines = 1)
+                                }
                             }
                         }
                     }
@@ -666,6 +687,86 @@ fun DashboardScreen(
                     Icon(Icons.Rounded.SettingsBackupRestore, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Restaurar Todo (Ajustes + Apps a Libre)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+
+    if (showUpdateNotesSheet) {
+        state.availableUpdate?.let { upd ->
+            ModalBottomSheet(
+                onDismissRequest = { showUpdateNotesSheet = false },
+                containerColor = ObsidianColors.BgElevated,
+                shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .navigationBarsPadding()
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MascotSlot(
+                            drawableRes = R.drawable.mascot_update,
+                            slotLabel = "Novedades ${upd.latestTag}",
+                            size = 64.dp,
+                            accent = ObsidianColors.EmeraldCool
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            StatusPill("Release ${upd.latestTag}", ObsidianColors.EmeraldCool, Icons.Rounded.NewReleases)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Novedades de HyperSuck ${upd.latestTag}",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = ObsidianColors.TextPrimary
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 340.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(ObsidianColors.BgDeep.copy(alpha = 0.75f))
+                            .border(1.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                            .verticalScroll(rememberScrollState())
+                            .padding(14.dp)
+                    ) {
+                        Text(
+                            text = upd.releaseNotes.ifBlank { "Mejoras de rendimiento, batería, estabilidad y optimizaciones verificadas para HyperOS." },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ObsidianColors.TextPrimary,
+                            lineHeight = 20.sp
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = { showUpdateNotesSheet = false },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("Cerrar") }
+                        Button(
+                            onClick = {
+                                showUpdateNotesSheet = false
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(upd.releaseUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1.4f),
+                            colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.EmeraldCool),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp), tint = ObsidianColors.BgDeep)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Descargar APK", fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
                 }
             }
         }
