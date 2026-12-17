@@ -45,11 +45,13 @@ fun MaintenanceScreen(
     onRemoveGhost999: () -> Unit,
     onLoadCompiledApps: () -> Unit,
     onCompileApp: (String, String, String) -> Unit,
+    onCompileAllApps: (String) -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     val tel = state.telemetry
     var showMyths by remember { mutableStateOf(false) }
+    var showBulkDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -232,21 +234,63 @@ fun MaintenanceScreen(
                     })
                 }
                 Spacer(Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = onLoadCompiledApps,
-                    enabled = connected && !state.isBusy,
-                    modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
-                    border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.55f)),
-                    shape = RoundedCornerShape(11.dp)
-                ) {
-                    Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp), tint = ObsidianColors.CyanNeon)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        if (state.compiledApps.isEmpty()) "Analizar mis apps" else "Actualizar lista (${state.compiledApps.size})",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ObsidianColors.CyanNeon
-                    )
+                if (state.compiledApps.isEmpty()) {
+                    OutlinedButton(
+                        onClick = onLoadCompiledApps,
+                        enabled = connected && !state.isBusy,
+                        modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
+                        border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.55f)),
+                        shape = RoundedCornerShape(11.dp)
+                    ) {
+                        Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp), tint = ObsidianColors.CyanNeon)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Analizar mis apps",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ObsidianColors.CyanNeon
+                        )
+                    }
+                } else {
+                    val pendingAny = state.compiledApps.count { it.status != "speed" }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onLoadCompiledApps,
+                            enabled = connected && !state.isBusy,
+                            modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).weight(1f),
+                            border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
+                            shape = RoundedCornerShape(11.dp)
+                        ) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(15.dp), tint = ObsidianColors.CyanNeon)
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                "Actualizar (${state.compiledApps.size})",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ObsidianColors.CyanNeon,
+                                maxLines = 1
+                            )
+                        }
+                        Button(
+                            onClick = { showBulkDialog = true },
+                            enabled = connected && !state.isBusy,
+                            modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CobaltElectric),
+                            shape = RoundedCornerShape(11.dp)
+                        ) {
+                            Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                if (pendingAny > 0) "Acelerar Todas ($pendingAny)" else "Acelerar Todas",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -255,10 +299,18 @@ fun MaintenanceScreen(
             item { ShimmerSkeletonCard() }
         } else {
             items(state.compiledApps, key = { it.packageName }) { app ->
-                val isFast = app.status.startsWith("speed")
+                val (statusLabel, statusAccent, statusIcon) = when (app.status) {
+                    "speed" -> Triple("Optimizada (speed)", ObsidianColors.EmeraldCool, Icons.Rounded.CheckCircle)
+                    "speed-profile" -> Triple("Optimizada (profile)", ObsidianColors.CyanNeon, Icons.Rounded.CheckCircle)
+                    else -> Triple("Pendiente (${app.status})", ObsidianColors.AmberWarn, Icons.Rounded.Schedule)
+                }
                 ObsidianGlassCard(
                     modifier = Modifier.animateItem(),
-                    accentBorder = if (isFast) ObsidianColors.EmeraldCool.copy(alpha = 0.4f) else ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
+                    accentBorder = when (app.status) {
+                        "speed" -> ObsidianColors.EmeraldCool.copy(alpha = 0.42f)
+                        "speed-profile" -> ObsidianColors.CyanNeon.copy(alpha = 0.36f)
+                        else -> ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
+                    }
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -267,7 +319,7 @@ fun MaintenanceScreen(
                         RealAppIcon(
                             packageName = app.packageName,
                             fallbackIcon = Icons.Rounded.Apps,
-                            accent = if (isFast) ObsidianColors.EmeraldCool else ObsidianColors.AmberWarn,
+                            accent = statusAccent,
                             size = 42.dp
                         )
                         Spacer(Modifier.width(12.dp))
@@ -281,33 +333,23 @@ fun MaintenanceScreen(
                             )
                             Spacer(Modifier.height(3.dp))
                             StatusPill(
-                                label = if (isFast) "Optimizada (${app.status})" else "Pendiente (${app.status})",
-                                accent = if (isFast) ObsidianColors.EmeraldCool else ObsidianColors.AmberWarn,
-                                icon = if (isFast) Icons.Rounded.CheckCircle else Icons.Rounded.Schedule
+                                label = statusLabel,
+                                accent = statusAccent,
+                                icon = statusIcon
                             )
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { onCompileApp(app.packageName, app.label, "speed-profile") },
-                            enabled = connected && !state.isBusy,
-                            modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).weight(1f),
-                            border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("Profile", fontSize = 12.sp, color = ObsidianColors.CyanNeon, fontWeight = FontWeight.SemiBold)
-                        }
-                        Button(
-                            onClick = { onCompileApp(app.packageName, app.label, "speed") },
-                            enabled = connected && !state.isBusy,
-                            modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CobaltElectric),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("Speed", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+                    ObsidianSegmentedBar(
+                        options = listOf(
+                            SegmentOption("speed-profile", "Profile", Icons.Rounded.Tune, ObsidianColors.CyanNeon),
+                            SegmentOption("speed", "Speed", Icons.Rounded.Bolt, ObsidianColors.EmeraldCool)
+                        ),
+                        selected = app.status,
+                        enabled = connected && !state.isBusy,
+                        compact = true,
+                        onSelect = { mode -> onCompileApp(app.packageName, app.label, mode) }
+                    )
                 }
             }
         }
@@ -377,6 +419,98 @@ fun MaintenanceScreen(
                 }
             }
         }
+    }
+
+    if (showBulkDialog) {
+        val pendingProfile = state.compiledApps.count { it.status != "speed-profile" && it.status != "speed" }
+        val pendingSpeed = state.compiledApps.count { it.status != "speed" }
+        AlertDialog(
+            onDismissRequest = { showBulkDialog = false },
+            containerColor = ObsidianColors.BgElevated,
+            titleContentColor = ObsidianColors.CyanNeon,
+            textContentColor = ObsidianColors.TextPrimary,
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text(
+                    "Aceleración masiva ART",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontSize = 18.sp
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Elige el perfil de compilación para tus ${state.compiledApps.size} apps analizadas (omite las que ya lo tienen):",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ObsidianColors.TextSecondary
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(ObsidianColors.BgDeep.copy(alpha = 0.75f))
+                            .border(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                            .clickable(enabled = pendingProfile > 0) {
+                                showBulkDialog = false
+                                onCompileAllApps("speed-profile")
+                            }
+                            .padding(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Tune, contentDescription = null, tint = ObsidianColors.CyanNeon, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Profile · Equilibrado ($pendingProfile pendientes)",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ObsidianColors.CyanNeon
+                            )
+                        }
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            "Rápido y ligero. Compila rutas frecuentes sin gastar almacenamiento extra.",
+                            fontSize = 11.5.sp,
+                            color = ObsidianColors.TextSecondary
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(ObsidianColors.BgDeep.copy(alpha = 0.75f))
+                            .border(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                            .clickable(enabled = pendingSpeed > 0) {
+                                showBulkDialog = false
+                                onCompileAllApps("speed")
+                            }
+                            .padding(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Bolt, contentDescription = null, tint = ObsidianColors.EmeraldCool, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Speed · Máxima velocidad ($pendingSpeed pendientes)",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ObsidianColors.EmeraldCool
+                            )
+                        }
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            "Pre-compila todo el código nativo ARM64. Tarda más y usa unos MB extra.",
+                            fontSize = 11.5.sp,
+                            color = ObsidianColors.TextSecondary
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showBulkDialog = false }) {
+                    Text("Cancelar", color = ObsidianColors.TextSecondary)
+                }
+            }
+        )
     }
 }
 

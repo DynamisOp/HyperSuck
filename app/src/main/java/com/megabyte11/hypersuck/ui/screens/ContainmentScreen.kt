@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -43,7 +44,6 @@ import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 import com.megabyte11.hypersuck.ui.viewmodel.MainUiState
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ContainmentScreen(
     state: MainUiState,
@@ -271,7 +271,7 @@ fun ContainmentScreen(
 
                 // Human-readable semantic status
                 val (statusLabel, statusIcon, statusColor) = when {
-                    item.isProtectedCritical -> Triple("Protegida · sin cortes", Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool)
+                    item.isProtectedCritical -> Triple("Protegida", Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool)
                     currentLevel == ContainmentLevel.HIBERNATED -> Triple("Hibernada", Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
                     currentLevel == ContainmentLevel.STRICT_RESTRICTED -> Triple("Congelada", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
                     currentLevel == ContainmentLevel.ON_DEMAND_RARE -> Triple("Dormida", Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric)
@@ -286,7 +286,20 @@ fun ContainmentScreen(
                         else -> ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
                     }
                 ) {
-                    // Top Row: Real App Icon + Large App Name + Human Status Pill + Battery shortcut
+                    val haptics = LocalHapticFeedback.current
+                    val shieldTint by animateColorAsState(
+                        targetValue = if (item.isProtectedCritical) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted.copy(alpha = 0.65f),
+                        animationSpec = HyperMotion.ColorSpec,
+                        label = "shieldTint"
+                    )
+                    val shieldScale by animateFloatAsState(
+                        targetValue = if (item.isProtectedCritical) 1.14f else 1f,
+                        animationSpec = HyperMotion.PressSpring,
+                        label = "shieldScale"
+                    )
+                    val canAct = connected && !state.isBusy
+
+                    // Top Row: Real App Icon + Title/Actions on Line 1 + Single-Row Status & Hibernar on Line 2
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -299,109 +312,164 @@ fun ContainmentScreen(
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
                                     text = item.label,
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontSize = 15.5.sp,
+                                    fontSize = 15.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
+                                    modifier = Modifier.weight(1f)
                                 )
-                                if (item.isGame) {
-                                    Spacer(Modifier.width(6.dp))
-                                    StatusPill("Juego", ObsidianColors.VioletCyber, Icons.Rounded.SportsEsports)
+                                InfoIconButton(onClick = {
+                                    onShowInfo(
+                                        InfoDialogContent(
+                                            title = item.label,
+                                            whatItDoes = "Estado actual: $statusLabel.\nPaquete: ${item.packageName}\nTécnico: 2.º plano=${item.currentBgMode} · Auto-Inicio Xiaomi(10008)=${if (item.isAutoStartBlocked) "ignore" else "allow"} · WakeLock=${item.currentWakeLockMode} · Standby=${item.currentBucket} · Cortafuegos=${if (item.isNetBlocked) "Bloqueado" else "Libre"} · Hibernada=${item.isHibernated}.",
+                                            whatItAffects = if (item.isGame)
+                                                "Al ser juego, HyperSuck mantiene WakeLock activo para que la pantalla no se apague jugando."
+                                            else
+                                                "En 'Congelada' / 'Hibernar', bloquea Auto-Inicio 10008 + tráfico de red de fondo en kernel (cmd netpolicy). En Hibernar además limpia su caché hasta que la abras.",
+                                            howToRevert = "Toca 'Libre' en la barra inferior de esta tarjeta."
+                                        )
+                                    )
+                                })
+                                IconButton(
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onToggleProtection(item)
+                                    },
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .tactilePressScale(pressedScale = 0.85f)
+                                ) {
+                                    Icon(
+                                        imageVector = if (item.isProtectedCritical) Icons.Rounded.VerifiedUser else Icons.Rounded.Shield,
+                                        contentDescription = if (item.isProtectedCritical) "Quitar de Protegidas" else "Proteger app",
+                                        tint = shieldTint,
+                                        modifier = Modifier
+                                            .graphicsLayer {
+                                                scaleX = shieldScale
+                                                scaleY = shieldScale
+                                            }
+                                            .size(18.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                            data = Uri.parse("package:${item.packageName}")
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                        context.startActivity(intent)
+                                    },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.BatterySaver,
+                                        contentDescription = "Batería Xiaomi",
+                                        tint = ObsidianColors.AmberWarn,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
-                            Spacer(Modifier.height(5.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            Spacer(Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
-                                if (item.isAutoStartBlocked) {
-                                    StatusPill(label = "Sin auto-inicio", accent = ObsidianColors.VioletCyber, icon = Icons.Rounded.Block)
-                                }
-                                if (item.isNetBlocked) {
-                                    StatusPill(label = "Sin red", accent = ObsidianColors.CoralDanger, icon = Icons.Rounded.WifiOff)
-                                }
-                            }
-                        }
-
-                        // Compact (i) for curious users who want raw technical values + Battery shortcut
-                        InfoIconButton(onClick = {
-                            onShowInfo(
-                                InfoDialogContent(
-                                    title = item.label,
-                                    whatItDoes = "Estado actual: $statusLabel.\nPaquete: ${item.packageName}\nTécnico: 2.º plano=${item.currentBgMode} · Auto-Inicio Xiaomi(10008)=${if (item.isAutoStartBlocked) "ignore" else "allow"} · WakeLock=${item.currentWakeLockMode} · Standby=${item.currentBucket} · Cortafuegos=${if (item.isNetBlocked) "Bloqueado" else "Libre"} · Hibernada=${item.isHibernated}.",
-                                    whatItAffects = if (item.isGame)
-                                        "Al ser juego, HyperSuck mantiene WakeLock activo para que la pantalla no se apague jugando."
-                                    else
-                                        "En 'Congelada' / 'Hibernar', bloquea Auto-Inicio 10008 + tráfico de red de fondo en kernel (cmd netpolicy). En Hibernar además limpia su caché hasta que la abras.",
-                                    howToRevert = "Toca 'Libre' en la barra inferior de esta tarjeta."
-                                )
-                            )
-                        })
-                        val haptics = LocalHapticFeedback.current
-                        val shieldTint by animateColorAsState(
-                            targetValue = if (item.isProtectedCritical) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted.copy(alpha = 0.65f),
-                            animationSpec = HyperMotion.ColorSpec,
-                            label = "shieldTint"
-                        )
-                        val shieldScale by animateFloatAsState(
-                            targetValue = if (item.isProtectedCritical) 1.14f else 1f,
-                            animationSpec = HyperMotion.PressSpring,
-                            label = "shieldScale"
-                        )
-                        IconButton(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onToggleProtection(item)
-                            },
-                            modifier = Modifier.tactilePressScale(pressedScale = 0.85f)
-                        ) {
-                            Icon(
-                                imageVector = if (item.isProtectedCritical) Icons.Rounded.VerifiedUser else Icons.Rounded.Shield,
-                                contentDescription = if (item.isProtectedCritical) "Quitar de Protegidas" else "Proteger app",
-                                tint = shieldTint,
-                                modifier = Modifier
-                                    .graphicsLayer {
-                                        scaleX = shieldScale
-                                        scaleY = shieldScale
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
+                                    if (item.isGame) {
+                                        MicroIconBadge(
+                                            icon = Icons.Rounded.SportsEsports,
+                                            accent = ObsidianColors.VioletCyber,
+                                            contentDescription = "Juego"
+                                        )
                                     }
-                                    .size(20.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                    data = Uri.parse("package:${item.packageName}")
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    if (item.isAutoStartBlocked) {
+                                        MicroIconBadge(
+                                            icon = Icons.Rounded.Block,
+                                            accent = ObsidianColors.VioletCyber,
+                                            contentDescription = "Sin auto-inicio 10008"
+                                        )
+                                    }
+                                    if (item.isNetBlocked) {
+                                        MicroIconBadge(
+                                            icon = Icons.Rounded.WifiOff,
+                                            accent = ObsidianColors.CoralDanger,
+                                            contentDescription = "Sin red en fondo"
+                                        )
+                                    }
                                 }
-                                context.startActivity(intent)
+
+                                if (!item.isProtectedCritical && !item.isGame) {
+                                    val hibernated = currentLevel == ContainmentLevel.HIBERNATED
+                                    Row(
+                                        modifier = Modifier
+                                            .tactilePressScale(enabled = canAct)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (hibernated) ObsidianColors.VioletCyber.copy(alpha = 0.24f)
+                                                else ObsidianColors.BgDeep.copy(alpha = 0.72f)
+                                            )
+                                            .border(
+                                                width = 0.9.dp,
+                                                color = if (hibernated) ObsidianColors.VioletCyber.copy(alpha = 0.72f)
+                                                else ObsidianColors.VioletCyber.copy(alpha = 0.40f),
+                                                shape = CircleShape
+                                            )
+                                            .clickable(enabled = canAct) {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onSetLevel(
+                                                    item,
+                                                    if (hibernated) ContainmentLevel.STRICT_RESTRICTED
+                                                    else ContainmentLevel.HIBERNATED
+                                                )
+                                            }
+                                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.NightsStay,
+                                            contentDescription = null,
+                                            tint = if (hibernated) ObsidianColors.VioletCyber
+                                            else ObsidianColors.VioletCyber.copy(alpha = 0.9f),
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            text = if (hibernated) "Hibernada" else "Hibernar",
+                                            fontSize = 11.sp,
+                                            fontWeight = if (hibernated) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (hibernated) ObsidianColors.VioletCyber
+                                            else ObsidianColors.VioletCyber.copy(alpha = 0.9f),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
                             }
-                        ) {
-                            Icon(
-                                Icons.Rounded.BatterySaver,
-                                contentDescription = "Batería Xiaomi",
-                                tint = ObsidianColors.AmberWarn,
-                                modifier = Modifier.size(20.dp)
-                            )
                         }
                     }
 
-                    // Bottom Row: 100% Symmetrical 4-segment control bar!
+                    // Bottom Row: Symmetrical 3-segment control bar (Libre | Dormida | Congelar)
                     if (!item.isProtectedCritical) {
                         Spacer(Modifier.height(10.dp))
                         ObsidianSegmentedBar(
                             options = listOf(
                                 SegmentOption(ContainmentLevel.FREE, "Libre", Icons.Rounded.Bolt, ObsidianColors.AmberWarn),
                                 SegmentOption(ContainmentLevel.ON_DEMAND_RARE, "Dormida", Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric),
-                                SegmentOption(ContainmentLevel.STRICT_RESTRICTED, "Congelar", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon),
-                                SegmentOption(ContainmentLevel.HIBERNATED, "Hibernar", Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
+                                SegmentOption(ContainmentLevel.STRICT_RESTRICTED, "Congelar", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
                             ),
                             selected = currentLevel,
-                            enabled = connected && !state.isBusy,
+                            enabled = canAct,
                             compact = true,
                             onSelect = { lvl -> onSetLevel(item, lvl) }
                         )

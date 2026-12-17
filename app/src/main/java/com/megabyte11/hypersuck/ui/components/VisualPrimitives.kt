@@ -210,12 +210,19 @@ fun <T> ObsidianSegmentedBar(
 ) {
     if (options.isEmpty()) return
     val haptics = LocalHapticFeedback.current
-    val selectedIndex = options.indexOfFirst { it.value == selected }.coerceAtLeast(0)
+    val rawIndex = options.indexOfFirst { it.value == selected }
+    val hasSelection = rawIndex >= 0
+    val safeIndex = rawIndex.coerceAtLeast(0)
     val barHeight = if (compact) 36.dp else 48.dp
     val activeAccent by animateColorAsState(
-        targetValue = options[selectedIndex].accent,
+        targetValue = options[safeIndex].accent,
         animationSpec = HyperMotion.ColorSpec,
         label = "segActiveAccent"
+    )
+    val indicatorAlpha by animateFloatAsState(
+        targetValue = if (hasSelection) 1f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "segIndicatorAlpha"
     )
 
     BoxWithConstraints(
@@ -228,28 +235,31 @@ fun <T> ObsidianSegmentedBar(
     ) {
         val slotWidth = maxWidth / options.size
         val pillOffset by animateDpAsState(
-            targetValue = slotWidth * selectedIndex,
+            targetValue = slotWidth * safeIndex,
             animationSpec = HyperMotion.SlideSpring,
             label = "segSlideOffset"
         )
 
-        // Single sliding glowing indicator behind options
-        Box(
-            modifier = Modifier
-                .offset(x = pillOffset)
-                .width(slotWidth)
-                .height(barHeight)
-                .clip(RoundedCornerShape(11.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            activeAccent.copy(alpha = 0.25f),
-                            activeAccent.copy(alpha = 0.12f)
+        // Single sliding glowing indicator behind options (hidden when selected is absent)
+        if (indicatorAlpha > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .offset(x = pillOffset)
+                    .width(slotWidth)
+                    .height(barHeight)
+                    .graphicsLayer { alpha = indicatorAlpha }
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                activeAccent.copy(alpha = 0.25f),
+                                activeAccent.copy(alpha = 0.12f)
+                            )
                         )
                     )
-                )
-                .border(1.dp, activeAccent.copy(alpha = 0.70f), RoundedCornerShape(11.dp))
-        )
+                    .border(1.dp, activeAccent.copy(alpha = 0.70f), RoundedCornerShape(11.dp))
+            )
+        }
 
         Row(
             modifier = Modifier
@@ -411,6 +421,33 @@ fun StatusPill(
             color = fg,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * Compact circular icon-only badge for secondary flags so card status rows never wrap.
+ */
+@Composable
+fun MicroIconBadge(
+    icon: ImageVector,
+    accent: Color,
+    contentDescription: String? = null,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(accent.copy(alpha = 0.14f))
+            .border(0.8.dp, accent.copy(alpha = 0.38f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = accent,
+            modifier = Modifier.size(12.dp)
         )
     }
 }

@@ -175,6 +175,7 @@ class MainActivity : ComponentActivity() {
                                         onRemoveGhost999 = viewModel::removeGhostUser999,
                                         onLoadCompiledApps = viewModel::loadCompiledApps,
                                         onCompileApp = viewModel::compileApp,
+                                        onCompileAllApps = viewModel::compileAllApps,
                                         onShowInfo = viewModel::showInfo
                                     )
                                 }

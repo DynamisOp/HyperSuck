@@ -489,6 +489,36 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             _snackbar.tryEmit("$label: $msg")
         }
 
+    fun compileAllApps(mode: String) =
+        runBusy("Preparando aceleración ART ($mode)...", celebrate = true) {
+            val allApps = _state.value.compiledApps.ifEmpty {
+                app.gamingStorageRepository.loadCompiledAppsStatus()
+            }
+            val targets = if (mode == "speed-profile") {
+                allApps.filter { it.status != "speed-profile" && it.status != "speed" }
+            } else {
+                allApps.filter { it.status != "speed" }
+            }
+            if (targets.isEmpty()) {
+                _state.update { it.copy(compiledApps = allApps) }
+                _snackbar.tryEmit("Todas las apps (${allApps.size}) ya están optimizadas en $mode o superior.")
+                return@runBusy
+            }
+            var okCount = 0
+            targets.forEachIndexed { idx, appInfo ->
+                _state.update {
+                    it.copy(busyMessage = "Compilando ${idx + 1}/${targets.size} · ${appInfo.label} ($mode)...")
+                }
+                val (ok, _) = app.gamingStorageRepository.compilePackage(appInfo.packageName, mode)
+                if (ok) okCount++
+            }
+            _state.update { it.copy(busyMessage = "Actualizando estados ART...") }
+            val updated = app.gamingStorageRepository.loadCompiledAppsStatus()
+            _state.update { it.copy(compiledApps = updated) }
+            val skipped = allApps.size - targets.size
+            _snackbar.tryEmit("Aceleradas $okCount/${targets.size} apps en $mode ($skipped omitidas ya optimizadas).")
+        }
+
     private suspend fun refreshDashboardInternal() {
         val telemetry = app.telemetryRepository.readTelemetry()
         val tweaks = app.optimizationRepository.readAllTweakStates()

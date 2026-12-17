@@ -3,6 +3,7 @@ package com.megabyte11.hypersuck.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -422,7 +423,10 @@ fun GamingLabScreen(
                                 else -> "AOT: ${game.aotStatus}"
                             }
                             Spacer(Modifier.height(4.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 StatusPill(
                                     label = game.downscaleInfo,
                                     accent = ObsidianColors.CyanNeon,
@@ -434,10 +438,10 @@ fun GamingLabScreen(
                                     icon = Icons.Rounded.Bolt
                                 )
                                 if (game.inTurboSched) {
-                                    StatusPill(
-                                        label = "TurboSched",
+                                    MicroIconBadge(
+                                        icon = Icons.Rounded.DeveloperBoard,
                                         accent = ObsidianColors.VioletCyber,
-                                        icon = Icons.Rounded.DeveloperBoard
+                                        contentDescription = "TurboSched"
                                     )
                                 }
                             }
@@ -526,11 +530,18 @@ fun GamingLabScreen(
                         })
                     }
                     Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Nativo (100 % res)",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = ObsidianColors.TextMuted
+                    )
+                    Spacer(Modifier.height(3.dp))
                     ObsidianSegmentedBar(
                         options = listOf(
                             SegmentOption("native", "Nativo", Icons.Rounded.Hd, ObsidianColors.EmeraldCool),
-                            SegmentOption("native90", "Nativo·90", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
-                            SegmentOption("native60", "Nativo·60", Icons.Rounded.BatterySaver, ObsidianColors.AmberWarn)
+                            SegmentOption("native90", "90 FPS", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
+                            SegmentOption("native60", "60 FPS", Icons.Rounded.BatterySaver, ObsidianColors.AmberWarn)
                         ),
                         selected = currentProfileKey,
                         enabled = connected && !state.isBusy,
@@ -544,6 +555,13 @@ fun GamingLabScreen(
                         }
                     )
                     Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Eficiencia térmica (< 44 °C)",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = ObsidianColors.TextMuted
+                    )
+                    Spacer(Modifier.height(3.dp))
                     ObsidianSegmentedBar(
                         options = listOf(
                             SegmentOption("eco45", "Eco 45·0.90", Icons.Rounded.Eco, ObsidianColors.EmeraldCool),
@@ -561,22 +579,73 @@ fun GamingLabScreen(
                             }
                         }
                     )
+                    Spacer(Modifier.height(5.dp))
+                    val profileSummary = when (currentProfileKey) {
+                        "eco45" -> "90 % res (~1100p) · 45 FPS estables (cadencia 2:1 en 90 Hz)"
+                        "cold45" -> "85 % res (~1080p) · 45 FPS · aguanta bajo 44 °C"
+                        "bal60" -> "85 % res (~1080p) · 60 FPS · ideal con pantalla 60 Hz"
+                        "native90" -> "100 % res · techo 90 FPS (sin reescalado)"
+                        "native60" -> "100 % res · techo 60 FPS · menor consumo GPU"
+                        else -> "100 % res · sin límites cmd game (FPSGO / MAGT v3 nativo)"
+                    }
+                    Text(
+                        text = profileSummary,
+                        fontSize = 11.sp,
+                        color = ObsidianColors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { onCompileGameSpeed(game) },
-                        enabled = connected && !state.isBusy,
-                        modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
-                        border = BorderStroke(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.5f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.EmeraldCool),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(Icons.Rounded.FlashOn, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            text = if (game.aotStatus == "speed") "Re-compilar Speed (ART ya en speed)" else "Compilar Speed (ART · menos tirones)",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                    if (game.aotStatus == "speed") {
+                        val canCompile = connected && !state.isBusy
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .tactilePressScale(enabled = canCompile)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(ObsidianColors.BgDeep.copy(alpha = 0.45f))
+                                .border(0.8.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.42f), RoundedCornerShape(10.dp))
+                                .clickable(enabled = canCompile) { onCompileGameSpeed(game) }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = ObsidianColors.EmeraldCool.copy(alpha = 0.85f),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "ART optimizado en Speed",
+                                fontSize = 11.5.sp,
+                                color = ObsidianColors.TextSecondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "Re-compilar",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ObsidianColors.TextMuted
+                            )
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onCompileGameSpeed(game) },
+                            enabled = connected && !state.isBusy,
+                            modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
+                            border = BorderStroke(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.5f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.EmeraldCool),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Rounded.FlashOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = "Compilar Speed (ART · menos tirones)",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
