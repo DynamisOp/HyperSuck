@@ -76,9 +76,13 @@ class GamingStorageRepository(
             val p = app.packageName
             val rawCfg = cfgMap[p].orEmpty()
             val downscaleLabel = when {
-                rawCfg.contains("Scaling:0.80") -> "0.80 (~976p)"
+                rawCfg.contains("Scaling:0.9") && rawCfg.contains("Fps:45") -> "Eco 45 · 0.90"
+                rawCfg.contains("Scaling:0.85") && rawCfg.contains("Fps:45") -> "Frío 45 · 0.85"
+                rawCfg.contains("Scaling:0.85") && rawCfg.contains("Fps:60") -> "Equil. 60 · 0.85"
+                rawCfg.contains("Scaling:0.80") || rawCfg.contains("Scaling:0.8") -> "0.80 (~976p)"
                 rawCfg.contains("Scaling:0.85") -> "0.85 (~1080p)"
-                rawCfg.contains("Scaling:0.90") -> "0.90 (~1100p)"
+                rawCfg.contains("Scaling:0.9") -> "0.90 (~1100p)"
+                rawCfg.contains("Fps:45") -> "Nativo · 45 FPS"
                 rawCfg.contains("Fps:60") -> "Nativo · 60 FPS"
                 rawCfg.contains("Fps:90") -> "Nativo · 90 FPS"
                 else -> "Nativo (100 %)"
@@ -207,7 +211,8 @@ class GamingStorageRepository(
             }
             return res.isSuccess to "Restaurado a Nativo 100 % (sin intervención cmd game)."
         }
-        val dsArg = if (downscale == "disable") "--downscale disable" else "--downscale $downscale"
+        val normalizedDownscale = if (downscale == "0.90") "0.9" else downscale
+        val dsArg = if (normalizedDownscale == "disable") "--downscale disable" else "--downscale $normalizedDownscale"
         val res = shell.exec("cmd game set --mode 4 $dsArg --fps $fps $packageName")
         if (!res.isSuccess && res.exitCode == 255) {
             return false to "Esta app no declara categoría de juego en Android; cmd game solo aplica a juegos oficiales."

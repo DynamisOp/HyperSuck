@@ -38,6 +38,8 @@ fun GamingLabScreen(
     onSetCmdGame: (GameEntry, String, Int) -> Unit,
     onCompileGameSpeed: (GameEntry) -> Unit,
     onToggleFixedPerf: (Boolean) -> Unit,
+    onSetRefreshRate: (String) -> Unit,
+    onToggleRestrictBackground: (Boolean) -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
@@ -130,6 +132,132 @@ fun GamingLabScreen(
                         icon = Icons.Rounded.Thermostat,
                         accent = if (state.telemetry.thermalMarginPercent in 0..35) ObsidianColors.CoralDanger else ObsidianColors.AmberWarn,
                         modifier = Modifier.weight(1f)
+                    )
+                }
+                val batTemp = state.telemetry.batteryTempC
+                val marginPct = state.telemetry.thermalMarginPercent
+                if (batTemp > 0f) {
+                    val tempText = String.format(java.util.Locale.US, "%.1f", batTemp)
+                    val (alertAccent, alertIcon, alertMsg) = when {
+                        batTemp >= 42.0f || marginPct in 0..19 -> Triple(
+                            ObsidianColors.CoralDanger,
+                            Icons.Rounded.WarningAmber,
+                            "Pre-corte Joyose ($tempText °C / 44 °C): usa Frío 45·0.85 + 90 Hz"
+                        )
+                        batTemp >= 39.0f || marginPct in 20..35 -> Triple(
+                            ObsidianColors.AmberWarn,
+                            Icons.Rounded.Thermostat,
+                            "Aviso preventivo ($tempText °C): recomendado Eco 45·0.90 + 90 Hz"
+                        )
+                        else -> Triple(
+                            ObsidianColors.EmeraldCool,
+                            Icons.Rounded.VerifiedUser,
+                            "Térmica óptima ($tempText °C · margen lejos de 44 °C)"
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(alertAccent.copy(alpha = 0.12f))
+                            .border(1.dp, alertAccent.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(alertIcon, contentDescription = null, tint = alertAccent, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = alertMsg,
+                            fontSize = 11.sp,
+                            color = alertAccent,
+                            lineHeight = 14.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        // ==================== EFICIENCIA EN GAMING (< 44 °C · 0% FONDO) ====================
+        item {
+            val refreshCurrent = when {
+                state.telemetry.refreshRateMode == 1 && state.telemetry.userRefreshRate in 85..95 -> "90hz"
+                state.telemetry.refreshRateMode == 1 && state.telemetry.userRefreshRate in 55..65 -> "60hz"
+                else -> "adaptive"
+            }
+            ObsidianGlassCard(accentBorder = ObsidianColors.EmeraldCool.copy(alpha = 0.45f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LeadingIconBadge(icon = Icons.Rounded.Eco, accent = ObsidianColors.EmeraldCool, size = 38.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Eficiencia en Gaming (< 44 °C)", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                        Text(
+                            "Refresco exacto + silencio de red · sigue activo sin Shizuku",
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    InfoIconButton(onClick = {
+                        onShowInfo(
+                            InfoDialogContent(
+                                title = "Sesión Eficiente (< 44 °C · 0 % 2.º plano)",
+                                whatItDoes = "• Refresco de panel real (secure.miui_refresh_rate): en este panel discreto sin VRR (30/60/90/120 Hz), 90 Hz entrega cadencia exacta 2:1 para juegos a 45 FPS (22.2 ms fijos sin judder) y 60 Hz evita refrescar a 120 Hz innecesariamente.\n• Silencio de Red en Fondo (cmd netpolicy): activa el Ahorro de Datos nativo durante la sesión respetando el juego activo, GMS y WhatsApp/Telegram en lista blanca.",
+                                whatItAffects = "HyperSuck NO corre en segundo plano: todo queda aplicado en Android y persiste aunque desactives Shizuku. Respaldado en tu Backup JSON.",
+                                howToRevert = "Toca 'Adaptativo' y apaga 'Silencio de Red en Fondo' al terminar."
+                            )
+                        )
+                    })
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "Sincronización de pantalla para la sesión",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ObsidianColors.TextSecondary
+                )
+                Spacer(Modifier.height(5.dp))
+                ObsidianSegmentedBar(
+                    options = listOf(
+                        SegmentOption("90hz", "90 Hz · 45 FPS", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
+                        SegmentOption("60hz", "60 Hz · 60 FPS", Icons.Rounded.BatterySaver, ObsidianColors.EmeraldCool),
+                        SegmentOption("adaptive", "Adaptativo", Icons.Rounded.AutoAwesome, ObsidianColors.VioletCyber)
+                    ),
+                    selected = refreshCurrent,
+                    enabled = connected && !state.isBusy,
+                    compact = true,
+                    onSelect = onSetRefreshRate
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Rounded.WifiOff,
+                        contentDescription = null,
+                        tint = if (state.telemetry.restrictBackgroundEnabled) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Silencio de Red en Fondo", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "Ahorro de datos nativo sin tocar GMS ni mensajería",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ObsidianColors.TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    ObsidianGlowSwitch(
+                        checked = state.telemetry.restrictBackgroundEnabled,
+                        enabled = connected && !state.isBusy,
+                        activeColor = ObsidianColors.EmeraldCool,
+                        onCheckedChange = onToggleRestrictBackground
                     )
                 }
             }
@@ -255,8 +383,9 @@ fun GamingLabScreen(
         } else {
             items(state.gamesList, key = { it.packageName }) { game ->
                 val currentProfileKey = when {
-                    game.downscaleInfo.contains("0.85") -> "0.85"
-                    game.downscaleInfo.contains("0.80") || game.downscaleInfo.contains("0.8") -> "0.80"
+                    game.downscaleInfo.contains("Eco 45") -> "eco45"
+                    game.downscaleInfo.contains("Frío 45") -> "cold45"
+                    game.downscaleInfo.contains("Equil. 60") -> "bal60"
                     game.downscaleInfo.contains("60 FPS") -> "native60"
                     game.downscaleInfo.contains("90 FPS") -> "native90"
                     else -> "native"
@@ -388,10 +517,10 @@ fun GamingLabScreen(
                         InfoIconButton(onClick = {
                             onShowInfo(
                                 InfoDialogContent(
-                                    title = "Resolución, FPS y Compilación AOT Speed",
-                                    whatItDoes = "• cmd game set --mode 4: ajusta resolución de renderizado y tope de FPS nativos (60 / 90 / 120) para bajar 4–5 °C jugando sin cooler.\n• Compilar Speed (cmd package compile -m speed): pre-compila el código del juego a binario nativo ARM64 para reducir micro-tirones al cargar mapas o texturas.",
-                                    whatItAffects = "Por defecto mantiene 100 % resolución nativa y AOT Speed ocupa unos MB extra sin tocar tu partida.",
-                                    howToRevert = "Selecciona 'Nativo' aquí mismo para restaurar la resolución."
+                                    title = "Eficiencia Térmica, FPS y Compilación AOT",
+                                    whatItDoes = "• Eco 45·0.90: 90 % resolución (~1100p, −19 % carga GPU) a 45 FPS estables (cadencia exacta 2:1 en 90 Hz sin tirones).\n• Frío 45·0.85: 85 % (~1080p, −27.8 % carga GPU) a 45 FPS para aguantar ports pesados bajo los 44 °C de Joyose.\n• Equil. 60·0.85: 85 % a 60 FPS (ideal con pantalla en 60 Hz).\n• Compilar Speed (cmd package compile -m speed): pre-compila código a ARM64 nativo.",
+                                    whatItAffects = "Persiste en el sistema sin Shizuku ni Game Launcher. AOT Speed usa unos MB extra sin tocar tu partida.",
+                                    howToRevert = "Toca 'Nativo' aquí mismo para restaurar 100 % resolución."
                                 )
                             )
                         })
@@ -417,16 +546,18 @@ fun GamingLabScreen(
                     Spacer(Modifier.height(6.dp))
                     ObsidianSegmentedBar(
                         options = listOf(
-                            SegmentOption("0.85", "1080p·60", Icons.Rounded.AcUnit, ObsidianColors.CobaltElectric),
-                            SegmentOption("0.80", "0.80·90", Icons.Rounded.Bolt, ObsidianColors.VioletCyber)
+                            SegmentOption("eco45", "Eco 45·0.90", Icons.Rounded.Eco, ObsidianColors.EmeraldCool),
+                            SegmentOption("cold45", "Frío 45·0.85", Icons.Rounded.AcUnit, ObsidianColors.CobaltElectric),
+                            SegmentOption("bal60", "Equil. 60·0.85", Icons.Rounded.Bolt, ObsidianColors.VioletCyber)
                         ),
                         selected = currentProfileKey,
                         enabled = connected && !state.isBusy,
                         compact = true,
                         onSelect = { sel ->
                             when (sel) {
-                                "0.85" -> onSetCmdGame(game, "0.85", 60)
-                                "0.80" -> onSetCmdGame(game, "0.80", 90)
+                                "eco45" -> onSetCmdGame(game, "0.9", 45)
+                                "cold45" -> onSetCmdGame(game, "0.85", 45)
+                                "bal60" -> onSetCmdGame(game, "0.85", 60)
                             }
                         }
                     )

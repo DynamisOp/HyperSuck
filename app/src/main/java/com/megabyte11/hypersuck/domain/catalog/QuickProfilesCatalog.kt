@@ -13,9 +13,9 @@ object QuickProfilesCatalog {
             badge = "POST-BOOT",
             whatItDoesList = listOf(
                 "Apaga de nuevo enable_ble_broadcast, fastconnect_service_cloud y miao_xiang (que com.xiaomi.bluetooth reescribe al arrancar).",
-                "Apaga wifi_wakeup_enabled, odi_captions_volume_ui_enabled, misettings_support_repost y refuerza disable_voicetrigger.",
+                "Apaga wifi_wakeup_enabled, odi_captions_volume_ui_enabled, misettings_support_repost, Content Capture + Autofill IA (AiAi) y refuerza disable_voicetrigger.",
                 "Apaga profilers volátiles del sistema (cmd looper_stats disable, binder_calls_stats --disable) y reduce búferes logcat a 64 KiB (logcat -G 64K).",
-                "Saca com.xiaomi.discover, com.milink.service y com.xiaomi.aicr de la lista blanca Doze que Xiaomi re-añade al encender.",
+                "Saca com.xiaomi.discover, com.milink.service y com.xiaomi.aicr de Doze + purga bloatware de sys-whitelist (Facebook/Microsoft/Ambient/PowerInsight).",
                 "Aplica force-stop a demonios y bloatware contenido para dejar 0 procesos zombi."
             ),
             whatItDoesNotTouch = "No toca tus juegos, resolución, DPI, Circle to Search, blur visual, grabador de pantalla ni apps protegidas (WhatsApp, Telegram, bancos, BatteryGuru).",
@@ -103,9 +103,9 @@ object MythsCatalog {
             explanation = "Congela todas las actualizaciones globales de Phenotype. En Android 17 lo correcto es 'device_config override' (sticky solo para los flags que tocas)."
         ),
         MythEntry(
-            claim = "Quitar Facebook Services / PowerInsight de Doze Whitelist con deviceidle",
-            verdict = "IGNORADO EN /SYSTEM",
-            explanation = "Los paquetes en sysconfig 'system,' ignoran 'deviceidle whitelist -' sin root. Para bloquearlos de verdad usa appops o el motor PackageInstaller en Debloat."
+            claim = "Quitar Facebook Services / PowerInsight con 'deviceidle whitelist -'",
+            verdict = "USA SYS-WHITELIST",
+            explanation = "Los paquetes en sysconfig 'system,' ignoran 'deviceidle whitelist -' sin root. En Android 17 HyperSuck usa 'cmd deviceidle sys-whitelist -<pkg>' (verificado en vivo) además de appops/netpolicy."
         ),
         MythEntry(
             claim = "setprop persist.sys.enable_miui_coredump / perfdebug / computility sin root",

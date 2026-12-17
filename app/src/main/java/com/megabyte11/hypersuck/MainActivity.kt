@@ -163,6 +163,8 @@ class MainActivity : ComponentActivity() {
                                         onSetCmdGame = viewModel::setCmdGameProfile,
                                         onCompileGameSpeed = viewModel::compileGameSpeed,
                                         onToggleFixedPerf = viewModel::toggleFixedPerformanceMode,
+                                        onSetRefreshRate = viewModel::setRefreshRatePreset,
+                                        onToggleRestrictBackground = viewModel::toggleGamingRestrictBackground,
                                         onShowInfo = viewModel::showInfo
                                     )
 

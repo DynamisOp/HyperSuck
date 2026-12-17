@@ -208,7 +208,8 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     fun loadGamingLab() = runBusy("Consultando driver gráfico y Joyose en vivo...") {
         val games = app.gamingStorageRepository.loadGames()
         val joyose = app.telemetryRepository.readJoyoseLiveInfo()
-        _state.update { it.copy(gamesList = games, joyoseInfo = joyose) }
+        val telemetry = app.telemetryRepository.readTelemetry()
+        _state.update { it.copy(gamesList = games, joyoseInfo = joyose, telemetry = telemetry) }
     }
 
     fun runBackgroundAudit() = runBusy("Auditando wakeups, syncs y jobs...") {
@@ -279,6 +280,8 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     }
 
     fun setRefreshRatePreset(preset: String) = runBusy("Ajustando tasa de refresco...", celebrate = true) {
+        val tel = _state.value.telemetry
+        app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
         app.optimizationRepository.setRefreshRatePreset(preset)
         refreshDashboardInternal()
         val label = when (preset) {
@@ -287,6 +290,21 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             else -> "Adaptativo (60–120 Hz)"
         }
         _snackbar.tryEmit("Tasa de refresco cambiada a $label.")
+    }
+
+    fun toggleGamingRestrictBackground(enable: Boolean) = runBusy(
+        if (enable) "Activando Silencio de Red en Fondo..." else "Restaurando red en segundo plano...",
+        celebrate = true
+    ) {
+        val tel = _state.value.telemetry
+        app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
+        val ok = app.optimizationRepository.setRestrictBackground(enable)
+        refreshDashboardInternal()
+        _snackbar.tryEmit(
+            if (ok && enable) "Silencio de red activo (persiste sin Shizuku)."
+            else if (ok) "Red en segundo plano restaurada."
+            else "No se pudo cambiar netpolicy restrict-background."
+        )
     }
 
     fun restoreOriginalBackup() = runBusy("Restaurando Backup original...", celebrate = true) {

@@ -37,7 +37,8 @@ data class DeviceTelemetry(
     val storageType: String = "UFS",
     val refreshRateMode: Int = 0,
     val userRefreshRate: Int = 120,
-    val fixedPerformanceMode: Boolean = false
+    val fixedPerformanceMode: Boolean = false,
+    val restrictBackgroundEnabled: Boolean = false
 ) {
     val memUsedPercent: Int
         get() = if (memTotalMb > 0) (((memTotalMb - memAvailableMb) * 100f) / memTotalMb).toInt() else 0

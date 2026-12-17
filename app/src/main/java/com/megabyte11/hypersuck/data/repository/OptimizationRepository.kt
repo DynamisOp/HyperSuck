@@ -45,8 +45,16 @@ class OptimizationRepository(
             "com.android.thememanager"
         )
 
+        private val SYS_WHITELIST_BLOAT = listOf(
+            "com.facebook.services",
+            "com.microsoft.appmanager",
+            "com.google.ambient.streaming",
+            "com.miui.powerinsight"
+        )
+
         private val COMPANION_SETTINGS_KEYS = listOf(
             "global" to "smart_replies_in_notifications_flags",
+            "global" to "content_capture_service_explicitly_enabled",
             "secure" to "voice_interaction_service",
             "global" to "settings_enable_monitor_phantom_procs",
             "secure" to "assist_structure_enabled",
@@ -54,6 +62,8 @@ class OptimizationRepository(
             "secure" to "upload_log_pref",
             "secure" to "upload_debug_log_pref",
             "secure" to "miui_bubbles_notification_switch",
+            "secure" to "miui_refresh_rate",
+            "secure" to "user_refresh_rate",
             "system" to "is_smart_fps",
             "secure" to "auto_download",
             "secure" to "auto_update",
@@ -109,6 +119,8 @@ class OptimizationRepository(
             echo "looper_binder_stats=${'$'}(_lc=${'$'}(dumpsys looper_stats 2>/dev/null | wc -l); _bc=${'$'}(dumpsys binder_calls_stats 2>/dev/null | wc -l); if [ \"${'$'}_lc\" -ge 1 ] && [ \"${'$'}_lc\" -le 4 ] && [ \"${'$'}_bc\" -ge 1 ] && [ \"${'$'}_bc\" -le 7 ]; then echo off; else echo on; fi)"
             echo "logd_buffer_64k=${'$'}(if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi)"
             echo "com.android.bluetooth=${'$'}(if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi)"
+            echo "autofill_augmented=${'$'}(if cmd autofill get default-augmented-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi)"
+            echo "doze_sys_whitelist_bloat=${'$'}(if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\.facebook\.services|com\.microsoft\.appmanager|com\.google\.ambient\.streaming|com\.miui\.powerinsight'; then echo default; else echo cleaned; fi)"
             echo "<<<APPOPS>>>"
             $containChecks
         """.trimIndent()
@@ -277,6 +289,8 @@ class OptimizationRepository(
                 "looper_binder_stats" -> "_lc=\$(dumpsys looper_stats 2>/dev/null | wc -l); _bc=\$(dumpsys binder_calls_stats 2>/dev/null | wc -l); if [ \"\$_lc\" -ge 1 ] && [ \"\$_lc\" -le 4 ] && [ \"\$_bc\" -ge 1 ] && [ \"\$_bc\" -le 7 ]; then echo off; else echo on; fi"
                 "logd_buffer_64k" -> "if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi"
                 "com.android.bluetooth" -> "if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi"
+                "autofill_augmented" -> "if cmd autofill get default-augmented-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi"
+                "doze_sys_whitelist_bloat" -> "if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\\.facebook\\.services|com\\.microsoft\\.appmanager|com\\.google\\.ambient\\.streaming|com\\.miui\\.powerinsight'; then echo default; else echo cleaned; fi"
                 else -> "echo unknown"
             }
         }
@@ -319,18 +333,24 @@ class OptimizationRepository(
         val cmd = when (preset) {
             "90hz" -> """
                 settings put secure refresh_rate_mode 1
+                settings put secure miui_refresh_rate 90
+                settings put secure user_refresh_rate 90
                 settings put system user_refresh_rate 90
                 settings put system peak_refresh_rate 90
                 settings put system min_refresh_rate 60
             """.trimIndent()
             "60hz" -> """
                 settings put secure refresh_rate_mode 1
+                settings put secure miui_refresh_rate 60
+                settings put secure user_refresh_rate 60
                 settings put system user_refresh_rate 60
                 settings put system peak_refresh_rate 60
                 settings put system min_refresh_rate 60
             """.trimIndent()
             else -> """
                 settings put secure refresh_rate_mode 0
+                settings put secure miui_refresh_rate 120
+                settings put secure user_refresh_rate 120
                 settings put system is_smart_fps 1
                 settings put system user_refresh_rate 120
                 settings put system peak_refresh_rate 120
@@ -339,6 +359,12 @@ class OptimizationRepository(
         }
         val res = shell.exec(cmd)
         DebugLogger.ok("Refresh", "Tasa de refresco -> $preset (exit=${res.exitCode})")
+        return res.isSuccess
+    }
+
+    suspend fun setRestrictBackground(enable: Boolean): Boolean {
+        val res = shell.exec("cmd netpolicy set restrict-background $enable")
+        DebugLogger.ok("NetPolicy", "Silencio de red en fondo -> $enable (exit=${res.exitCode})")
         return res.isSuccess
     }
 
@@ -384,7 +410,14 @@ class OptimizationRepository(
             "latency_tracker" to "enabled",
             "runtime_native_boot" to "disable_lock_profiling",
             "statsd_java" to "include_certificate_hash",
-            "autofill" to "android.service.autofill.autofill_w_metrics"
+            "autofill" to "android.service.autofill.autofill_w_metrics",
+            "privacy" to "safety_center_allow_statsd_logging",
+            "privacy" to "safety_center_background_refresh_is_enabled",
+            "textclassifier" to "model_download_manager_enabled",
+            "telephony" to "is_telephony_anomaly_report_enabled",
+            "app_hibernation" to "app_hibernation_targets_pre_s_apps",
+            "connectivity" to "dhcp_rapid_commit_enabled",
+            "connectivity" to "dhcp_init_reboot_enabled"
         ).forEach { (ns, flag) ->
             sb.appendLine("cmd device_config clear_override $ns $flag 2>/dev/null")
         }
@@ -416,6 +449,10 @@ class OptimizationRepository(
         listOf("com.xiaomi.xmsf", "com.xiaomi.discover", "com.milink.service", "com.xiaomi.aicr").forEach { pkg ->
             sb.appendLine("cmd deviceidle whitelist +$pkg 2>/dev/null")
         }
+        sb.appendLine("cmd deviceidle sys-whitelist ${SYS_WHITELIST_BLOAT.joinToString(" ") { "+$it" }} 2>/dev/null")
+        sb.appendLine("cmd content_capture set default-service-enabled 0 true 2>/dev/null")
+        sb.appendLine("cmd autofill set default-augmented-service-enabled 0 true 2>/dev/null")
+        sb.appendLine("cmd netpolicy set restrict-background false 2>/dev/null")
         sb.appendLine("cmd power set-fixed-performance-mode-enabled false 2>/dev/null")
         sb.appendLine("cmd looper_stats enable 2>/dev/null")
         sb.appendLine("dumpsys binder_calls_stats --enable 2>/dev/null")
@@ -559,6 +596,33 @@ class OptimizationRepository(
                 sb.appendLine("cmd appops set com.google.android.as.oss WAKE_LOCK $bgMode 2>/dev/null")
                 sb.appendLine("cmd appops set com.google.android.as.oss SCHEDULE_EXACT_ALARM $alMode 2>/dev/null")
             }
+            "content_capture" -> {
+                val gVal = if (enableOptimized) "0" else "default"
+                val ccState = if (enableOptimized) "false" else "true"
+                sb.appendLine("settings put global content_capture_service_explicitly_enabled $gVal")
+                sb.appendLine("cmd content_capture set default-service-enabled 0 $ccState")
+            }
+            "safety_center_telemetry_off" -> {
+                if (enableOptimized) {
+                    sb.appendLine("cmd device_config override privacy safety_center_background_refresh_is_enabled false")
+                } else {
+                    sb.appendLine("cmd device_config clear_override privacy safety_center_background_refresh_is_enabled")
+                }
+            }
+            "textclassifier_telephony_off" -> {
+                if (enableOptimized) {
+                    sb.appendLine("cmd device_config override telephony is_telephony_anomaly_report_enabled false")
+                } else {
+                    sb.appendLine("cmd device_config clear_override telephony is_telephony_anomaly_report_enabled")
+                }
+            }
+            "wifi_dhcp_rapid_commit" -> {
+                if (enableOptimized) {
+                    sb.appendLine("cmd device_config override connectivity dhcp_init_reboot_enabled true")
+                } else {
+                    sb.appendLine("cmd device_config clear_override connectivity dhcp_init_reboot_enabled")
+                }
+            }
         }
         return sb.toString().trim()
     }
@@ -567,7 +631,13 @@ class OptimizationRepository(
         val escaped = value.replace("'", "'\\''")
         return when (tweak.backend) {
             TweakBackend.SETTINGS_GLOBAL -> "settings put global ${tweak.key} '$escaped'"
-            TweakBackend.SETTINGS_SECURE -> "settings put secure ${tweak.key} '$escaped'"
+            TweakBackend.SETTINGS_SECURE -> {
+                if (tweak.id == "content_capture" && !enableOptimized) {
+                    "settings delete secure ${tweak.key}"
+                } else {
+                    "settings put secure ${tweak.key} '$escaped'"
+                }
+            }
             TweakBackend.SETTINGS_SYSTEM -> "settings put system ${tweak.key} '$escaped'"
             TweakBackend.DEVICE_CONFIG -> "cmd device_config put ${tweak.namespace} ${tweak.key} '$escaped'"
             TweakBackend.DEVICE_CONFIG_OVERRIDE -> {
@@ -611,6 +681,11 @@ class OptimizationRepository(
                     "cmd package compile -m speed-profile com.android.bluetooth"
                 } else {
                     "cmd package compile --reset com.android.bluetooth"
+                }
+                "autofill_augmented" -> "cmd autofill set default-augmented-service-enabled 0 ${if (enableOptimized) "false" else "true"}"
+                "doze_sys_whitelist_bloat" -> {
+                    val sign = if (enableOptimized) "-" else "+"
+                    "cmd deviceidle sys-whitelist " + SYS_WHITELIST_BLOAT.joinToString(" ") { "$sign$it" }
                 }
                 else -> "true"
             }

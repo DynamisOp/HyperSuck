@@ -40,7 +40,8 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             echo "GPU=${'$'}(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'GLES:' | sed 's/.*GLES: *[^,]*, *//;s/,.*//')"
             echo "STORAGE=${'$'}(getprop ro.boot.boot_devices | grep -qiE 'ufs' && echo UFS || { getprop ro.boot.bootdevice | grep -qi emmc && echo eMMC || echo UFS; })"
             echo "REFRESH_MODE=${'$'}(settings get secure refresh_rate_mode)"
-            echo "USER_REFRESH=${'$'}(settings get system user_refresh_rate)"
+            echo "USER_REFRESH=${'$'}(_mr=${'$'}(settings get secure miui_refresh_rate); if [ -n \"${'$'}_mr\" ] && [ \"${'$'}_mr\" != \"null\" ]; then echo \"${'$'}_mr\"; else settings get system user_refresh_rate; fi)"
+            echo "RESTRICT_BG=${'$'}(cmd netpolicy get restrict-background 2>/dev/null | grep -qi 'enabled' && echo 1 || echo 0)"
         """.trimIndent()
 
         val result = shell.exec(script)
@@ -87,7 +88,8 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             gpuName = map["GPU"].orEmpty(),
             storageType = map["STORAGE"].orEmpty().ifBlank { "UFS" },
             refreshRateMode = map["REFRESH_MODE"]?.toIntOrNull() ?: 0,
-            userRefreshRate = map["USER_REFRESH"]?.toIntOrNull() ?: 120
+            userRefreshRate = map["USER_REFRESH"]?.toIntOrNull() ?: 120,
+            restrictBackgroundEnabled = map["RESTRICT_BG"] == "1"
         )
     }
 
