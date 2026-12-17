@@ -30,8 +30,8 @@ object QuickProfilesCatalog {
             whatItDoesList = listOf(
                 "Guarda primero un Backup JSON automático de tus valores originales si aún no existe.",
                 "Aplica ${VerifiedTweaksCatalog.masterProfileIds.size} ajustes verificados: BLE/Offline Find, 12 overrides sticky AdServices/Privacy Sandbox, jank/latency/lock profilers OFF, looper/binder stats OFF, logd 64 KiB, telemetría zona horaria/Autofill, GPS 30 min, táctil 250 ms y auto-restricción Android 17.",
-                "Contiene PowerInsight (#2 wakeups) y los 7 demonios ocultos con Auto-Inicio Xiaomi 10008 + netpolicy, y compila stack Bluetooth en speed-profile.",
-                "Contiene apps drenadoras con appops + 10008 + cortafuegos kernel netpolicy (protegiendo mensajería, bancos, grabador nativo y utilidades Xiaomi).",
+                "Contiene PowerInsight (#2 wakeups) y demonios ocultos con Auto-Inicio Xiaomi 10008 + netpolicy, y compila stack Bluetooth en speed-profile.",
+                "Contiene apps drenadoras con appops + 10008 + cortafuegos kernel netpolicy sin forzar cierre a apps en Dormida (deja actuar al freezer nativo y greezer).",
                 "Ejecuta fstrim y pm art cleanup para mantener la latencia del almacenamiento flash en rango óptimo."
             ),
             whatItDoesNotTouch = "NO desactiva blur visual, NO bloquea Rodea para buscar (Circle to Search), NO apaga el Asistente ni Live Caption, NO toca xmsf, Joyose/PowerKeeper/GMS ni el Grabador de Pantalla nativo.",
@@ -151,6 +151,16 @@ object MythsCatalog {
             claim = "settings put system deviceLevelList v:1,c:1,g:1",
             verdict = "CENTRO DE CONTROL GRIS",
             explanation = "No activa modo negro ni transparencia limpia: cae al respaldo de gama baja de HyperOS y vuelve gris sólido el Centro de Control."
+        ),
+        MythEntry(
+            claim = "settings put global wifi_suspend_optimizations_enabled 1",
+            verdict = "PLACEBO ANDROID 17",
+            explanation = "Clave heredada deprecada desde Android 10 y ausente en el stack Wi-Fi moderno de HyperOS 4 (solo crea una fila huérfana sin efecto)."
+        ),
+        MythEntry(
+            claim = "Updatable Game Driver (UGD) cuando SUPPORT_UGD=false / stub 8 KB",
+            verdict = "NATIVO EN /VENDOR",
+            explanation = "En POCO X7 Pro (OS4.0.2.0) SUPPORT_UGD=false y el APK GpuGameDriver es un stub vacío de 8.6 KB: Mali-G720 ya usa el driver nativo de /vendor directamente."
         )
     )
 }

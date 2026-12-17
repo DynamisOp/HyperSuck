@@ -295,10 +295,8 @@ class AppContainmentRepository(
             "com.android.htmlviewer",
             "com.android.thememanager",
             "com.miui.thirdappassistant",
-            "com.mi.healthglobal",
             "com.miui.cleaner",
             "com.miui.phrase",
-            "com.google.android.aicore",
             "com.google.android.apps.restore",
             "com.google.android.apps.setupwizard.searchselector",
             "com.android.dreams.phototable",
@@ -466,6 +464,7 @@ class AppContainmentRepository(
             }
 
             ContainmentLevel.ON_DEMAND_RARE -> buildString {
+                // Keep cached apps warm in RAM so cgroup v2 freezer & Xiaomi greezer freeze them at 0% CPU without cold-start battery spikes
                 appendLine("cmd app_hibernation set-state $p false 2>/dev/null")
                 appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
                 appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
@@ -474,7 +473,6 @@ class AppContainmentRepository(
                 }
                 appendLine("am set-standby-bucket $p rare")
                 if (uid > 0) appendLine("cmd netpolicy remove restrict-background-blacklist $uid 2>/dev/null")
-                appendLine("am force-stop $p")
             }
 
             ContainmentLevel.STRICT_RESTRICTED -> buildString {
@@ -494,7 +492,7 @@ class AppContainmentRepository(
             }
 
             ContainmentLevel.HIBERNATED -> buildString {
-                if (!item.isProtectedCritical) {
+                if (!item.isProtectedCritical && !item.isGame) {
                     appendLine("cmd app_hibernation set-state $p true 2>/dev/null")
                     appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
                     appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
@@ -550,10 +548,11 @@ class AppContainmentRepository(
                 sb.appendLine("cmd appops set $p 10008 ignore 2>/dev/null")
                 sb.appendLine("am set-standby-bucket $p restricted 2>/dev/null")
                 if (uid > 0) sb.appendLine("cmd netpolicy add restrict-background-blacklist $uid 2>/dev/null")
+                sb.appendLine("am force-stop $p 2>/dev/null")
             } else {
+                // Allow use_freezer / greezer to freeze Dormida apps in RAM without cold-start eviction
                 sb.appendLine("am set-standby-bucket $p rare 2>/dev/null")
             }
-            sb.appendLine("am force-stop $p 2>/dev/null")
         }
         // Also cold-stop unused system daemons using Android 17 stay_stopped=true + 10008
         UNUSED_SYSTEM_DAEMONS.forEach { d ->

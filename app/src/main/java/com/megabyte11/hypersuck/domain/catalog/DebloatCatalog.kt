@@ -396,15 +396,15 @@ object DebloatCatalog {
             whatItDoes = "Cliente heredado OMA DM para mensajes automáticos de configuración APN.",
             ecosystemWarning = "Ninguno; los APN ya configurados se conservan."
         ),
+
+        // ==================== YELLOW · OPTIONAL / ECOSYSTEM (72 PACKAGES) ====================
         DebloatEntry(
             packageName = "com.xiaomi.xmsfkeeper",
             name = "Vigilante XMSF (XMSF Keeper)",
-            tier = DebloatTier.SAFE,
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
             whatItDoes = "Mantiene vivo y reactiva por la fuerza el demonio push Xiaomi (com.xiaomi.xmsf).",
-            ecosystemWarning = "Corta despertadores PING de Xiaomi; FCM de Google y WhatsApp siguen igual."
+            ecosystemWarning = "Rompe: recuperación automática de MiPush / Buscar Dispositivo si usas servicios push de Xiaomi (FCM/WhatsApp/Telegram siguen igual)."
         ),
-
-        // ==================== YELLOW · OPTIONAL / ECOSYSTEM (71 PACKAGES) ====================
         DebloatEntry(
             packageName = "com.milink.service",
             name = "MiLink / HyperConnect Cast",

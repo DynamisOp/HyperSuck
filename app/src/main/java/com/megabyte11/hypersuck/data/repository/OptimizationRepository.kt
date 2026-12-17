@@ -44,6 +44,36 @@ class OptimizationRepository(
             "com.xiaomi.aiservice",
             "com.android.thememanager"
         )
+
+        private val COMPANION_SETTINGS_KEYS = listOf(
+            "global" to "smart_replies_in_notifications_flags",
+            "secure" to "voice_interaction_service",
+            "global" to "settings_enable_monitor_phantom_procs",
+            "secure" to "assist_structure_enabled",
+            "secure" to "multi_press_timeout",
+            "secure" to "upload_log_pref",
+            "secure" to "upload_debug_log_pref",
+            "secure" to "miui_bubbles_notification_switch",
+            "system" to "is_smart_fps",
+            "secure" to "auto_download",
+            "secure" to "auto_update",
+            "global" to "ambient_tilt_to_wake",
+            "global" to "ambient_touch_to_wake",
+            "secure" to "screensaver_activate_on_dock",
+            "global" to "private_dns_mode",
+            "global" to "private_dns_specifier",
+            "system" to "screen_off_timeout",
+            "system" to "user_refresh_rate",
+            "system" to "peak_refresh_rate",
+            "system" to "min_refresh_rate",
+            "global" to "updatable_driver_production_opt_in_apps",
+            "system" to "perf_proc_game_List",
+            "system" to "turbo_sched_core_app_list",
+            "global" to "angle_gl_driver_selection_pkgs",
+            "global" to "angle_gl_driver_selection_values",
+            "global" to "isExternalRamOn",
+            "system" to "locked_apps"
+        )
     }
 
     /**
@@ -76,7 +106,7 @@ class OptimizationRepository(
             echo "persist.traced.enable=${'$'}(getprop persist.traced.enable)"
             echo "persist.log.tag=${'$'}(getprop persist.log.tag)"
             echo "<<<SHELL>>>"
-            echo "looper_binder_stats=${'$'}(if [ \"${'$'}(dumpsys looper_stats 2>/dev/null | wc -l)\" -le 4 ]; then echo off; else echo on; fi)"
+            echo "looper_binder_stats=${'$'}(_lc=${'$'}(dumpsys looper_stats 2>/dev/null | wc -l); _bc=${'$'}(dumpsys binder_calls_stats 2>/dev/null | wc -l); if [ \"${'$'}_lc\" -ge 1 ] && [ \"${'$'}_lc\" -le 4 ] && [ \"${'$'}_bc\" -ge 1 ] && [ \"${'$'}_bc\" -le 7 ]; then echo off; else echo on; fi)"
             echo "logd_buffer_64k=${'$'}(if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi)"
             echo "com.android.bluetooth=${'$'}(if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi)"
             echo "<<<APPOPS>>>"
@@ -172,6 +202,9 @@ class OptimizationRepository(
             }
             if (cmd != null) sb.appendLine("echo \"${t.id}=\$($cmd)\"")
         }
+        COMPANION_SETTINGS_KEYS.forEach { (table, key) ->
+            sb.appendLine("echo \"cmp:$table:$key=\$(settings get $table $key)\"")
+        }
         val res = shell.exec(sb.toString())
         val raw = res.stdout.lines().filter { it.contains("=") }.associate {
             val i = it.indexOf('=')
@@ -188,6 +221,12 @@ class OptimizationRepository(
                     dcMap["${t.namespace}:${t.key}"] = v
                 TweakBackend.SYSPROP -> propMap[t.key] = v
                 TweakBackend.DOZE_REMOVE, TweakBackend.APPOPS_CONTAIN, TweakBackend.SHELL_ACTION -> Unit
+            }
+        }
+        COMPANION_SETTINGS_KEYS.forEach { (table, key) ->
+            val compound = "$table:$key"
+            if (!settingsMap.containsKey(compound)) {
+                settingsMap[compound] = raw["cmp:$compound"]
             }
         }
 
@@ -235,7 +274,7 @@ class OptimizationRepository(
             TweakBackend.APPOPS_CONTAIN ->
                 "cmd appops get ${t.key} RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -qE 'ignore|deny' && echo contained || echo allowed"
             TweakBackend.SHELL_ACTION -> when (t.key) {
-                "looper_binder_stats" -> "if [ \"\$(dumpsys looper_stats 2>/dev/null | wc -l)\" -le 4 ]; then echo off; else echo on; fi"
+                "looper_binder_stats" -> "_lc=\$(dumpsys looper_stats 2>/dev/null | wc -l); _bc=\$(dumpsys binder_calls_stats 2>/dev/null | wc -l); if [ \"\$_lc\" -ge 1 ] && [ \"\$_lc\" -le 4 ] && [ \"\$_bc\" -ge 1 ] && [ \"\$_bc\" -le 7 ]; then echo off; else echo on; fi"
                 "logd_buffer_64k" -> "if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi"
                 "com.android.bluetooth" -> "if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi"
                 else -> "echo unknown"
@@ -319,11 +358,16 @@ class OptimizationRepository(
             }
             count++
         }
+        val overrideCompoundKeys = VerifiedTweaksCatalog.allTweaks
+            .filter { it.backend == TweakBackend.DEVICE_CONFIG_OVERRIDE }
+            .map { "${it.namespace}:${it.key}" }
+            .toSet()
+
         snap.deviceConfigValues.forEach { (compoundKey, value) ->
             val ns = compoundKey.substringBefore(":")
             val key = compoundKey.substringAfter(":")
             sb.appendLine("cmd device_config clear_override $ns $key 2>/dev/null")
-            if (!value.isNullOrBlank() && value != "null") {
+            if (compoundKey !in overrideCompoundKeys && !value.isNullOrBlank() && value != "null") {
                 sb.appendLine("cmd device_config put $ns $key '$value'")
                 count++
             }
@@ -344,15 +388,23 @@ class OptimizationRepository(
         ).forEach { (ns, flag) ->
             sb.appendLine("cmd device_config clear_override $ns $flag 2>/dev/null")
         }
-        sb.appendLine("settings delete global smart_replies_in_notifications_flags 2>/dev/null")
-        sb.appendLine("settings put secure voice_interaction_service 'com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService'")
-        // Restore contained system daemons to default allow + active + remove netpolicy
+        // Only fall back for legacy backups lacking these companion keys
+        if (!snap.settingsValues.containsKey("global:smart_replies_in_notifications_flags")) {
+            sb.appendLine("_cur_sr=\$(settings get global smart_replies_in_notifications_flags 2>/dev/null)")
+            sb.appendLine("if echo \"\$_cur_sr\" | grep -q 'enabled=false'; then settings put global smart_replies_in_notifications_flags \"\$(echo \"\$_cur_sr\" | sed 's/enabled=false/enabled=true/g')\"; fi")
+        }
+        if (!snap.settingsValues.containsKey("secure:voice_interaction_service") &&
+            snap.settingsValues["secure:assistant"].isNullOrBlank()
+        ) {
+            sb.appendLine("settings put secure voice_interaction_service 'com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService'")
+        }
+        // Restore all contained system daemons + UNUSED_SYSTEM_DAEMONS to default allow + active + remove netpolicy
         (listOf(
             "com.xiaomi.xmsf",
             "com.miui.powerinsight",
             "com.google.android.as",
             "com.google.android.as.oss"
-        ) + HIDDEN_DAEMONS_LIST).distinct().forEach { pkg ->
+        ) + HIDDEN_DAEMONS_LIST + AppContainmentRepository.UNUSED_SYSTEM_DAEMONS).distinct().forEach { pkg ->
             sb.appendLine("cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow 2>/dev/null")
             sb.appendLine("cmd appops set $pkg WAKE_LOCK allow 2>/dev/null")
             sb.appendLine("cmd appops set $pkg 10008 allow 2>/dev/null")
@@ -361,10 +413,13 @@ class OptimizationRepository(
             sb.appendLine("_uid=\$(dumpsys package $pkg 2>/dev/null | grep -m1 -oE '(userId|appId)=[0-9]+' | sed 's/.*=//')")
             sb.appendLine("if [ -n \"\$_uid\" ]; then cmd netpolicy remove restrict-background-blacklist \"\$_uid\" 2>/dev/null; fi")
         }
-        sb.appendLine("cmd deviceidle whitelist +com.xiaomi.xmsf 2>/dev/null")
+        listOf("com.xiaomi.xmsf", "com.xiaomi.discover", "com.milink.service", "com.xiaomi.aicr").forEach { pkg ->
+            sb.appendLine("cmd deviceidle whitelist +$pkg 2>/dev/null")
+        }
+        sb.appendLine("cmd power set-fixed-performance-mode-enabled false 2>/dev/null")
         sb.appendLine("cmd looper_stats enable 2>/dev/null")
         sb.appendLine("dumpsys binder_calls_stats --enable 2>/dev/null")
-        sb.appendLine("logcat -G 256K 2>/dev/null")
+        sb.appendLine("logcat -G 4M 2>/dev/null")
         snap.propValues.forEach { (key, value) ->
             if (!value.isNullOrBlank()) {
                 sb.appendLine("setprop $key '$value'")
@@ -405,10 +460,19 @@ class OptimizationRepository(
                 }
             }
             "smart_replies_off" -> {
+                sb.appendLine("_cur_sr=\$(settings get global smart_replies_in_notifications_flags 2>/dev/null)")
                 if (enableOptimized) {
-                    sb.appendLine("settings put global smart_replies_in_notifications_flags enabled=false")
+                    sb.appendLine("if [ -z \"\$_cur_sr\" ] || [ \"\$_cur_sr\" = \"null\" ]; then")
+                    sb.appendLine("  settings put global smart_replies_in_notifications_flags 'enabled=false'")
+                    sb.appendLine("elif echo \"\$_cur_sr\" | grep -q 'enabled='; then")
+                    sb.appendLine("  settings put global smart_replies_in_notifications_flags \"\$(echo \"\$_cur_sr\" | sed 's/enabled=true/enabled=false/g')\"")
+                    sb.appendLine("else")
+                    sb.appendLine("  settings put global smart_replies_in_notifications_flags \"enabled=false,\$_cur_sr\"")
+                    sb.appendLine("fi")
                 } else {
-                    sb.appendLine("settings delete global smart_replies_in_notifications_flags 2>/dev/null")
+                    sb.appendLine("if echo \"\$_cur_sr\" | grep -q 'enabled='; then")
+                    sb.appendLine("  settings put global smart_replies_in_notifications_flags \"\$(echo \"\$_cur_sr\" | sed 's/enabled=false/enabled=true/g')\"")
+                    sb.appendLine("fi")
                 }
             }
             "disable_digital_assistant" -> {
@@ -429,7 +493,6 @@ class OptimizationRepository(
             }
             "security_reports" -> {
                 val v = if (enableOptimized) "0" else "1"
-                sb.appendLine("settings put system send_security_reports $v")
                 sb.appendLine("settings put secure upload_log_pref $v")
                 sb.appendLine("settings put secure upload_debug_log_pref $v")
             }
@@ -543,7 +606,7 @@ class OptimizationRepository(
                     dumpsys binder_calls_stats --enable
                     """.trimIndent()
                 }
-                "logd_buffer_64k" -> if (enableOptimized) "logcat -G 64K" else "logcat -G 256K"
+                "logd_buffer_64k" -> if (enableOptimized) "logcat -G 64K" else "logcat -G 4M"
                 "com.android.bluetooth" -> if (enableOptimized) {
                     "cmd package compile -m speed-profile com.android.bluetooth"
                 } else {

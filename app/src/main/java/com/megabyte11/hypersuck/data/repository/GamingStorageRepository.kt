@@ -29,6 +29,9 @@ class GamingStorageRepository(
         val optInRaw = shell.exec("settings get global updatable_driver_production_opt_in_apps").stdout
         val optInSet = optInRaw.split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toSet()
 
+        val perfProcSet = shell.exec("settings get system perf_proc_game_List").stdout
+            .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toSet()
+
         val turboSet = shell.exec("settings get system turbo_sched_core_app_list").stdout
             .split(",", ":").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toSet()
 
@@ -83,7 +86,7 @@ class GamingStorageRepository(
             GameEntry(
                 packageName = p,
                 label = pm.getApplicationLabel(app).toString(),
-                mtkDriverEnabled = p in optInSet,
+                mtkDriverEnabled = p in perfProcSet,
                 angleEnabled = p in angleEnabledSet,
                 gameMode = modeMap[p] ?: "standard",
                 downscaleInfo = downscaleLabel,
@@ -94,62 +97,67 @@ class GamingStorageRepository(
     }
 
     suspend fun toggleMtkGameDriver(packageName: String, enable: Boolean): Boolean {
-        val drvPkg = shell.exec("getprop ro.gfx.driver.0").stdout.trim().ifBlank { "ro.gfx.driver.0" }
+        val ugdSupported = shell.exec("settings get global SUPPORT_UGD").stdout.trim() == "true"
         val current = shell.exec("settings get global updatable_driver_production_opt_in_apps").stdout
             .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toMutableSet()
         if (enable) current.add(packageName) else current.remove(packageName)
         val joined = current.joinToString(",")
-        val ok = shell.exec("settings put global updatable_driver_production_opt_in_apps '$joined'").isSuccess
-        if (enable) {
-            syncPerfProcGameList(listOf(packageName))
-            syncTurboSchedCoreAppList(listOf(packageName))
-        }
-        DebugLogger.ok("Gaming", "$drvPkg $packageName -> enable=$enable (ok=$ok)")
+        val ok = if (ugdSupported || current.isNotEmpty() || !enable) {
+            shell.exec("settings put global updatable_driver_production_opt_in_apps '$joined'").isSuccess
+        } else true
+        syncPerfProcGameList(listOf(packageName), remove = !enable)
+        DebugLogger.ok("Gaming", "GameProtect $packageName -> enable=$enable ugd=$ugdSupported (ok=$ok)")
         return ok
     }
 
     suspend fun enableMtkGameDriverForAll(packages: List<String>): Boolean {
-        val joined = packages.distinct().joinToString(",")
-        val ok = shell.exec("settings put global updatable_driver_production_opt_in_apps '$joined'").isSuccess
-        syncPerfProcGameList(packages)
-        syncTurboSchedCoreAppList(packages)
+        val ugdSupported = shell.exec("settings get global SUPPORT_UGD").stdout.trim() == "true"
+        val ok = if (ugdSupported) {
+            val existing = shell.exec("settings get global updatable_driver_production_opt_in_apps").stdout
+                .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toMutableSet()
+            existing.addAll(packages)
+            shell.exec("settings put global updatable_driver_production_opt_in_apps '${existing.joinToString(",")}'").isSuccess
+        } else {
+            true
+        }
+        syncPerfProcGameList(packages, remove = false)
+        cleanTurboSchedBloatOnly()
         return ok
     }
 
     /**
-     * Injects installed games/emulators into HyperOS native perf_proc_game_List
-     * (preserving existing stock entries) so perf_shielder_Proc protects them during gameplay.
+     * Adds or removes installed games/emulators in HyperOS native perf_proc_game_List
+     * (preserving existing stock entries) without colliding with fpsgo/magt v3.
      */
-    private suspend fun syncPerfProcGameList(packages: List<String>) {
+    private suspend fun syncPerfProcGameList(packages: List<String>, remove: Boolean = false) {
         if (packages.isEmpty()) return
         val existing = shell.exec("settings get system perf_proc_game_List").stdout
             .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toMutableList()
-        packages.forEach { pkg ->
-            if (pkg !in existing) existing.add(pkg)
+        if (remove) {
+            existing.removeAll(packages.toSet())
+        } else {
+            packages.forEach { pkg ->
+                if (pkg !in existing) existing.add(pkg)
+            }
         }
         val joined = existing.joinToString(",")
         shell.exec("settings put system perf_proc_game_List '$joined'")
-        DebugLogger.ok("Gaming", "perf_proc_game_List sincronizado (${existing.size} juegos protegidos)")
+        DebugLogger.ok("Gaming", "perf_proc_game_List sincronizado (${existing.size} juegos, remove=$remove)")
     }
 
     /**
-     * Cleans commercial bloatware from system.turbo_sched_core_app_list and injects user's games
-     * so TurboSched v2 assigns prime/big cores cleanly (configure-once, zero Game Launcher).
+     * Cleans only commercial bloatware from system.turbo_sched_core_app_list while leaving
+     * TurboSched v2 dedicated to Top-20 interactive UI apps (never injects heavy games).
      */
-    private suspend fun syncTurboSchedCoreAppList(packages: List<String>) {
-        if (packages.isEmpty()) return
+    private suspend fun cleanTurboSchedBloatOnly() {
         val raw = shell.exec("settings get system turbo_sched_core_app_list").stdout.trim()
         val sep = if (raw.contains(":")) ":" else ","
         val cleaned = raw.split(",", ":")
             .map { it.trim() }
             .filter { it.isNotBlank() && it != "null" && it !in TURBO_SCHED_BLOAT }
-            .toMutableList()
-        packages.forEach { pkg ->
-            if (pkg !in cleaned) cleaned.add(pkg)
-        }
         val joined = cleaned.joinToString(sep)
         shell.exec("settings put system turbo_sched_core_app_list '$joined'")
-        DebugLogger.ok("Gaming", "turbo_sched_core_app_list limpio e inyectado (${cleaned.size} paquetes)")
+        DebugLogger.ok("Gaming", "turbo_sched_core_app_list purgado sin mezclar juegos (${cleaned.size} apps UI)")
     }
 
     suspend fun toggleFixedPerformanceMode(enable: Boolean): Boolean {
@@ -191,13 +199,21 @@ class GamingStorageRepository(
     }
 
     suspend fun applyCmdGameProfile(packageName: String, downscale: String, fps: Int): Pair<Boolean, String> {
+        if (downscale == "disable" && fps >= 120) {
+            // Clear Mode 4 interventions completely so fpsgo / magt v3 / ADPF run 100% natively
+            val res = shell.exec("cmd game reset $packageName && cmd game mode standard $packageName")
+            if (!res.isSuccess && res.exitCode == 255) {
+                return false to "Esta app no declara categoría de juego en Android; cmd game solo aplica a juegos oficiales."
+            }
+            return res.isSuccess to "Restaurado a Nativo 100 % (sin intervención cmd game)."
+        }
         val dsArg = if (downscale == "disable") "--downscale disable" else "--downscale $downscale"
         val res = shell.exec("cmd game set --mode 4 $dsArg --fps $fps $packageName")
         if (!res.isSuccess && res.exitCode == 255) {
             return false to "Esta app no declara categoría de juego en Android; cmd game solo aplica a juegos oficiales."
         }
         return res.isSuccess to res.combinedOutput.ifBlank {
-            if (downscale == "disable") "Restaurado a Nativo 100 %." else "Perfil aplicado ($downscale · $fps FPS)."
+            "Perfil aplicado ($downscale · $fps FPS)."
         }
     }
 

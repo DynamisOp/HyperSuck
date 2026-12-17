@@ -372,19 +372,6 @@ object VerifiedTweaksCatalog {
             defaultValue = "600000",
             warningNote = "Afecta: rastreo GPS continuo en apps cerradas (tipo Life360)"
         ),
-        TweakItem(
-            id = "wifi_suspend_opt",
-            title = "Suspensión Inteligente de Wi-Fi",
-            shortDesc = "Reduce consumo de la radio Wi-Fi cuando la pantalla está apagada.",
-            detailedInfo = "Pone global.wifi_suspend_optimizations_enabled=1. Verificado persistente tras reinicio en HyperOS 4.",
-            impactNote = "Ahorra batería en reposo sin cortar notificaciones ni descargas activas.",
-            revertNote = "Desactivar restaura valor 0.",
-            category = TweakCategory.NETWORK_DNS,
-            backend = TweakBackend.SETTINGS_GLOBAL,
-            key = "wifi_suspend_optimizations_enabled",
-            optimizedValue = "1",
-            defaultValue = "0"
-        ),
 
         // ==================== 3. TELEMETRY, LOGS & AI ====================
         TweakItem(
@@ -689,13 +676,14 @@ object VerifiedTweaksCatalog {
             shortDesc = "Baja la memoria reservada para historial de logs de ~8.3 MB a 256 KB.",
             detailedInfo = "Ejecuta 'logcat -G 64K'. Verificado en HyperOS 4: libera ~8 MiB permanentes en memoria y reduce retención en logd. Se re-aplica en Post-Reinicio.",
             impactNote = "Uso diario 100 % idéntico. Solo acorta el historial de logcat para depuración.",
-            revertNote = "Desactivar restaura búfer de 256 KiB (o reinicia).",
+            revertNote = "Desactivar restaura búfer de 4 MiB (o reinicia).",
             category = TweakCategory.TELEMETRY_AI,
             backend = TweakBackend.SHELL_ACTION,
             key = "logd_buffer_64k",
             optimizedValue = "64k",
             defaultValue = "default",
-            resetsOnReboot = true
+            resetsOnReboot = true,
+            warningNote = "Acorta historial de logcat para depurar errores"
         ),
         TweakItem(
             id = "smart_replies_off",
@@ -838,15 +826,17 @@ object VerifiedTweaksCatalog {
         TweakItem(
             id = "settings_preload_off",
             title = "Evitar Precarga en RAM de Ajustes",
-            shortDesc = "Impide que HyperOS precargue pantallas de Ajustes sin abrirlas.",
-            detailedInfo = "Pone global.0#settings_preload_feature=0. Verificado en POCO X7 Pro.",
-            impactNote = "Ajustes abre normal al tocarlo sin consumir RAM previa.",
-            revertNote = "Desactivar restaura valor 1.",
+            shortDesc = "Impide que HyperOS precargue Ajustes frente a Memory Preloading (miui_sptm).",
+            detailedInfo = "Pone global.0#settings_preload_feature=0. En equipos de 12 GB RAM conviene mantenerlo activado por defecto (valor 1) para apertura instantánea de Ajustes.",
+            impactNote = "Opcional: solo útil si buscas ahorrar ~15–25 MB en dispositivos de ≤8 GB RAM.",
+            revertNote = "Desactivar restaura valor 1 (stock).",
             category = TweakCategory.DISPLAY_UX,
             backend = TweakBackend.SETTINGS_GLOBAL,
             key = "0#settings_preload_feature",
             optimizedValue = "0",
-            defaultValue = "1"
+            defaultValue = "1",
+            warningNote = "Choca con Memory Preloading (miui_sptm): solo útil en ≤8 GB RAM; déjalo OFF en 12 GB",
+            includeInMasterProfile = false
         ),
         TweakItem(
             id = "disable_window_blurs",

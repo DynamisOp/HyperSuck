@@ -117,9 +117,9 @@ fun GamingLabScreen(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MiniStackTile(
                         label = "Driver GPU",
-                        value = if (joy.mtkGameDriverInstalled) "Listo" else "Stock",
+                        value = if (joy.mtkGameDriverInstalled) "UGD Activo" else "Nativo /vendor",
                         icon = Icons.Rounded.GraphicEq,
-                        accent = if (joy.mtkGameDriverInstalled) ObsidianColors.VioletCyber else ObsidianColors.AmberWarn,
+                        accent = if (joy.mtkGameDriverInstalled) ObsidianColors.VioletCyber else ObsidianColors.EmeraldCool,
                         modifier = Modifier.weight(1f)
                     )
                     MiniStackTile(
@@ -145,9 +145,9 @@ fun GamingLabScreen(
                     LeadingIconBadge(icon = Icons.Rounded.RocketLaunch, accent = ObsidianColors.VioletCyber, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Driver Gráfico + Lista Juegos + TurboSched", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                        Text("Protección RAM Juegos + Limpiar TurboSched", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                         Text(
-                            "Activa driver GPU, protección en RAM y núcleos rápidos",
+                            "Protege tus juegos en RAM y limpia bloatware de TurboSched",
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -156,10 +156,10 @@ fun GamingLabScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Inyección Única Gaming (Cero Game Launcher)",
-                                whatItDoes = "Sincroniza 3 listas nativas en 1 toque:\n• Driver Gráfico (global.updatable_driver_production_opt_in_apps → ${joy.gfxDriverPackage.ifBlank { "ro.gfx.driver.0" }}): usa el driver GPU dedicado de tu procesador.\n• Protección en RAM (system.perf_proc_game_List): marca tus juegos para que HyperOS no los cierre en segundo plano.\n• Núcleos rápidos (system.turbo_sched_core_app_list): quita bloatware (AliExpress, Shein, WPS) y asigna núcleos rápidos de TurboSched v2 a tus juegos.",
+                                title = "Protección RAM Juegos (Cero Game Launcher)",
+                                whatItDoes = "• Protección en RAM (system.perf_proc_game_List): registra tus juegos para que HyperOS no los mate en segundo plano.\n• Limpieza TurboSched v2 (system.turbo_sched_core_app_list): purga bloatware comercial (AliExpress, Shein, WPS) dejando TurboSched v2 libre para apps UI sin chocar con FPSGO/MAGT v3.\n• Driver GPU: ${if (joy.mtkGameDriverInstalled) "activa el paquete UGD detectado" else "tu ROM usa driver Mali nativo en /vendor (SUPPORT_UGD=false)"}.",
                                 whatItAffects = "Se configura una sola vez y queda guardado en el sistema: HyperSuck NO intercepta el lanzamiento de juegos ni corre en segundo plano.",
-                                howToRevert = "Apaga el interruptor 'Driver Gráfico' en cualquier juego."
+                                howToRevert = "Apaga el interruptor en cualquier juego."
                             )
                         )
                     })
@@ -329,7 +329,7 @@ fun GamingLabScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Driver Gráfico (Opt-In)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text("Protección RAM + Opt-In", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         ObsidianGlowSwitch(
                             checked = game.mtkDriverEnabled,
                             enabled = connected && !state.isBusy,

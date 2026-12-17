@@ -353,6 +353,10 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
 
     fun setAppContainment(item: AppContainmentItem, level: ContainmentLevel) =
         runBusy("Aplicando ${level.label} a ${item.label}...", celebrate = true) {
+            if (item.isGame && level == ContainmentLevel.HIBERNATED) {
+                _snackbar.tryEmit("Los juegos no se hibernan para evitar borrar cachés y shaders.")
+                return@runBusy
+            }
             val updatedItem = app.containmentRepository.applyContainment(item, level)
             _state.update { cur ->
                 cur.copy(
@@ -389,12 +393,12 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _snackbar.tryEmit("${game.label}: Driver MediaTek ${if (enable) "activado" else "desactivado"}.")
     }
 
-    fun enableMtkDriverAllGames() = runBusy("Inyectando driver + perf_proc + TurboSched...", celebrate = true) {
+    fun enableMtkDriverAllGames() = runBusy("Sincronizando perf_proc y limpiando TurboSched...", celebrate = true) {
         val games = _state.value.gamesList.ifEmpty { app.gamingStorageRepository.loadGames() }
         app.gamingStorageRepository.enableMtkGameDriverForAll(games.map { it.packageName })
         val updated = app.gamingStorageRepository.loadGames()
         _state.update { it.copy(gamesList = updated) }
-        _snackbar.tryEmit("Driver gráfico + perf_proc + TurboSched sincronizados en ${updated.size} títulos.")
+        _snackbar.tryEmit("Protección en RAM y limpieza TurboSched sincronizadas en ${updated.size} títulos.")
     }
 
     fun toggleFixedPerformanceMode(enable: Boolean) = runBusy(

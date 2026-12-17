@@ -136,16 +136,20 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
             echo "FPSGO=${'$'}(getprop init.svc.fpsgo)"
             echo "MAGT=${'$'}(getprop ro.vendor.magt.mtk_magt_version)"
             echo "TURBO=${'$'}(getprop persist.sys.turbosched.enable_v2)"
+            UGD_SUP=${'$'}(settings get global SUPPORT_UGD)
             GFX_DRV=${'$'}(getprop ro.gfx.driver.0)
             INSTALLED_DRV=${'$'}(pm list packages -a 2>/dev/null | grep -m1 -i 'gamedriver' | sed 's/package://')
-            if [ -n "${'$'}INSTALLED_DRV" ]; then
-              echo "GFX_DRV=${'$'}INSTALLED_DRV"
-              echo "MTK_DRV=1"
-            elif [ -n "${'$'}GFX_DRV" ] && (pm list packages -a "${'$'}GFX_DRV" 2>/dev/null | grep -q "${'$'}GFX_DRV" || dumpsys package "${'$'}GFX_DRV" 2>/dev/null | grep -q 'Package \['); then
-              echo "GFX_DRV=${'$'}GFX_DRV"
+            DRV_APK=${'$'}(if [ -n "${'$'}INSTALLED_DRV" ]; then dumpsys package "${'$'}INSTALLED_DRV" 2>/dev/null | grep -m1 'codePath=' | sed 's/.*codePath=//'; fi)
+            DRV_BYTES=0
+            if [ -n "${'$'}DRV_APK" ]; then
+              REAL_APK=${'$'}(find "${'$'}DRV_APK" -maxdepth 1 -name '*.apk' 2>/dev/null | head -n1)
+              if [ -n "${'$'}REAL_APK" ]; then DRV_BYTES=${'$'}(wc -c < "${'$'}REAL_APK" 2>/dev/null || echo 0); fi
+            fi
+            if [ "${'$'}UGD_SUP" = "true" ] && [ "${'$'}DRV_BYTES" -gt 65536 ]; then
+              echo "GFX_DRV=${'$'}{INSTALLED_DRV:-${'$'}GFX_DRV}"
               echo "MTK_DRV=1"
             else
-              echo "GFX_DRV=${'$'}GFX_DRV"
+              echo "GFX_DRV=Nativo (/vendor)"
               echo "MTK_DRV=0"
             fi
             echo "ANGLE=${'$'}(pm list packages com.android.angle | grep -c angle)"
