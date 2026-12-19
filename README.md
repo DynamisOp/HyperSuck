@@ -4,10 +4,10 @@
 
 <br /><br />
 
-[![Download Latest Version](https://img.shields.io/badge/DOWNLOAD_APK-RELEASES-00C896?style=for-the-badge&logo=android&logoColor=white)](https://github.com/megabyte11/HyperSuck/releases/latest)
+[![Download Latest Version](https://img.shields.io/badge/DOWNLOAD_APK-RELEASES-00C896?style=for-the-badge&logo=android&logoColor=white)](https://github.com/DynamisOp/HyperSuck/releases/latest)
 [![Requires Shizuku](https://img.shields.io/badge/NO_ROOT-SHIZUKU-3B82F6?style=for-the-badge&logo=shield&logoColor=white)](https://shizuku.rikka.app/)
-[![GitHub Release](https://img.shields.io/github/v/release/megabyte11/HyperSuck?include_prereleases&style=for-the-badge&label=VERSION&color=7C4DFF)](https://github.com/megabyte11/HyperSuck/releases)
-[![CI Build](https://img.shields.io/github/actions/workflow/status/megabyte11/HyperSuck/build-apk.yml?style=for-the-badge&label=BUILD&logo=githubactions&logoColor=white)](https://github.com/megabyte11/HyperSuck/actions)
+[![GitHub Release](https://img.shields.io/github/v/release/DynamisOp/HyperSuck?include_prereleases&style=for-the-badge&label=VERSION&color=7C4DFF)](https://github.com/DynamisOp/HyperSuck/releases)
+[![CI Build](https://img.shields.io/github/actions/workflow/status/DynamisOp/HyperSuck/build-apk.yml?style=for-the-badge&label=BUILD&logo=githubactions&logoColor=white)](https://github.com/DynamisOp/HyperSuck/actions)
 
 <br />
 
@@ -129,7 +129,7 @@ HyperOS comes loaded with passive BLE scanning, background telemetry, preinstall
    - Enable *Developer options* → *Wireless debugging* and follow the 2 steps inside the Shizuku app until it shows **"Shizuku is running"**.
    - *(On Xiaomi/POCO, also enable **"USB debugging (Security settings)"** if the system asks for it).*
 3. **Download and install HyperSuck:**
-   - Go to the [**Releases**](https://github.com/megabyte11/HyperSuck/releases/latest) tab and download **`HyperSuck-vX.X.X.apk`** (~3 MB).
+   - Go to the [**Releases**](https://github.com/DynamisOp/HyperSuck/releases/latest) tab and download **`HyperSuck-vX.X.X.apk`** (~3 MB).
 4. **Connect, optimize, and close Shizuku:**
    - Open HyperSuck, tap **Connect Shizuku**, grant permission, review the changes you want to apply, and you're done. If you prefer, you can disconnect Shizuku right afterward.
 
@@ -164,7 +164,7 @@ Before applying your first tweak, HyperSuck automatically saves your original va
 <details>
 <summary><strong>How do I update to a new version without losing my backup?</strong></summary>
 <br />
-All official releases on <a href="https://github.com/megabyte11/HyperSuck/releases">Releases</a> use a permanent signing key: simply download the new APK and install it over your current version.
+All official releases on <a href="https://github.com/DynamisOp/HyperSuck/releases">Releases</a> use a permanent signing key: simply download the new APK and install it over your current version.
 </details>
 
 ---
@@ -172,7 +172,7 @@ All official releases on <a href="https://github.com/megabyte11/HyperSuck/releas
 ## 🛠️ Build from source
 
 ```bash
-git clone https://github.com/megabyte11/HyperSuck.git
+git clone https://github.com/DynamisOp/HyperSuck.git
 cd HyperSuck
 gradle :app:assembleRelease
 ```

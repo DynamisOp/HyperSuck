@@ -10,8 +10,8 @@ import java.net.URL
 
 object UpdateChecker {
 
-    private const val RELEASES_LIST_API = "https://api.github.com/repos/megabyte11/HyperSuck/releases?per_page=3"
-    private const val FALLBACK_RELEASE_URL = "https://github.com/megabyte11/HyperSuck/releases/latest"
+    private const val RELEASES_LIST_API = "https://api.github.com/repos/DynamisOp/HyperSuck/releases?per_page=3"
+    private const val FALLBACK_RELEASE_URL = "https://github.com/DynamisOp/HyperSuck/releases/latest"
 
     /**
      * Lightweight 1-shot release check (5 s timeout, 0 % background work).
