@@ -63,8 +63,8 @@ fun MaintenanceScreen(
         item {
             SectionHeader(
                 icon = Icons.Rounded.Storage,
-                title = "Disco y Mantenimiento",
-                subtitle = "Salud ${tel.storageType}, limpieza ART y compilación rápida",
+                title = "Storage & Maintenance",
+                subtitle = "${tel.storageType} health, ART cleanup, and fast compilation",
                 accent = ObsidianColors.AmberWarn
             )
         }
@@ -73,37 +73,37 @@ fun MaintenanceScreen(
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CompactHealthTile(
-                    title = "Latencia UFS",
+                    title = "UFS Latency",
                     value = if (tel.ufsLatencyMs >= 0) "${tel.ufsLatencyMs} ms" else "-- ms",
-                    badge = if (tel.ufsLatencyMs in 0..3) "Óptimo" else "Revisar",
+                    badge = if (tel.ufsLatencyMs in 0..3) "Optimal" else "Check",
                     icon = Icons.Rounded.Speed,
                     accent = ObsidianColors.EmeraldCool,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Latencia ${tel.storageType}",
-                                whatItDoes = "Mide la velocidad real de escritura del chip flash. 1–2 ms es el nivel óptimo.",
-                                whatItAffects = "Si sube de 4 ms, ejecuta la limpieza ${tel.storageType} + TRIM de abajo.",
-                                howToRevert = "Solo lectura informativa."
+                                title = "${tel.storageType} Latency",
+                                whatItDoes = "Measures real write latency of the flash chip. 1–2 ms is optimal.",
+                                whatItAffects = "If it exceeds 4 ms, run the ${tel.storageType} + TRIM cleanup below.",
+                                howToRevert = "Read-only informational metric."
                             )
                         )
                     }
                 )
                 CompactHealthTile(
-                    title = "Espacio Libre",
+                    title = "Free Space",
                     value = if (tel.dataFreePercent >= 0) "${tel.dataFreePercent}%" else "--%",
-                    badge = if (tel.batteryHealthPercent > 0) "Bat ${tel.batteryHealthPercent}%" else "Almacenamiento",
+                    badge = if (tel.batteryHealthPercent > 0) "Bat ${tel.batteryHealthPercent}%" else "Storage",
                     icon = Icons.Rounded.DiscFull,
                     accent = ObsidianColors.CyanNeon,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Espacio y Batería",
-                                whatItDoes = "Espacio libre en /data y salud de batería reportada (${if (tel.batteryHealthPercent > 0) "${tel.batteryHealthPercent}%" else "N/A"}).",
-                                whatItAffects = "Mantener >20% libre mantiene el almacenamiento ${tel.storageType} al máximo rendimiento.",
-                                howToRevert = "Solo lectura."
+                                title = "Space & Battery",
+                                whatItDoes = "Free space on /data and reported battery health (${if (tel.batteryHealthPercent > 0) "${tel.batteryHealthPercent}%" else "N/A"}).",
+                                whatItAffects = "Keeping >20% free maintains peak ${tel.storageType} storage performance.",
+                                howToRevert = "Read-only."
                             )
                         )
                     }
@@ -114,9 +114,9 @@ fun MaintenanceScreen(
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CompactHealthTile(
-                    title = "RAM Virtual",
-                    value = if (tel.isMemoryExtensionOn) "Activa" else "Apagada",
-                    badge = if (tel.isMemoryExtensionOn) "Toca para apagar" else "Óptimo ✓",
+                    title = "Virtual RAM",
+                    value = if (tel.isMemoryExtensionOn) "On" else "Off",
+                    badge = if (tel.isMemoryExtensionOn) "Tap to turn off" else "Optimal ✓",
                     icon = Icons.Rounded.Memory,
                     accent = if (tel.isMemoryExtensionOn) ObsidianColors.CoralDanger else ObsidianColors.EmeraldCool,
                     modifier = Modifier.weight(1f),
@@ -126,19 +126,19 @@ fun MaintenanceScreen(
                         } else {
                             onShowInfo(
                                 InfoDialogContent(
-                                    title = "Extensión de Memoria (RAM Virtual ${tel.storageType})",
-                                    whatItDoes = "Evita escribir swap en el chip ${tel.storageType}. Con ${if (tel.memTotalMb > 0) "${(tel.memTotalMb + 512) / 1024} GB" else "la RAM física"} + ZRAM no suele necesitarse swap en disco.",
-                                    whatItAffects = "Menor desgaste del almacenamiento y menos micro-tirones.",
-                                    howToRevert = "Ajustes > Ajustes adicionales > Extensión de memoria."
+                                    title = "Memory Extension (Virtual ${tel.storageType} RAM)",
+                                    whatItDoes = "Prevents writing swap onto the ${tel.storageType} flash chip. With ${if (tel.memTotalMb > 0) "${(tel.memTotalMb + 512) / 1024} GB" else "physical RAM"} + ZRAM, disk swap is usually unnecessary.",
+                                    whatItAffects = "Less storage wear and fewer micro-stutters.",
+                                    howToRevert = "Settings > Additional settings > Memory extension."
                                 )
                             )
                         }
                     }
                 )
                 CompactHealthTile(
-                    title = "Usuario 999",
-                    value = if (tel.hasGhostUser999) "Detectado" else "Limpio",
-                    badge = if (tel.hasGhostUser999) "Toca para quitar" else "Sin residuos ✓",
+                    title = "User 999",
+                    value = if (tel.hasGhostUser999) "Detected" else "Clean",
+                    badge = if (tel.hasGhostUser999) "Tap to remove" else "No leftovers ✓",
                     icon = Icons.Rounded.PersonOff,
                     accent = if (tel.hasGhostUser999) ObsidianColors.AmberWarn else ObsidianColors.EmeraldCool,
                     modifier = Modifier.weight(1f),
@@ -148,10 +148,10 @@ fun MaintenanceScreen(
                         } else {
                             onShowInfo(
                                 InfoDialogContent(
-                                    title = "Usuario Fantasma 999 (Apps Duales)",
-                                    whatItDoes = "Detecta residuos del perfil oculto 999 que HyperOS deja tras borrar aplicaciones duales.",
-                                    whatItAffects = "Quítalo solo si no usas ninguna app dual activa.",
-                                    howToRevert = "Se recrea automáticamente si vuelves a activar Apps Duales."
+                                    title = "Ghost User 999 (Dual Apps)",
+                                    whatItDoes = "Detects leftovers of the hidden profile 999 that HyperOS keeps after removing dual apps.",
+                                    whatItAffects = "Remove only if you do not have any active dual apps.",
+                                    howToRevert = "Automatically recreated if you enable Dual Apps again."
                                 )
                             )
                         }
@@ -170,9 +170,9 @@ fun MaintenanceScreen(
                     LeadingIconBadge(icon = Icons.Rounded.CleaningServices, accent = ObsidianColors.EmeraldCool, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Limpieza ${tel.storageType} + ART", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
+                        Text("${tel.storageType} + ART Cleanup", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
                         Text(
-                            "Borra binarios viejos y ejecuta TRIM flash",
+                            "Removes stale binaries and runs flash TRIM",
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -181,10 +181,10 @@ fun MaintenanceScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Limpieza ${tel.storageType} + ART Post-OTA",
-                                whatItDoes = "Ejecuta 'pm art cleanup' (borra restos .odex/.vdex huérfanos de actualizaciones) y 'sm idle-maint run' (TRIM real del chip ${tel.storageType}).",
-                                whatItAffects = "Cero pérdida de datos personales. Mantiene la latencia flash óptima.",
-                                howToRevert = "Mantenimiento nativo de Android (no requiere reversión)."
+                                title = "Post-OTA ${tel.storageType} + ART Cleanup",
+                                whatItDoes = "Runs 'pm art cleanup' (removes orphaned .odex/.vdex leftovers from updates) and 'sm idle-maint run' (real TRIM on the ${tel.storageType} chip).",
+                                whatItAffects = "Zero personal data loss. Keeps flash latency optimal.",
+                                howToRevert = "Native Android maintenance (no revert needed)."
                             )
                         )
                     })
@@ -199,7 +199,7 @@ fun MaintenanceScreen(
                 ) {
                     Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Ejecutar Limpieza Ahora", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Run Cleanup Now", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }
@@ -214,9 +214,9 @@ fun MaintenanceScreen(
                     LeadingIconBadge(icon = Icons.Rounded.Bolt, accent = ObsidianColors.CyanNeon, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Acelerador de Apps (ART)", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
+                        Text("App Accelerator (ART)", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
                         Text(
-                            "Pre-compila tus apps para que abran más rápido",
+                            "Pre-compiles your apps so they launch faster",
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -225,10 +225,10 @@ fun MaintenanceScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Compilador ART (arm64)",
-                                whatItDoes = "Compila el código de una app a instrucciones nativas:\n• Profile: equilibrado y ligero.\n• Speed: máxima velocidad de arranque.",
-                                whatItAffects = "Menor uso de CPU al abrir apps pesadas. Ocupa unos pocos MB extra.",
-                                howToRevert = "Android lo gestiona automáticamente cada noche."
+                                title = "ART Compiler (arm64)",
+                                whatItDoes = "Compiles an app's code into native instructions:\n• Profile: balanced and lightweight.\n• Speed: maximum launch speed.",
+                                whatItAffects = "Lower CPU usage when opening heavy apps. Uses a few extra MB.",
+                                howToRevert = "Android manages it automatically overnight."
                             )
                         )
                     })
@@ -245,7 +245,7 @@ fun MaintenanceScreen(
                         Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp), tint = ObsidianColors.CyanNeon)
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "Analizar mis apps",
+                            "Scan my apps",
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = ObsidianColors.CyanNeon
@@ -267,7 +267,7 @@ fun MaintenanceScreen(
                             Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(15.dp), tint = ObsidianColors.CyanNeon)
                             Spacer(Modifier.width(5.dp))
                             Text(
-                                "Actualizar (${state.compiledApps.size})",
+                                "Refresh (${state.compiledApps.size})",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ObsidianColors.CyanNeon,
@@ -284,7 +284,7 @@ fun MaintenanceScreen(
                             Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                if (pendingAny > 0) "Acelerar Todas ($pendingAny)" else "Acelerar Todas",
+                                if (pendingAny > 0) "Accelerate All ($pendingAny)" else "Accelerate All",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
@@ -300,9 +300,9 @@ fun MaintenanceScreen(
         } else {
             items(state.compiledApps, key = { it.packageName }) { app ->
                 val (statusLabel, statusAccent, statusIcon) = when (app.status) {
-                    "speed" -> Triple("Optimizada (speed)", ObsidianColors.EmeraldCool, Icons.Rounded.CheckCircle)
-                    "speed-profile" -> Triple("Optimizada (profile)", ObsidianColors.CyanNeon, Icons.Rounded.CheckCircle)
-                    else -> Triple("Pendiente (${app.status})", ObsidianColors.AmberWarn, Icons.Rounded.Schedule)
+                    "speed" -> Triple("Optimized (speed)", ObsidianColors.EmeraldCool, Icons.Rounded.CheckCircle)
+                    "speed-profile" -> Triple("Optimized (profile)", ObsidianColors.CyanNeon, Icons.Rounded.CheckCircle)
+                    else -> Triple("Pending (${app.status})", ObsidianColors.AmberWarn, Icons.Rounded.Schedule)
                 }
                 ObsidianGlassCard(
                     modifier = Modifier.animateItem(),
@@ -374,9 +374,9 @@ fun MaintenanceScreen(
                     LeadingIconBadge(icon = Icons.Rounded.VerifiedUser, accent = ObsidianColors.CoralDanger, size = 38.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Política Cero Mitos", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
+                        Text("Zero Myths Policy", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
                         Text(
-                            "${MythsCatalog.myths.size} trucos falsos descartados · Toca para leer",
+                            "${MythsCatalog.myths.size} debunked tricks · Tap to read",
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -432,7 +432,7 @@ fun MaintenanceScreen(
             shape = RoundedCornerShape(20.dp),
             title = {
                 Text(
-                    "Aceleración masiva ART",
+                    "Bulk ART Acceleration",
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = 18.sp
                 )
@@ -440,7 +440,7 @@ fun MaintenanceScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Elige el perfil de compilación para tus ${state.compiledApps.size} apps analizadas (omite las que ya lo tienen):",
+                        "Choose the compilation profile for your ${state.compiledApps.size} scanned apps (skips apps already compiled):",
                         style = MaterialTheme.typography.bodySmall,
                         color = ObsidianColors.TextSecondary
                     )
@@ -460,7 +460,7 @@ fun MaintenanceScreen(
                             Icon(Icons.Rounded.Tune, contentDescription = null, tint = ObsidianColors.CyanNeon, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                "Profile · Equilibrado ($pendingProfile pendientes)",
+                                "Profile · Balanced ($pendingProfile pending)",
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ObsidianColors.CyanNeon
@@ -468,7 +468,7 @@ fun MaintenanceScreen(
                         }
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            "Rápido y ligero. Compila rutas frecuentes sin gastar almacenamiento extra.",
+                            "Fast and lightweight. Compiles hot paths without extra storage usage.",
                             fontSize = 11.5.sp,
                             color = ObsidianColors.TextSecondary
                         )
@@ -489,7 +489,7 @@ fun MaintenanceScreen(
                             Icon(Icons.Rounded.Bolt, contentDescription = null, tint = ObsidianColors.EmeraldCool, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                "Speed · Máxima velocidad ($pendingSpeed pendientes)",
+                                "Speed · Maximum speed ($pendingSpeed pending)",
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ObsidianColors.EmeraldCool
@@ -497,7 +497,7 @@ fun MaintenanceScreen(
                         }
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            "Pre-compila todo el código nativo ARM64. Tarda más y usa unos MB extra.",
+                            "Pre-compiles all native ARM64 code. Takes longer and uses a few extra MB.",
                             fontSize = 11.5.sp,
                             color = ObsidianColors.TextSecondary
                         )
@@ -507,7 +507,7 @@ fun MaintenanceScreen(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showBulkDialog = false }) {
-                    Text("Cancelar", color = ObsidianColors.TextSecondary)
+                    Text("Cancel", color = ObsidianColors.TextSecondary)
                 }
             }
         )

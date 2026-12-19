@@ -79,21 +79,21 @@ class ShizukuPackageManager(private val context: Context) {
     @SuppressLint("PrivateApi")
     private fun obtainWrappedIPackageInstaller(): Pair<Class<*>, Any> {
         val rawPmBinder = SystemServiceHelper.getSystemService("package")
-            ?: error("No se obtuvo binder de package")
+            ?: error("Failed to obtain package binder")
         val wrappedPmBinder: IBinder = ShizukuBinderWrapper(rawPmBinder)
         val iPmStub = Class.forName("android.content.pm.IPackageManager\$Stub")
         val iPm = iPmStub.getMethod("asInterface", IBinder::class.java).invoke(null, wrappedPmBinder)
-            ?: error("IPackageManager nulo")
+            ?: error("IPackageManager is null")
 
         val rawInstaller = iPm.javaClass.getMethod("getPackageInstaller").invoke(iPm)
-            ?: error("IPackageInstaller nulo")
+            ?: error("IPackageInstaller is null")
         val installerBinder = (rawInstaller as IInterface).asBinder()
         val wrappedInstallerBinder = ShizukuBinderWrapper(installerBinder)
         val iPiClass = Class.forName("android.content.pm.IPackageInstaller")
         val iPiStub = Class.forName("android.content.pm.IPackageInstaller\$Stub")
         val iPackageInstaller = iPiStub.getMethod("asInterface", IBinder::class.java)
             .invoke(null, wrappedInstallerBinder)
-            ?: error("IPackageInstaller wrapper nulo")
+            ?: error("IPackageInstaller wrapper is null")
         return iPiClass to iPackageInstaller
     }
 
@@ -130,7 +130,7 @@ class ShizukuPackageManager(private val context: Context) {
             .getMethod("uninstall", String::class.java, Int::class.javaPrimitiveType, IntentSender::class.java)
             .invoke(installer, packageName, flags, receiver.intentSender)
         val intent = receiver.await(RESULT_TIMEOUT_MS)
-            ?: return PackageInstaller.STATUS_FAILURE to "Timeout esperando PackageInstaller"
+            ?: return PackageInstaller.STATUS_FAILURE to "Timed out waiting for PackageInstaller"
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
         return status to msg
@@ -138,7 +138,7 @@ class ShizukuPackageManager(private val context: Context) {
 
     suspend fun uninstallForUser0ViaBinder(packageName: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-            return@withContext false to "Shizuku binder no disponible"
+            return@withContext false to "Shizuku binder unavailable"
         }
 
         try {
@@ -155,20 +155,20 @@ class ShizukuPackageManager(private val context: Context) {
             // For UPDATED_SYSTEM_APP, first call strips update back to factory; second removes factory app for user 0
             if (isUpdatedSystem) {
                 val (s1, m1) = invokePackageInstallerUninstall(installer, packageName, flags)
-                DebugLogger.info(TAG, "Paso 1 (quitar actualización) $packageName: status=$s1 ($m1)")
+                DebugLogger.info(TAG, "Step 1 (strip update) $packageName: status=$s1 ($m1)")
             }
 
             val (status, msg) = invokePackageInstallerUninstall(installer, packageName, flags)
             if (status == PackageInstaller.STATUS_SUCCESS) {
-                DebugLogger.ok(TAG, "PackageInstaller.uninstall OK en $packageName (status=0)")
-                true to "Desinstalado limpiamente para usuario 0 (vía Shizuku PackageInstaller)."
+                DebugLogger.ok(TAG, "PackageInstaller.uninstall OK on $packageName (status=0)")
+                true to "Cleanly uninstalled for user 0 (via Shizuku PackageInstaller)."
             } else {
-                DebugLogger.warn(TAG, "PackageInstaller.uninstall falló en $packageName: status=$status ($msg)")
+                DebugLogger.warn(TAG, "PackageInstaller.uninstall failed on $packageName: status=$status ($msg)")
                 false to "status=$status ($msg)"
             }
         } catch (t: Throwable) {
             val cause = (t as? InvocationTargetException)?.targetException ?: t.cause ?: t
-            DebugLogger.warn(TAG, "Excepción Shizuku PackageInstaller en $packageName: ${cause.javaClass.simpleName}: ${cause.message}")
+            DebugLogger.warn(TAG, "Shizuku PackageInstaller exception on $packageName: ${cause.javaClass.simpleName}: ${cause.message}")
             false to "${cause.javaClass.simpleName}: ${cause.message}"
         }
     }
@@ -176,7 +176,7 @@ class ShizukuPackageManager(private val context: Context) {
     @SuppressLint("PrivateApi")
     suspend fun reinstallForUser0ViaBinder(packageName: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-            return@withContext false to "Shizuku binder no disponible"
+            return@withContext false to "Shizuku binder unavailable"
         }
         try {
             val (iPiClass, wrappedIPi) = obtainWrappedIPackageInstaller()
@@ -199,19 +199,19 @@ class ShizukuPackageManager(private val context: Context) {
                 null
             )
             val intent = receiver.await(RESULT_TIMEOUT_MS)
-                ?: return@withContext false to "Timeout reinstalando $packageName"
+                ?: return@withContext false to "Timed out reinstalling $packageName"
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
             val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
             if (status == PackageInstaller.STATUS_SUCCESS) {
-                DebugLogger.ok(TAG, "IPackageInstaller.installExistingPackage OK en $packageName")
-                true to "Reinstalado limpiamente para usuario 0."
+                DebugLogger.ok(TAG, "IPackageInstaller.installExistingPackage OK on $packageName")
+                true to "Cleanly reinstalled for user 0."
             } else {
-                DebugLogger.warn(TAG, "installExistingPackage status=$status ($msg) en $packageName")
+                DebugLogger.warn(TAG, "installExistingPackage status=$status ($msg) on $packageName")
                 false to "status=$status ($msg)"
             }
         } catch (t: Throwable) {
             val cause = (t as? InvocationTargetException)?.targetException ?: t.cause ?: t
-            DebugLogger.warn(TAG, "Excepción installExistingPackage en $packageName: ${cause.javaClass.simpleName}: ${cause.message}")
+            DebugLogger.warn(TAG, "installExistingPackage exception on $packageName: ${cause.javaClass.simpleName}: ${cause.message}")
             false to "${cause.javaClass.simpleName}: ${cause.message}"
         }
     }

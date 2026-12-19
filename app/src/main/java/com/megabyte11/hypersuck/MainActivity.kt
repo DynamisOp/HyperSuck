@@ -203,7 +203,7 @@ class MainActivity : ComponentActivity() {
                                     ) {
                                         MascotSlot(
                                             drawableRes = R.drawable.mascot_working,
-                                            slotLabel = "Optimizando",
+                                            slotLabel = "Optimizing",
                                             size = 72.dp,
                                             accent = ObsidianColors.CyanNeon
                                         )
@@ -216,7 +216,7 @@ class MainActivity : ComponentActivity() {
                                             )
                                             Spacer(Modifier.height(6.dp))
                                             Text(
-                                                text = state.busyMessage.ifBlank { "Procesando..." },
+                                                text = state.busyMessage.ifBlank { "Processing..." },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = ObsidianColors.TextPrimary
                                             )

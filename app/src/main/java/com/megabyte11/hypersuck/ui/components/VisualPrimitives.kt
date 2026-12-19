@@ -561,7 +561,7 @@ fun ObsidianSearchField(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Limpiar búsqueda",
+                        contentDescription = "Clear search",
                         tint = ObsidianColors.TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )

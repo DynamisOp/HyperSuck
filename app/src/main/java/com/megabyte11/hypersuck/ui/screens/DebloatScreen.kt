@@ -73,7 +73,7 @@ fun DebloatScreen(
             },
             title = {
                 Text(
-                    "⚠️ ADVERTENCIA CRÍTICA DE SISTEMA",
+                    "⚠️ CRITICAL SYSTEM WARNING",
                     fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
                     color = ObsidianColors.CoralDanger
                 )
@@ -81,7 +81,7 @@ fun DebloatScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Estás a punto de desinstalar o neutralizar un componente protegido de HyperOS / Android:",
+                        "You are about to uninstall or neutralize a protected HyperOS / Android component:",
                         style = MaterialTheme.typography.bodySmall,
                         color = ObsidianColors.TextPrimary
                     )
@@ -112,7 +112,7 @@ fun DebloatScreen(
                         }
                     }
                     Text(
-                        "RIESGO REAL: Quitar módulos protegidos sin alternativa instalada (otro teclado, otro SMS o app crítica) puede provocar fallos graves del sistema, pérdida de funciones esenciales o inestabilidad/bootloop que requiera restablecimiento de fábrica. Si sigues teniendo arranque normal, podrás restaurarlo desde la Papelera.",
+                        "REAL RISK: Removing protected modules without an installed alternative (another keyboard, SMS app, or critical app) can cause severe system failures, loss of essential features, or instability/bootloop requiring a factory reset. If the phone still boots normally, you can restore it from Trash.",
                         style = MaterialTheme.typography.bodySmall,
                         color = ObsidianColors.TextMuted
                     )
@@ -133,7 +133,7 @@ fun DebloatScreen(
                             )
                         )
                         Text(
-                            "Entiendo el riesgo de fallo o bootloop y asumo la responsabilidad",
+                            "I understand the risk of failure or bootloop and accept responsibility",
                             style = MaterialTheme.typography.labelMedium,
                             color = ObsidianColors.TextPrimary,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
@@ -154,7 +154,7 @@ fun DebloatScreen(
                         contentColor = androidx.compose.ui.graphics.Color.White
                     )
                 ) {
-                    Text("Quitar bajo mi riesgo", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text("Remove at my own risk", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -164,7 +164,7 @@ fun DebloatScreen(
                         protectedRiskAccepted = false
                     }
                 ) {
-                    Text("Cancelar", color = ObsidianColors.TextPrimary)
+                    Text("Cancel", color = ObsidianColors.TextPrimary)
                 }
             }
         )
@@ -209,12 +209,12 @@ fun DebloatScreen(
         item {
             SectionHeader(
                 icon = Icons.Rounded.CleaningServices,
-                title = "Debloat Seguro",
-                subtitle = "Quita apps basura y telemetría sin riesgo",
+                title = "Safe Debloat",
+                subtitle = "Remove bloatware and telemetry safely",
                 accent = ObsidianColors.EmeraldCool,
                 trailing = {
                     IconButton(onClick = onLoad, enabled = connected && !state.isBusy) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Recargar", tint = ObsidianColors.EmeraldCool)
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Reload", tint = ObsidianColors.EmeraldCool)
                     }
                 }
             )
@@ -224,10 +224,10 @@ fun DebloatScreen(
         item {
             ObsidianSegmentedBar(
                 options = listOf(
-                    SegmentOption("SAFE", "Seguro", Icons.Rounded.CheckCircle, ObsidianColors.EmeraldCool, safeCount),
-                    SegmentOption("CAUTION", "Ecosistema", Icons.Rounded.DevicesOther, ObsidianColors.AmberWarn, ecoCount),
-                    SegmentOption("LOCKED", "Protegidos", Icons.Rounded.Shield, ObsidianColors.CoralDanger, lockedCount),
-                    SegmentOption("TRASH", "Papelera", Icons.Rounded.RestoreFromTrash, ObsidianColors.CyanNeon, trashCount)
+                    SegmentOption("SAFE", "Safe", Icons.Rounded.CheckCircle, ObsidianColors.EmeraldCool, safeCount),
+                    SegmentOption("CAUTION", "Ecosystem", Icons.Rounded.DevicesOther, ObsidianColors.AmberWarn, ecoCount),
+                    SegmentOption("LOCKED", "Protected", Icons.Rounded.Shield, ObsidianColors.CoralDanger, lockedCount),
+                    SegmentOption("TRASH", "Trash", Icons.Rounded.RestoreFromTrash, ObsidianColors.CyanNeon, trashCount)
                 ),
                 selected = selectedFilter,
                 onSelect = { selectedFilter = it }
@@ -238,7 +238,7 @@ fun DebloatScreen(
             ObsidianSearchField(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Buscar paquete o app (ej. analítica, msa, cleaner)...",
+                placeholder = "Search package or app (e.g. analytics, msa, cleaner)...",
                 accent = ObsidianColors.EmeraldCool
             )
         }
@@ -248,26 +248,26 @@ fun DebloatScreen(
             val (zoneIcon, zoneTitle, zoneDetail, zoneColor) = when (selectedFilter) {
                 "SAFE" -> QuadInfo(
                     Icons.Rounded.Verified,
-                    "100% seguro quitarlos",
+                    "100% safe to remove",
                     DebloatTier.SAFE.bannerNote,
                     ObsidianColors.EmeraldCool
                 )
                 "CAUTION" -> QuadInfo(
                     Icons.Rounded.WarningAmber,
-                    "Solo si NO usas ecosistema Xiaomi",
+                    "Only if you do NOT use the Xiaomi ecosystem",
                     DebloatTier.CAUTION_ECOSYSTEM.bannerNote,
                     ObsidianColors.AmberWarn
                 )
                 "LOCKED" -> QuadInfo(
                     Icons.Rounded.Lock,
-                    "Candado anti-bootloop activo",
+                    "Anti-bootloop lock active",
                     DebloatTier.PROTECTED_LOCKED.bannerNote,
                     ObsidianColors.CoralDanger
                 )
                 else -> QuadInfo(
                     Icons.Rounded.History,
-                    "Restaura cualquier app en 1 toque",
-                    "Paquetes eliminados de tu usuario. Puedes recuperarlos al instante sin perder datos del sistema.",
+                    "Restore any app in 1 tap",
+                    "Packages removed from your user profile. You can recover them instantly without losing system data.",
                     ObsidianColors.CyanNeon
                 )
             }
@@ -314,10 +314,10 @@ fun DebloatScreen(
                             title = zoneTitle,
                             whatItDoes = zoneDetail,
                             whatItAffects = if (selectedFilter == "CAUTION")
-                                "Afecta funciones entre dispositivos Xiaomi (tablet, PC, reloj, Cast o Galería IA)."
+                                "Affects cross-device Xiaomi features (tablet, PC, watch, Cast, or Gallery AI)."
                             else
-                                "Sin impacto negativo en estabilidad ni actualizaciones.",
-                            howToRevert = "Usa la pestaña Papelera para reinstalar en 1 toque."
+                                "No negative impact on stability or updates.",
+                            howToRevert = "Use the Trash tab to reinstall in 1 tap."
                         )
                     )
                 })
@@ -339,9 +339,9 @@ fun DebloatScreen(
                         Spacer(Modifier.width(12.dp))
                         Text(
                             text = if (selectedFilter == "SAFE")
-                                "Todo limpio aquí. Cero bloatware activo."
+                                "All clean here. Zero active bloatware."
                             else
-                                "No hay paquetes en esta sección.",
+                                "No packages in this section.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = ObsidianColors.TextPrimary
                         )
@@ -412,9 +412,9 @@ fun DebloatScreen(
                                     whatItDoes = entry.whatItDoes,
                                     whatItAffects = entry.ecosystemWarning,
                                     howToRevert = if (entry.tier == DebloatTier.PROTECTED_LOCKED)
-                                        "Bloqueado por seguridad para evitar bootloop."
+                                        "Locked for safety to prevent bootloop."
                                     else
-                                        "Desde la pestaña Papelera de HyperSuck en 1 toque."
+                                        "From HyperSuck's Trash tab in 1 tap."
                                 )
                             )
                         })
@@ -431,22 +431,22 @@ fun DebloatScreen(
                         when {
                             selectedFilter == "TRASH" -> {
                                 if (entry.isSuspended) {
-                                    StatusPill("Congelada (HyperOS 4)", ObsidianColors.VioletCyber, Icons.Rounded.AcUnit)
+                                    StatusPill("Frozen (HyperOS 4)", ObsidianColors.VioletCyber, Icons.Rounded.AcUnit)
                                 } else {
-                                    StatusPill("Desinstalada (Toca Restaurar)", ObsidianColors.CyanNeon, Icons.Rounded.DeleteOutline)
+                                    StatusPill("Uninstalled (Tap Restore)", ObsidianColors.CyanNeon, Icons.Rounded.DeleteOutline)
                                 }
                             }
                             entry.tier == DebloatTier.PROTECTED_LOCKED -> {
-                                StatusPill("Riesgo crítico · Protegida", ObsidianColors.CoralDanger, Icons.Rounded.Security)
+                                StatusPill("Critical risk · Protected", ObsidianColors.CoralDanger, Icons.Rounded.Security)
                             }
                             entry.isAppOpsNeutralized && entry.isInstalled -> {
-                                StatusPill("Dormida · 0% consumo", ObsidianColors.CyanNeon, Icons.Rounded.Bedtime)
+                                StatusPill("Asleep · 0% usage", ObsidianColors.CyanNeon, Icons.Rounded.Bedtime)
                             }
                             entry.tier == DebloatTier.CAUTION_ECOSYSTEM -> {
-                                StatusPill("Solo sin ecosistema", ObsidianColors.AmberWarn, Icons.Rounded.DevicesOther)
+                                StatusPill("Ecosystem only", ObsidianColors.AmberWarn, Icons.Rounded.DevicesOther)
                             }
                             else -> {
-                                StatusPill("Seguro de quitar", ObsidianColors.EmeraldCool, Icons.Rounded.CheckCircle)
+                                StatusPill("Safe to remove", ObsidianColors.EmeraldCool, Icons.Rounded.CheckCircle)
                             }
                         }
 
@@ -478,7 +478,7 @@ fun DebloatScreen(
                                     )
                                     Spacer(androidx.compose.ui.Modifier.width(5.dp))
                                     Text(
-                                        "Quitar (Riesgo)",
+                                        "Remove (Risk)",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                                     )
@@ -495,7 +495,7 @@ fun DebloatScreen(
                                 ) {
                                     Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(16.dp), tint = ObsidianColors.CyanNeon)
                                     Spacer(Modifier.width(5.dp))
-                                    Text("Restaurar", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
+                                    Text("Restore", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
                                 }
                             }
                             else -> {
@@ -513,7 +513,7 @@ fun DebloatScreen(
                                     Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(5.dp))
                                     Text(
-                                        text = if (entry.isAppOpsNeutralized) "Re-aplicar" else "Quitar",
+                                        text = if (entry.isAppOpsNeutralized) "Re-apply" else "Remove",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     )

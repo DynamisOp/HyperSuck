@@ -102,7 +102,7 @@ fun DashboardScreen(
                     ) {
                         MascotSlot(
                             drawableRes = R.drawable.mascot_update,
-                            slotLabel = "Nueva actualización",
+                            slotLabel = "New update",
                             size = 82.dp,
                             accent = ObsidianColors.EmeraldCool
                         )
@@ -113,18 +113,18 @@ fun DashboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                StatusPill("Nueva Release ${upd.latestTag}", ObsidianColors.EmeraldCool, Icons.Rounded.NewReleases)
+                                StatusPill("New Release ${upd.latestTag}", ObsidianColors.EmeraldCool, Icons.Rounded.NewReleases)
                                 IconButton(
                                     onClick = onDismissUpdate,
                                     modifier = Modifier.size(26.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Ocultar", tint = ObsidianColors.TextMuted, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = ObsidianColors.TextMuted, modifier = Modifier.size(16.dp))
                                 }
                             }
                             Spacer(Modifier.height(4.dp))
-                            Text("HyperSuck ${upd.latestTag} disponible", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                            Text("HyperSuck ${upd.latestTag} available", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                             Text(
-                                text = upd.releaseNotes.ifBlank { "Toca 'Ver novedades' para revisar los cambios antes de actualizar." },
+                                text = upd.releaseNotes.ifBlank { "Tap 'What's new' to review changes before updating." },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ObsidianColors.TextSecondary,
                                 maxLines = 2,
@@ -145,7 +145,7 @@ fun DashboardScreen(
                                 ) {
                                     Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Novedades", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    Text("What's new", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                 }
                                 Button(
                                     onClick = {
@@ -162,7 +162,7 @@ fun DashboardScreen(
                                 ) {
                                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(15.dp), tint = ObsidianColors.BgDeep)
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Descargar", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep, maxLines = 1)
+                                    Text("Download", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep, maxLines = 1)
                                 }
                             }
                         }
@@ -196,7 +196,7 @@ fun DashboardScreen(
                 ) {
                     MascotSlot(
                         drawableRes = mascotRes,
-                        slotLabel = "Mascota HyperSuck",
+                        slotLabel = "HyperSuck Mascot",
                         size = 94.dp,
                         accent = when {
                             !connected -> ObsidianColors.VioletCyber
@@ -217,7 +217,7 @@ fun DashboardScreen(
                                     if (tel.socName.isNotBlank()) append(" · ${tel.socName}")
                                 }
                             } else {
-                                "Optimizador Real HyperOS (Sin Root)"
+                                "Real HyperOS Optimizer (No Root)"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = ObsidianColors.CyanNeon
@@ -229,10 +229,10 @@ fun DashboardScreen(
                         ) {
                             val (statusText, statusColor) = when (state.shizukuStatus) {
                                 ShizukuStatus.CONNECTED -> "Shizuku · ${state.shizukuEngineMode.label}" to ObsidianColors.EmeraldCool
-                                ShizukuStatus.CONNECTING -> "Conectando..." to ObsidianColors.AmberWarn
-                                ShizukuStatus.PERMISSION_REQUIRED -> "Permiso pendiente" to ObsidianColors.AmberWarn
-                                ShizukuStatus.NOT_RUNNING -> "Shizuku detenido" to ObsidianColors.CoralDanger
-                                ShizukuStatus.NOT_INSTALLED -> "Instala Shizuku" to ObsidianColors.CoralDanger
+                                ShizukuStatus.CONNECTING -> "Connecting..." to ObsidianColors.AmberWarn
+                                ShizukuStatus.PERMISSION_REQUIRED -> "Permission required" to ObsidianColors.AmberWarn
+                                ShizukuStatus.NOT_RUNNING -> "Shizuku stopped" to ObsidianColors.CoralDanger
+                                ShizukuStatus.NOT_INSTALLED -> "Install Shizuku" to ObsidianColors.CoralDanger
                             }
                             Row(
                                 modifier = Modifier
@@ -272,7 +272,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Conectar Shizuku", fontWeight = FontWeight.SemiBold)
+                            Text("Connect Shizuku", fontWeight = FontWeight.SemiBold)
                         }
                     } else {
                         Button(
@@ -286,7 +286,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Auditar ahora", fontWeight = FontWeight.SemiBold)
+                            Text("Audit now", fontWeight = FontWeight.SemiBold)
                         }
                         OutlinedButton(
                             onClick = onDisconnectShizuku,
@@ -297,7 +297,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Desconectar", fontSize = 12.sp)
+                            Text("Disconnect", fontSize = 12.sp)
                         }
                     }
                 }
@@ -305,7 +305,7 @@ fun DashboardScreen(
                 if (connected) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Ajustes verificados activos: $activeTweaksCount / $totalTweaks · DNS: ${if (tel.privateDnsMode == "hostname") tel.privateDnsHost else tel.privateDnsMode}",
+                        text = "Active verified tweaks: $activeTweaksCount / $totalTweaks · DNS: ${if (tel.privateDnsMode == "hostname") tel.privateDnsHost else tel.privateDnsMode}",
                         style = MaterialTheme.typography.bodySmall,
                         color = ObsidianColors.TextSecondary
                     )
@@ -320,12 +320,12 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MetricTile(
-                    title = "Térmica Batería / CPU",
+                    title = "Battery / CPU Temp",
                     value = if (tel.batteryTempC > 0f) "${"%.1f".format(tel.batteryTempC)} °C" else "-- °C",
                     subValue = buildString {
                         if (tel.cpuTempC > 0f) append("CPU ${"%.0f".format(tel.cpuTempC)}°")
                         else append("Bat ${tel.batteryLevel}%")
-                        if (tel.thermalMarginPercent >= 0) append(" · Margen ${tel.thermalMarginPercent}%")
+                        if (tel.thermalMarginPercent >= 0) append(" · Margin ${tel.thermalMarginPercent}%")
                         else if (tel.cpuTempC > 0f) append(" · ${tel.batteryLevel}%")
                     },
                     icon = Icons.Rounded.DeviceThermostat,
@@ -333,32 +333,32 @@ fun DashboardScreen(
                     modifier = Modifier.weight(1f),
                     onInfoClick = {
                         val headroomNote = if (tel.thermalMarginPercent >= 0) {
-                            "\n\nMargen térmico predictivo (30 s): ${tel.thermalMarginPercent}% disponible antes de throttling severo (cmd thermalservice headroom 30)."
+                            "\n\nPredictive thermal headroom (30 s): ${tel.thermalMarginPercent}% available before severe throttling (cmd thermalservice headroom 30)."
                         } else ""
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Temperatura Real + Margen Térmico",
-                                whatItDoes = "Lee sensores reales de dumpsys battery y thermalservice. Verde <38 °C (fresco), Ámbar 38–42 °C (carga moderada), Rojo >42 °C (cerca del techo de 44 °C de Joyose).$headroomNote",
-                                whatItAffects = "Solo lectura en tiempo real; no modifica frecuencias ni límites térmicos.",
-                                howToRevert = "No aplica (indicador informativo)."
+                                title = "Real Temperature + Thermal Headroom",
+                                whatItDoes = "Reads live sensors from dumpsys battery and thermalservice. Green <38 °C (cool), Amber 38–42 °C (moderate load), Red >42 °C (near Joyose's 44 °C ceiling).$headroomNote",
+                                whatItAffects = "Real-time read-only metric; does not alter clock speeds or thermal limits.",
+                                howToRevert = "N/A (informational indicator)."
                             )
                         )
                     }
                 )
                 MetricTile(
-                    title = "RAM Física Libre",
+                    title = "Free Physical RAM",
                     value = if (tel.memAvailableMb > 0) "${"%.1f".format(tel.memAvailableMb / 1024f)} GB" else "-- GB",
-                    subValue = "ZRAM libre ${"%.1f".format(tel.swapFreeMb / 1024f)} GB",
+                    subValue = "Free ZRAM ${"%.1f".format(tel.swapFreeMb / 1024f)} GB",
                     icon = Icons.Rounded.Memory,
                     accent = ObsidianColors.CyanNeon,
                     modifier = Modifier.weight(1f),
                     onInfoClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "RAM Física + ZRAM (/proc/meminfo)",
-                                whatItDoes = "Muestra la RAM física disponible real (${if (tel.memTotalMb > 0) "${(tel.memTotalMb + 512) / 1024} GB totales" else "total detectado"}) y la ZRAM comprimida libre sin contar la Extensión de Memoria en disco.",
-                                whatItAffects = "Con nuestras optimizaciones y contención en segundo plano suele liberar bastante memoria activa sin sacrificar notificaciones.",
-                                howToRevert = "No aplica (lectura directa del kernel)."
+                                title = "Physical RAM + ZRAM (/proc/meminfo)",
+                                whatItDoes = "Shows real available physical RAM (${if (tel.memTotalMb > 0) "${(tel.memTotalMb + 512) / 1024} GB total" else "detected total"}) and free compressed ZRAM without counting disk-backed Memory Extension.",
+                                whatItAffects = "With our optimizations and background containment, this typically frees substantial active memory without breaking notifications.",
+                                howToRevert = "N/A (direct kernel readout)."
                             )
                         )
                     }
@@ -372,37 +372,37 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MetricTile(
-                    title = "Servicios Activos",
+                    title = "Active Services",
                     value = if (tel.runningServicesCount > 0) "${tel.runningServicesCount}" else "--",
-                    subValue = "Procesos ServiceRecord",
+                    subValue = "ServiceRecord processes",
                     icon = Icons.Rounded.Layers,
                     accent = ObsidianColors.CobaltElectric,
                     modifier = Modifier.weight(1f),
                     onInfoClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Servicios Vivos en Segundo Plano",
-                                whatItDoes = "Cuenta el número exacto de servicios activos (ServiceRecord) en el sistema ahora mismo.",
-                                whatItAffects = "Un HyperOS 4 sin optimizar ronda 210–240 servicios. Con HyperSuck baja a ~125–140 servicios sin romper notificaciones.",
-                                howToRevert = "No aplica (auditoría en vivo)."
+                                title = "Live Background Services",
+                                whatItDoes = "Counts the exact number of active system services (ServiceRecord) running right now.",
+                                whatItAffects = "An unoptimized HyperOS 4 build hovers around 210–240 services. HyperSuck lowers this to ~125–140 without breaking notifications.",
+                                howToRevert = "N/A (live audit)."
                             )
                         )
                     }
                 )
                 MetricTile(
-                    title = "Latencia ${tel.storageType}",
+                    title = "${tel.storageType} Latency",
                     value = if (tel.ufsLatencyMs >= 0) "${tel.ufsLatencyMs} ms" else "-- ms",
-                    subValue = if (tel.dataFreePercent >= 0) "${tel.dataFreePercent}% libre" else "Almacenamiento",
+                    subValue = if (tel.dataFreePercent >= 0) "${tel.dataFreePercent}% free" else "Storage",
                     icon = Icons.Rounded.Storage,
                     accent = ObsidianColors.EmeraldCool,
                     modifier = Modifier.weight(1f),
                     onInfoClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Latencia de Escritura ${tel.storageType}",
-                                whatItDoes = "Lee el test real de 512 B en dumpsys diskstats. 1–2 ms es el rendimiento óptimo en flash ${tel.storageType}.",
-                                whatItAffects = "Si sube de 4 ms, ejecuta TRIM + pm art cleanup en la pestaña Disco.",
-                                howToRevert = "No aplica."
+                                title = "${tel.storageType} Write Latency",
+                                whatItDoes = "Reads the real 512 B test from dumpsys diskstats. 1–2 ms is optimal performance on ${tel.storageType} flash.",
+                                whatItAffects = "If it exceeds 4 ms, run TRIM + pm art cleanup in the Storage tab.",
+                                howToRevert = "N/A."
                             )
                         )
                     }
@@ -419,12 +419,12 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Monitor de Sesión en Vivo", style = MaterialTheme.typography.titleMedium)
+                        Text("Live Session Monitor", style = MaterialTheme.typography.titleMedium)
                         Text(
                             text = if (state.liveAutoAuditEnabled)
-                                "Eje Y: ${selectedChartMetric.label} · Eje X: hora (cada 8 s)"
+                                "Y-axis: ${selectedChartMetric.label} · X-axis: time (every 8 s)"
                             else
-                                "Auto-auditoría pausada",
+                                "Auto-audit paused",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -440,7 +440,7 @@ fun DashboardScreen(
                         },
                         label = {
                             Text(
-                                text = if (state.liveAutoAuditEnabled) "8s ON" else "Pausa",
+                                text = if (state.liveAutoAuditEnabled) "8s ON" else "Paused",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -449,10 +449,10 @@ fun DashboardScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Monitor de Sesión en Vivo",
-                                whatItDoes = "Muestra la evolución real en esta sesión de la métrica que elijas (RAM libre en GB, Temperatura de batería en °C o Servicios activos) frente a la hora exacta de cada lectura, más el cambio neto desde la primera lectura.",
-                                whatItAffects = "Se actualiza en silencio cada 8 s y tras cada optimización, SOLO mientras HyperSuck está abierta (0 % en segundo plano).",
-                                howToRevert = "Toca '8s ON' para pausar las lecturas automáticas."
+                                title = "Live Session Monitor",
+                                whatItDoes = "Plots live session evolution for your chosen metric (Free RAM in GB, Battery temperature in °C, or Active services) against the exact timestamp of each reading, plus net change since the first reading.",
+                                whatItAffects = "Updates silently every 8 s and after each optimization, ONLY while HyperSuck is open (0% background).",
+                                howToRevert = "Tap '8s ON' to pause automatic readings."
                             )
                         )
                     })
@@ -460,9 +460,9 @@ fun DashboardScreen(
                 Spacer(Modifier.height(10.dp))
                 ObsidianSegmentedBar(
                     options = listOf(
-                        SegmentOption(ChartMetric.RAM, "RAM libre", Icons.Rounded.Memory, ObsidianColors.CyanNeon),
-                        SegmentOption(ChartMetric.TEMP, "Batería", Icons.Rounded.Thermostat, ObsidianColors.AmberWarn),
-                        SegmentOption(ChartMetric.SERVICES, "Servicios", Icons.Rounded.Layers, ObsidianColors.VioletCyber)
+                        SegmentOption(ChartMetric.RAM, "Free RAM", Icons.Rounded.Memory, ObsidianColors.CyanNeon),
+                        SegmentOption(ChartMetric.TEMP, "Battery", Icons.Rounded.Thermostat, ObsidianColors.AmberWarn),
+                        SegmentOption(ChartMetric.SERVICES, "Services", Icons.Rounded.Layers, ObsidianColors.VioletCyber)
                     ),
                     selected = selectedChartMetric,
                     onSelect = { selectedChartMetric = it },
@@ -480,8 +480,8 @@ fun DashboardScreen(
         item {
             SectionHeader(
                 icon = Icons.Rounded.AutoAwesome,
-                title = "Perfiles Rápidos",
-                subtitle = "Preajustes completos para optimizar en 1 toque sin ir ajuste por ajuste",
+                title = "Quick Profiles",
+                subtitle = "Complete presets to optimize in 1 tap instead of tweak by tweak",
                 accent = ObsidianColors.CyanNeon
             )
         }
@@ -535,7 +535,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("Ver cambios", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Text("See changes", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                     Button(
                         onClick = { onPreviewProfile(profile) },
@@ -549,7 +549,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Aplicar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Apply", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -571,12 +571,12 @@ fun DashboardScreen(
                         LeadingIconBadge(icon = Icons.Rounded.NotificationsPaused, accent = ObsidianColors.VioletCyber, size = 38.dp)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("Auditor de Wakeups, Syncs y Jobs", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                            Text("Wakeups, Syncs & Jobs Auditor", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                             Text(
                                 text = if (audit.auditedAtMs > 0L)
-                                    "Sincronizaciones periódicas activas: ${audit.totalPeriodicSyncs}"
+                                    "Active periodic syncs: ${audit.totalPeriodicSyncs}"
                                 else
-                                    "Detecta qué app despierta más el teléfono",
+                                    "Spots which app wakes the phone the most",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ObsidianColors.TextSecondary
                             )
@@ -593,7 +593,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Rounded.QueryStats, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Auditar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Audit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -604,10 +604,10 @@ fun DashboardScreen(
                 ) {
                     Column {
                         Spacer(Modifier.height(10.dp))
-                        Text("TOP 5 WAKEUPS DESDE ARRANQUE:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.AmberWarn)
+                        Text("TOP 5 WAKEUPS SINCE BOOT:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.AmberWarn)
                         Spacer(Modifier.height(4.dp))
                         if (audit.topWakeups.isEmpty()) {
-                            Text("Sin wakeups relevantes acumulados.", style = MaterialTheme.typography.bodySmall)
+                            Text("No significant wakeups recorded.", style = MaterialTheme.typography.bodySmall)
                         } else {
                             audit.topWakeups.forEach { w ->
                                 Row(
@@ -635,7 +635,7 @@ fun DashboardScreen(
 
                         if (audit.topPendingJobs.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
-                            Text("TOP JOBS PENDIENTES:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
+                            Text("TOP PENDING JOBS:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
                             Spacer(Modifier.height(4.dp))
                             audit.topPendingJobs.forEach { (pkg, cnt) ->
                                 Row(
@@ -674,12 +674,12 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Respaldo Original (Backup JSON)", style = MaterialTheme.typography.titleMedium)
+                        Text("Original Backup (JSON)", style = MaterialTheme.typography.titleMedium)
                         Text(
                             text = if (state.hasBackup)
-                                "Guardado automáticamente (${state.backupDate?.take(10) ?: "OK"}). Puedes revertir en 1 toque."
+                                "Saved automatically (${state.backupDate?.take(10) ?: "OK"}). You can revert in 1 tap."
                             else
-                                "Se creará automáticamente antes de tu primera optimización.",
+                                "Will be created automatically before your first optimization.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -693,7 +693,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Revertir", fontSize = 12.sp)
+                        Text("Revert", fontSize = 12.sp)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -707,7 +707,7 @@ fun DashboardScreen(
                 ) {
                     Icon(Icons.Rounded.SettingsBackupRestore, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Restaurar Todo (Ajustes + Apps a Libre)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Restore All (Settings + Apps to Free)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -729,7 +729,7 @@ fun DashboardScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         MascotSlot(
                             drawableRes = R.drawable.mascot_update,
-                            slotLabel = "Novedades ${upd.latestTag}",
+                            slotLabel = "What's new ${upd.latestTag}",
                             size = 64.dp,
                             accent = ObsidianColors.EmeraldCool
                         )
@@ -738,7 +738,7 @@ fun DashboardScreen(
                             StatusPill("Release ${upd.latestTag}", ObsidianColors.EmeraldCool, Icons.Rounded.NewReleases)
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Novedades de HyperSuck ${upd.latestTag}",
+                                text = "What's new in HyperSuck ${upd.latestTag}",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = ObsidianColors.TextPrimary
                             )
@@ -756,7 +756,7 @@ fun DashboardScreen(
                             .padding(14.dp)
                     ) {
                         Text(
-                            text = upd.releaseNotes.ifBlank { "Mejoras de rendimiento, batería, estabilidad y optimizaciones verificadas para HyperOS." },
+                            text = upd.releaseNotes.ifBlank { "Performance, battery, stability improvements, and verified optimizations for HyperOS." },
                             style = MaterialTheme.typography.bodyMedium,
                             color = ObsidianColors.TextPrimary,
                             lineHeight = 20.sp
@@ -768,7 +768,7 @@ fun DashboardScreen(
                             onClick = { showUpdateNotesSheet = false },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp)
-                        ) { Text("Cerrar") }
+                        ) { Text("Close") }
                         Button(
                             onClick = {
                                 showUpdateNotesSheet = false
@@ -784,7 +784,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp), tint = ObsidianColors.BgDeep)
                             Spacer(Modifier.width(6.dp))
-                            Text("Descargar APK", fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep)
+                            Text("Download APK", fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep)
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -797,10 +797,10 @@ fun DashboardScreen(
         AlertDialog(
             onDismissRequest = { showFullRestoreConfirm = false },
             containerColor = ObsidianColors.BgElevated,
-            title = { Text("¿Restaurar todo a estado original?", color = ObsidianColors.TextPrimary) },
+            title = { Text("Restore everything to stock?", color = ObsidianColors.TextPrimary) },
             text = {
                 Text(
-                    "Se restaurará tu Backup JSON de ajustes del sistema, se limpiarán todos los overrides de Telemetry/AdServices y todas tus apps de usuario volverán a estado Libre (incluyendo red de fondo, Auto-Inicio 10008 y deshibernación).",
+                    "Your system settings JSON Backup will be restored, all Telemetry/AdServices overrides will be cleared, and all user apps will return to Free (including background network, Auto-Start 10008, and un-hibernation).",
                     color = ObsidianColors.TextSecondary
                 )
             },
@@ -811,11 +811,11 @@ fun DashboardScreen(
                         onRestoreFullSystemAndApps()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CoralDanger)
-                ) { Text("Sí, restaurar todo") }
+                ) { Text("Yes, restore all") }
             },
             dismissButton = {
                 TextButton(onClick = { showFullRestoreConfirm = false }) {
-                    Text("Cancelar", color = ObsidianColors.TextSecondary)
+                    Text("Cancel", color = ObsidianColors.TextSecondary)
                 }
             }
         )
@@ -839,7 +839,7 @@ fun DashboardScreen(
                 Text(profile.tagline, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "QUÉ CAMBIA EXACTAMENTE:",
+                    "WHAT CHANGES EXACTLY:",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = ObsidianColors.CyanNeon
@@ -860,7 +860,7 @@ fun DashboardScreen(
                         .border(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
                         .padding(10.dp)
                 ) {
-                    Text("QUÉ NO TOCA:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.EmeraldCool)
+                    Text("WHAT IT DOES NOT TOUCH:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.EmeraldCool)
                     Spacer(Modifier.height(2.dp))
                     Text(profile.whatItDoesNotTouch, style = MaterialTheme.typography.bodySmall, color = ObsidianColors.TextPrimary)
                 }
@@ -870,7 +870,7 @@ fun DashboardScreen(
                         onClick = onDismissProfilePreview,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
-                    ) { Text("Cancelar") }
+                    ) { Text("Cancel") }
                     Button(
                         onClick = { onApplyProfile(profile) },
                         enabled = connected && !state.isBusy,
@@ -878,7 +878,7 @@ fun DashboardScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CobaltElectric),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Aplicar Perfil Ahora", fontWeight = FontWeight.Bold)
+                        Text("Apply Profile Now", fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.height(12.dp))

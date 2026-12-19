@@ -37,12 +37,12 @@ enum class AppTab(
     val icon: ImageVector,
     val accent: Color
 ) {
-    DASHBOARD("dashboard", "Inicio", Icons.Rounded.SpaceDashboard, ObsidianColors.CyanNeon),
+    DASHBOARD("dashboard", "Home", Icons.Rounded.SpaceDashboard, ObsidianColors.CyanNeon),
     DEBLOAT("debloat", "Debloat", Icons.Rounded.CleaningServices, ObsidianColors.EmeraldCool),
-    TWEAKS("tweaks", "Ajustes", Icons.Rounded.Tune, ObsidianColors.CobaltElectric),
+    TWEAKS("tweaks", "Tweaks", Icons.Rounded.Tune, ObsidianColors.CobaltElectric),
     CONTAINMENT("apps", "Apps", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon),
     GAMING("gaming", "Gaming", Icons.Rounded.SportsEsports, ObsidianColors.VioletCyber),
-    MAINTENANCE("storage", "Disco", Icons.Rounded.Memory, ObsidianColors.AmberWarn)
+    MAINTENANCE("storage", "Storage", Icons.Rounded.Memory, ObsidianColors.AmberWarn)
 }
 
 @Composable

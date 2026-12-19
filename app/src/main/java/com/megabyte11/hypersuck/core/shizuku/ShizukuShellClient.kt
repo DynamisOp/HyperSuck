@@ -21,7 +21,7 @@ import java.io.InputStreamReader
 import java.lang.reflect.Method
 
 enum class ShizukuEngineMode(val label: String) {
-    NONE("Sin conexión"),
+    NONE("Disconnected"),
     USER_SERVICE("UserService AIDL"),
     DIRECT_PROCESS("DirectProcess (Android 17)")
 }
@@ -64,7 +64,7 @@ class ShizukuShellClient(private val context: Context) {
                 String::class.java
             ).apply { isAccessible = true }
         }.onFailure {
-            DebugLogger.warn(TAG, "Reflexión Shizuku.newProcess no disponible: ${it.message}")
+            DebugLogger.warn(TAG, "Shizuku.newProcess reflection unavailable: ${it.message}")
         }.getOrNull()
     }
 
@@ -80,12 +80,12 @@ class ShizukuShellClient(private val context: Context) {
     }
 
     private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
-        DebugLogger.info(TAG, "Binder recibido (Shizuku v${safeShizukuVersion()}, uid=${safeShizukuUid()})")
+        DebugLogger.info(TAG, "Binder received (Shizuku v${safeShizukuVersion()}, uid=${safeShizukuUid()})")
         refreshStatus()
     }
 
     private val binderDeadListener = Shizuku.OnBinderDeadListener {
-        DebugLogger.warn(TAG, "Binder muerto: Shizuku se detuvo")
+        DebugLogger.warn(TAG, "Binder dead: Shizuku stopped")
         connectTimeoutJob?.cancel()
         shellService = null
         _engineMode.value = ShizukuEngineMode.NONE
@@ -96,10 +96,10 @@ class ShizukuShellClient(private val context: Context) {
         Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
             if (requestCode == SHIZUKU_PERMISSION_REQUEST_CODE) {
                 if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                    DebugLogger.ok(TAG, "Permiso de Shizuku concedido")
+                    DebugLogger.ok(TAG, "Shizuku permission granted")
                     connectBestEngine()
                 } else {
-                    DebugLogger.warn(TAG, "Permiso de Shizuku denegado por el usuario")
+                    DebugLogger.warn(TAG, "Shizuku permission denied by user")
                     _status.value = ShizukuStatus.PERMISSION_REQUIRED
                 }
             }
@@ -112,15 +112,15 @@ class ShizukuShellClient(private val context: Context) {
                 shellService = IShellService.Stub.asInterface(service)
                 _engineMode.value = ShizukuEngineMode.USER_SERVICE
                 _status.value = ShizukuStatus.CONNECTED
-                DebugLogger.ok(TAG, "UserService conectado correctamente")
+                DebugLogger.ok(TAG, "UserService connected successfully")
             } else {
-                DebugLogger.warn(TAG, "onServiceConnected recibió binder nulo/muerto, probando DirectProcess")
+                DebugLogger.warn(TAG, "onServiceConnected received null/dead binder, trying DirectProcess")
                 tryDirectProcessFallback()
             }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            DebugLogger.warn(TAG, "UserService desconectado")
+            DebugLogger.warn(TAG, "UserService disconnected")
             shellService = null
             if (_engineMode.value == ShizukuEngineMode.USER_SERVICE) {
                 _engineMode.value = ShizukuEngineMode.NONE
@@ -130,7 +130,7 @@ class ShizukuShellClient(private val context: Context) {
     }
 
     fun registerListeners() {
-        DebugLogger.info(TAG, "Registrando listeners de Shizuku")
+        DebugLogger.info(TAG, "Registering Shizuku listeners")
         Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
         Shizuku.addBinderDeadListener(binderDeadListener)
         Shizuku.addRequestPermissionResultListener(permissionListener)
@@ -155,14 +155,14 @@ class ShizukuShellClient(private val context: Context) {
 
     fun refreshStatus() {
         if (!isShizukuInstalled()) {
-            DebugLogger.warn(TAG, "Shizuku no está instalado")
+            DebugLogger.warn(TAG, "Shizuku is not installed")
             _engineMode.value = ShizukuEngineMode.NONE
             _status.value = ShizukuStatus.NOT_INSTALLED
             return
         }
         val alive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
         if (!alive) {
-            DebugLogger.info(TAG, "pingBinder=false (Shizuku no está en ejecución)")
+            DebugLogger.info(TAG, "pingBinder=false (Shizuku is not running)")
             shellService = null
             _engineMode.value = ShizukuEngineMode.NONE
             _status.value = ShizukuStatus.NOT_RUNNING
@@ -172,7 +172,7 @@ class ShizukuShellClient(private val context: Context) {
             Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
         }.getOrDefault(false)
         if (!granted) {
-            DebugLogger.info(TAG, "Binder activo pero falta permiso de usuario")
+            DebugLogger.info(TAG, "Binder alive but user permission is missing")
             _engineMode.value = ShizukuEngineMode.NONE
             _status.value = ShizukuStatus.PERMISSION_REQUIRED
             return
@@ -186,20 +186,20 @@ class ShizukuShellClient(private val context: Context) {
     }
 
     fun requestPermissionOrConnect() {
-        DebugLogger.info(TAG, "Solicitud manual de conexión a Shizuku")
+        DebugLogger.info(TAG, "Manual Shizuku connection requested")
         if (!isShizukuInstalled()) {
             _status.value = ShizukuStatus.NOT_INSTALLED
             return
         }
         if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-            DebugLogger.warn(TAG, "Shizuku no responde (abre la app Shizuku e inícialo)")
+            DebugLogger.warn(TAG, "Shizuku is not responding (open the Shizuku app and start it)")
             _status.value = ShizukuStatus.NOT_RUNNING
             return
         }
         if (runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false)) {
             connectBestEngine()
         } else {
-            DebugLogger.info(TAG, "Pidiendo permiso al usuario (requestCode=$SHIZUKU_PERMISSION_REQUEST_CODE)")
+            DebugLogger.info(TAG, "Requesting user permission (requestCode=$SHIZUKU_PERMISSION_REQUEST_CODE)")
             Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST_CODE)
         }
     }
@@ -213,7 +213,7 @@ class ShizukuShellClient(private val context: Context) {
         _status.value = ShizukuStatus.CONNECTING
 
         if (preferDirect || Build.VERSION.SDK_INT >= 35) {
-            DebugLogger.info(TAG, "Android ${Build.VERSION.RELEASE}: conectando directo vía DirectProcess (~20ms)...")
+            DebugLogger.info(TAG, "Android ${Build.VERSION.RELEASE}: connecting directly via DirectProcess (~20ms)...")
             tryDirectProcessFirst()
             return
         }
@@ -227,21 +227,21 @@ class ShizukuShellClient(private val context: Context) {
             if (test.isSuccess && test.stdout.contains("uid=")) {
                 _engineMode.value = ShizukuEngineMode.DIRECT_PROCESS
                 _status.value = ShizukuStatus.CONNECTED
-                DebugLogger.ok(TAG, "DirectProcess conectado al instante: ${test.stdout.substringBefore(" groups=")}")
+                DebugLogger.ok(TAG, "DirectProcess connected immediately: ${test.stdout.substringBefore(" groups=")}")
             } else {
-                DebugLogger.warn(TAG, "DirectProcess no respondió (${test.stderr.take(80)}), probando UserService...")
+                DebugLogger.warn(TAG, "DirectProcess did not respond (${test.stderr.take(80)}), trying UserService...")
                 tryBindUserServiceWithFallback()
             }
         }
     }
 
     private fun tryBindUserServiceWithFallback() {
-        DebugLogger.info(TAG, "Intentando UserService (timeout 2.5s)...")
+        DebugLogger.info(TAG, "Trying UserService (2.5s timeout)...")
         val bindStarted = runCatching {
             Shizuku.bindUserService(userServiceArgs, serviceConnection)
             true
         }.onFailure {
-            DebugLogger.warn(TAG, "bindUserService lanzó excepción: ${it.javaClass.simpleName}: ${it.message}")
+            DebugLogger.warn(TAG, "bindUserService threw exception: ${it.javaClass.simpleName}: ${it.message}")
         }.getOrDefault(false)
 
         if (!bindStarted) {
@@ -252,7 +252,7 @@ class ShizukuShellClient(private val context: Context) {
         connectTimeoutJob = scope.launch {
             delay(2_500L)
             if (_status.value == ShizukuStatus.CONNECTING) {
-                DebugLogger.warn(TAG, "UserService no respondió en 2.5s. Activando fallback DirectProcess...")
+                DebugLogger.warn(TAG, "UserService did not respond in 2.5s. Falling back to DirectProcess...")
                 runCatching { Shizuku.unbindUserService(userServiceArgs, serviceConnection, true) }
                 tryDirectProcessFallback()
             }
@@ -265,13 +265,13 @@ class ShizukuShellClient(private val context: Context) {
             if (test.isSuccess && test.stdout.contains("uid=")) {
                 _engineMode.value = ShizukuEngineMode.DIRECT_PROCESS
                 _status.value = ShizukuStatus.CONNECTED
-                DebugLogger.ok(TAG, "DirectProcess conectado y verificado: ${test.stdout}")
+                DebugLogger.ok(TAG, "DirectProcess connected and verified: ${test.stdout}")
             } else {
                 _engineMode.value = ShizukuEngineMode.NONE
                 _status.value = ShizukuStatus.NOT_RUNNING
                 DebugLogger.error(
                     TAG,
-                    "Fallo en ambos motores (UserService y DirectProcess). exit=${test.exitCode} err=${test.stderr}"
+                    "Both engines failed (UserService and DirectProcess). exit=${test.exitCode} err=${test.stderr}"
                 )
             }
         }
@@ -285,7 +285,7 @@ class ShizukuShellClient(private val context: Context) {
         shellService = null
         _engineMode.value = ShizukuEngineMode.NONE
         _status.value = ShizukuStatus.NOT_RUNNING
-        DebugLogger.info(TAG, "Desconectado limpiamente de Shizuku (0 procesos en segundo plano)")
+        DebugLogger.info(TAG, "Cleanly disconnected from Shizuku (0 background processes)")
     }
 
     suspend fun exec(command: String): CommandResult = withContext(Dispatchers.IO) {
@@ -298,7 +298,7 @@ class ShizukuShellClient(private val context: Context) {
                     if (svc != null && svc.asBinder().pingBinder()) {
                         runCatching { parseRaw(command, svc.runCommand(command)) }
                             .getOrElse {
-                                DebugLogger.warn(TAG, "UserService falló en exec, usando DirectProcess: ${it.message}")
+                                DebugLogger.warn(TAG, "UserService failed in exec, using DirectProcess: ${it.message}")
                                 execViaDirectProcess(command)
                             }
                     } else {
@@ -306,7 +306,7 @@ class ShizukuShellClient(private val context: Context) {
                     }
                 }
                 ShizukuEngineMode.DIRECT_PROCESS -> execViaDirectProcess(command)
-                ShizukuEngineMode.NONE -> CommandResult(command, "", "Shizuku no está conectado.", -2)
+                ShizukuEngineMode.NONE -> CommandResult(command, "", "Shizuku is not connected.", -2)
             }
             val elapsed = System.currentTimeMillis() - startMs
             if (result.isSuccess) {
@@ -320,7 +320,7 @@ class ShizukuShellClient(private val context: Context) {
 
     private fun execViaDirectProcess(command: String): CommandResult {
         val method = newProcessMethod
-            ?: return CommandResult(command, "", "Shizuku.newProcess no disponible en esta versión.", -3)
+            ?: return CommandResult(command, "", "Shizuku.newProcess is unavailable in this version.", -3)
         return try {
             val proc = method.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
             val stdout = BufferedReader(InputStreamReader(proc.inputStream)).use { it.readText() }

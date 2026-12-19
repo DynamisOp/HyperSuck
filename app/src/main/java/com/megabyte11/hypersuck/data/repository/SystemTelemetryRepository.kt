@@ -151,7 +151,7 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
               echo "GFX_DRV=${'$'}{INSTALLED_DRV:-${'$'}GFX_DRV}"
               echo "MTK_DRV=1"
             else
-              echo "GFX_DRV=Nativo (/vendor)"
+              echo "GFX_DRV=Native (/vendor)"
               echo "MTK_DRV=0"
             fi
             echo "ANGLE=${'$'}(pm list packages com.android.angle | grep -c angle)"
@@ -169,8 +169,8 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
 
         val threshRaw = map["THRESH"].orEmpty().substringBefore("#").ifBlank { "44" }
         return JoyoseLiveInfo(
-            installedVersion = map["J_VER"].orEmpty().ifBlank { "No detectado" },
-            cloudVersion = map["CLOUD"].orEmpty().ifBlank { "Sin respuesta" },
+            installedVersion = map["J_VER"].orEmpty().ifBlank { "Not detected" },
+            cloudVersion = map["CLOUD"].orEmpty().ifBlank { "No response" },
             thermalThresholdRaw = "${threshRaw}°C",
             rtEnabled = map["RT"] == "true",
             gtrEnabled = map["GTR"] == "true",

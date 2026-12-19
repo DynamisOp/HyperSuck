@@ -67,9 +67,9 @@ import java.util.Date
 import java.util.Locale
 
 enum class ChartMetric(val label: String, val unit: String) {
-    RAM("RAM libre", "GB"),
-    TEMP("Batería", "°C"),
-    SERVICES("Servicios", "")
+    RAM("Free RAM", "GB"),
+    TEMP("Battery", "°C"),
+    SERVICES("Services", "")
 }
 
 @Composable
@@ -256,7 +256,7 @@ fun InfoIconButton(
     ) {
         Icon(
             imageVector = Icons.Outlined.Info,
-            contentDescription = "Información",
+            contentDescription = "Information",
             tint = tint,
             modifier = Modifier.size(18.dp)
         )
@@ -442,7 +442,7 @@ fun TelemetryAreaChart(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Conecta Shizuku para graficar lecturas reales de esta sesión",
+                text = "Connect Shizuku to graph live readings from this session",
                 style = MaterialTheme.typography.bodySmall,
                 color = ObsidianColors.TextMuted
             )
@@ -465,7 +465,7 @@ fun TelemetryAreaChart(
 
     val delta = rawValues.last() - rawValues.first()
     val deltaText = when {
-        rawValues.size < 2 -> "Actual: ${formatVal(rawValues.last())} · Esperando 2ª lectura (8 s)..."
+        rawValues.size < 2 -> "Current: ${formatVal(rawValues.last())} · Waiting for 2nd reading (8 s)..."
         else -> {
             val sign = if (delta >= 0f) "+" else ""
             val formattedDelta = when (metric) {
@@ -473,7 +473,7 @@ fun TelemetryAreaChart(
                 ChartMetric.TEMP -> "$sign${"%.1f".format(delta)} °C"
                 ChartMetric.SERVICES -> "$sign${delta.toInt()}"
             }
-            "Actual: ${formatVal(rawValues.last())} · Cambio en sesión: $formattedDelta"
+            "Current: ${formatVal(rawValues.last())} · Session change: $formattedDelta"
         }
     }
 
@@ -609,7 +609,7 @@ fun TelemetryAreaChart(
                 color = ObsidianColors.TextMuted
             )
             Text(
-                text = "${samples.size} lecturas",
+                text = "${samples.size} readings",
                 fontSize = 10.sp,
                 color = ObsidianColors.TextMuted
             )
@@ -680,11 +680,11 @@ fun ObsidianInfoSheet(
             )
             Spacer(Modifier.height(14.dp))
 
-            InfoBlock(label = "Qué hace", body = info.whatItDoes, accent = ObsidianColors.CyanNeon)
+            InfoBlock(label = "What it does", body = info.whatItDoes, accent = ObsidianColors.CyanNeon)
             Spacer(Modifier.height(10.dp))
-            InfoBlock(label = "En qué afecta", body = info.whatItAffects, accent = ObsidianColors.AmberWarn)
+            InfoBlock(label = "What it affects", body = info.whatItAffects, accent = ObsidianColors.AmberWarn)
             Spacer(Modifier.height(10.dp))
-            InfoBlock(label = "Cómo se revierte", body = info.howToRevert, accent = ObsidianColors.EmeraldCool)
+            InfoBlock(label = "How to revert", body = info.howToRevert, accent = ObsidianColors.EmeraldCool)
 
             Spacer(Modifier.height(18.dp))
             Button(
@@ -696,7 +696,7 @@ fun ObsidianInfoSheet(
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Entendido", fontWeight = FontWeight.SemiBold)
+                Text("Got it", fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(12.dp))
         }

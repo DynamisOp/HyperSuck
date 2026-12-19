@@ -8,7 +8,7 @@ data class TelemetrySample(
 )
 
 data class DeviceTelemetry(
-    val deviceModel: String = "Desconocido",
+    val deviceModel: String = "Unknown",
     val osVersion: String = "HyperOS",
     val androidVersion: String = "",
     val kernelVersion: String = "",
@@ -51,7 +51,7 @@ data class DeviceTelemetry(
 }
 
 data class JoyoseLiveInfo(
-    val installedVersion: String = "No detectado",
+    val installedVersion: String = "Not detected",
     val cloudVersion: String = "N/A",
     val thermalThresholdRaw: String = "44°C",
     val rtEnabled: Boolean = false,

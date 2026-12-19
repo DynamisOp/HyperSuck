@@ -66,8 +66,8 @@ fun TweaksScreen(
         item {
             SectionHeader(
                 icon = Icons.Rounded.Tune,
-                title = "Ajustes del Sistema",
-                subtitle = "${VerifiedTweaksCatalog.allTweaks.size} controles reales verificados en HyperOS 4",
+                title = "System Tweaks",
+                subtitle = "${VerifiedTweaksCatalog.allTweaks.size} real tweaks verified on HyperOS 4",
                 accent = ObsidianColors.CobaltElectric
             )
         }
@@ -82,7 +82,7 @@ fun TweaksScreen(
             ) {
                 item {
                     CategoryIconPill(
-                        label = "Todos",
+                        label = "All",
                         icon = Icons.Rounded.GridView,
                         accent = ObsidianColors.CyanNeon,
                         selected = selectedCategory == null,
@@ -125,7 +125,7 @@ fun TweaksScreen(
                     LeadingIconBadge(icon = Icons.Rounded.Dns, accent = ObsidianColors.CyanNeon, size = 36.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "DNS Privado",
+                        text = "Private DNS",
                         style = MaterialTheme.typography.titleMedium,
                         fontSize = 15.5.sp,
                         modifier = Modifier.weight(1f)
@@ -133,10 +133,10 @@ fun TweaksScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "DNS Privado (AdGuard / Cloudflare)",
-                                whatItDoes = "Filtra anuncios y rastreadores dentro de apps y navegador por DNS cifrado sin gastar batería en una VPN local.",
-                                whatItAffects = "Si un Wi-Fi público tiene portal de inicio (hotel/aeropuerto), ponlo en 'Off' 1 minuto y luego vuelve a AdGuard.",
-                                howToRevert = "Toca 'Off' aquí mismo."
+                                title = "Private DNS (AdGuard / Cloudflare)",
+                                whatItDoes = "Filters ads and trackers across apps and browsers over encrypted DNS without draining battery on a local VPN.",
+                                whatItAffects = "If a public Wi-Fi network has a captive portal (hotel/airport), switch to 'Off' for 1 minute and then turn AdGuard back on.",
+                                howToRevert = "Tap 'Off' right here."
                             )
                         )
                     })
@@ -171,7 +171,7 @@ fun TweaksScreen(
                     LeadingIconBadge(icon = Icons.Rounded.ScreenLockPortrait, accent = ObsidianColors.VioletCyber, size = 36.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Apagado de Pantalla",
+                        text = "Screen Timeout",
                         style = MaterialTheme.typography.titleMedium,
                         fontSize = 15.5.sp,
                         modifier = Modifier.weight(1f)
@@ -206,7 +206,7 @@ fun TweaksScreen(
                     LeadingIconBadge(icon = Icons.Rounded.Speed, accent = ObsidianColors.EmeraldCool, size = 36.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Tasa de Refresco (Hz)",
+                        text = "Refresh Rate (Hz)",
                         style = MaterialTheme.typography.titleMedium,
                         fontSize = 15.5.sp,
                         modifier = Modifier.weight(1f)
@@ -214,10 +214,10 @@ fun TweaksScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Selector Nativo de Hz (incluye 90 Hz)",
-                                whatItDoes = "Permite elegir entre Adaptativo 60–120 Hz, 90 Hz Nativo oculto o 60 Hz máximo ahorro.",
-                                whatItAffects = "Requiere panel que soporte 90 Hz nativos (verificado en POCO X7 Pro: [120, 90, 60, 30]).",
-                                howToRevert = "Toca 'Adaptativo' aquí mismo."
+                                title = "Native Hz Selector (includes 90 Hz)",
+                                whatItDoes = "Lets you switch between Adaptive 60–120 Hz, hidden Native 90 Hz, or maximum-savings 60 Hz.",
+                                whatItAffects = "Requires a panel supporting native 90 Hz (verified on POCO X7 Pro: [120, 90, 60, 30]).",
+                                howToRevert = "Tap 'Adaptive' right here."
                             )
                         )
                     })
@@ -225,7 +225,7 @@ fun TweaksScreen(
                 Spacer(Modifier.height(8.dp))
                 ObsidianSegmentedBar(
                     options = listOf(
-                        SegmentOption("adaptive", "Adaptativo", Icons.Rounded.AutoAwesome, ObsidianColors.EmeraldCool),
+                        SegmentOption("adaptive", "Adaptive", Icons.Rounded.AutoAwesome, ObsidianColors.EmeraldCool),
                         SegmentOption("90hz", "90 Hz", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
                         SegmentOption("60hz", "60 Hz", Icons.Rounded.BatterySaver, ObsidianColors.AmberWarn)
                     ),
@@ -276,20 +276,20 @@ fun TweaksScreen(
                         Spacer(Modifier.height(5.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             StatusPill(
-                                label = if (isOn) "Optimizado" else "Stock",
+                                label = if (isOn) "Optimized" else "Stock",
                                 accent = if (isOn) catColor else ObsidianColors.TextMuted,
                                 icon = if (isOn) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked
                             )
                             if (tweak.resetsOnReboot) {
                                 StatusPill(
-                                    label = "Post-reinicio",
+                                    label = "Post-reboot",
                                     accent = ObsidianColors.AmberWarn,
                                     icon = Icons.Rounded.RestartAlt
                                 )
                             }
                             if (!tweak.includeInMasterProfile) {
                                 StatusPill(
-                                    label = "Opcional",
+                                    label = "Optional",
                                     accent = ObsidianColors.VioletCyber,
                                     icon = Icons.Rounded.Tune
                                 )
@@ -303,17 +303,17 @@ fun TweaksScreen(
                             TweakBackend.SETTINGS_SYSTEM -> "settings system"
                             TweakBackend.DEVICE_CONFIG -> "device_config"
                             TweakBackend.DEVICE_CONFIG_OVERRIDE -> "device_config override"
-                            TweakBackend.SYSPROP -> "propiedad sistema"
+                            TweakBackend.SYSPROP -> "system property"
                             TweakBackend.DOZE_REMOVE -> "deviceidle whitelist"
                             TweakBackend.APPOPS_CONTAIN -> "appops + netpolicy"
-                            TweakBackend.SHELL_ACTION -> "comando shell"
+                            TweakBackend.SHELL_ACTION -> "shell command"
                         }
                         val nsPrefix = if (tweak.namespace.isNotBlank()) "${tweak.namespace}/" else ""
-                        val valLabel = tweak.optimizedValue.ifBlank { "(vacío)" }
+                        val valLabel = tweak.optimizedValue.ifBlank { "(empty)" }
                         onShowInfo(
                             InfoDialogContent(
                                 title = tweak.title,
-                                whatItDoes = "${tweak.detailedInfo}\n\nParámetro técnico: $backendLabel · $nsPrefix${tweak.key} → $valLabel",
+                                whatItDoes = "${tweak.detailedInfo}\n\nTechnical parameter: $backendLabel · $nsPrefix${tweak.key} → $valLabel",
                                 whatItAffects = if (tweak.warningNote.isNotBlank()) {
                                     "${tweak.warningNote}\n\n${tweak.impactNote}"
                                 } else {
@@ -440,8 +440,8 @@ private fun CategoryIconPill(
 
 private fun categoryVisuals(cat: TweakCategory): Triple<ImageVector, String, Color> = when (cat) {
     TweakCategory.BLE_ECOSYSTEM -> Triple(Icons.Rounded.BluetoothDisabled, "BLE", ObsidianColors.CyanNeon)
-    TweakCategory.NETWORK_DNS -> Triple(Icons.Rounded.Wifi, "Red y 5G", ObsidianColors.CobaltElectric)
-    TweakCategory.TELEMETRY_AI -> Triple(Icons.Rounded.PrivacyTip, "Privacidad", ObsidianColors.EmeraldCool)
-    TweakCategory.DISPLAY_UX -> Triple(Icons.Rounded.Speed, "Fluidez", ObsidianColors.VioletCyber)
-    TweakCategory.ANDROID_ENGINE -> Triple(Icons.Rounded.BatteryChargingFull, "Motor", ObsidianColors.AmberWarn)
+    TweakCategory.NETWORK_DNS -> Triple(Icons.Rounded.Wifi, "Net & 5G", ObsidianColors.CobaltElectric)
+    TweakCategory.TELEMETRY_AI -> Triple(Icons.Rounded.PrivacyTip, "Privacy", ObsidianColors.EmeraldCool)
+    TweakCategory.DISPLAY_UX -> Triple(Icons.Rounded.Speed, "Smoothness", ObsidianColors.VioletCyber)
+    TweakCategory.ANDROID_ENGINE -> Triple(Icons.Rounded.BatteryChargingFull, "Engine", ObsidianColors.AmberWarn)
 }

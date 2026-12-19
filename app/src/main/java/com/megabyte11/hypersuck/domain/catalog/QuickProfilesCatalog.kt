@@ -8,33 +8,33 @@ object QuickProfilesCatalog {
     val profiles: List<QuickProfile> = listOf(
         QuickProfile(
             id = "post_reboot",
-            name = "Re-aplicar Post-Reinicio",
-            tagline = "Restaura en 2 s lo que HyperOS 4 reinicia al encender",
+            name = "Re-apply Post-Reboot",
+            tagline = "Restores in 2 s what HyperOS 4 resets at boot",
             badge = "POST-BOOT",
             whatItDoesList = listOf(
-                "Apaga de nuevo enable_ble_broadcast, fastconnect_service_cloud y miao_xiang (que com.xiaomi.bluetooth reescribe al arrancar).",
-                "Apaga wifi_wakeup_enabled, odi_captions_volume_ui_enabled, misettings_support_repost, Content Capture + Autofill IA (AiAi) y refuerza disable_voicetrigger.",
-                "Apaga profilers volátiles del sistema (cmd looper_stats disable, binder_calls_stats --disable) y reduce búferes logcat a 64 KiB (logcat -G 64K).",
-                "Saca com.xiaomi.discover, com.milink.service y com.xiaomi.aicr de Doze + purga bloatware de sys-whitelist (Facebook/Microsoft/Ambient/PowerInsight).",
-                "Aplica force-stop a demonios y bloatware contenido para dejar 0 procesos zombi."
+                "Disables enable_ble_broadcast, fastconnect_service_cloud, and miao_xiang again (which com.xiaomi.bluetooth rewrites at boot).",
+                "Disables wifi_wakeup_enabled, odi_captions_volume_ui_enabled, misettings_support_repost, Content Capture + AI Autofill (AiAi), and reinforces disable_voicetrigger.",
+                "Disables volatile system profilers (cmd looper_stats disable, binder_calls_stats --disable) and shrinks logcat buffers to 64 KiB (logcat -G 64K).",
+                "Removes com.xiaomi.discover, com.milink.service, and com.xiaomi.aicr from Doze + purges bloatware from sys-whitelist (Facebook/Microsoft/Ambient/PowerInsight).",
+                "Force-stops contained daemons and bloatware to leave 0 zombie processes."
             ),
-            whatItDoesNotTouch = "No toca tus juegos, resolución, DPI, Circle to Search, blur visual, grabador de pantalla ni apps protegidas (WhatsApp, Telegram, bancos, BatteryGuru).",
+            whatItDoesNotTouch = "Does not touch your games, resolution, DPI, Circle to Search, visual blur, screen recorder, or protected apps (WhatsApp, Telegram, banking apps, BatteryGuru).",
             tweakIds = VerifiedTweaksCatalog.postRebootResetIds,
             runPostRebootCleanup = true
         ),
         QuickProfile(
             id = "daily_max_battery",
-            name = "Plan Maestro Batería + Fluidez",
-            tagline = "${VerifiedTweaksCatalog.masterProfileIds.size} claves verificadas + contención + TRIM",
-            badge = "COMPLETO",
+            name = "Master Battery + Smoothness Plan",
+            tagline = "${VerifiedTweaksCatalog.masterProfileIds.size} verified keys + containment + TRIM",
+            badge = "FULL",
             whatItDoesList = listOf(
-                "Guarda primero un Backup JSON automático de tus valores originales si aún no existe.",
-                "Aplica ${VerifiedTweaksCatalog.masterProfileIds.size} ajustes verificados: BLE/Offline Find, 12 overrides sticky AdServices/Privacy Sandbox, jank/latency/lock profilers OFF, looper/binder stats OFF, logd 64 KiB, telemetría zona horaria/Autofill, GPS 30 min, táctil 250 ms y auto-restricción Android 17.",
-                "Contiene PowerInsight (#2 wakeups) y demonios ocultos con Auto-Inicio Xiaomi 10008 + netpolicy, y compila stack Bluetooth en speed-profile.",
-                "Contiene apps drenadoras con appops + 10008 + cortafuegos kernel netpolicy sin forzar cierre a apps en Dormida (deja actuar al freezer nativo y greezer).",
-                "Ejecuta fstrim y pm art cleanup para mantener la latencia del almacenamiento flash en rango óptimo."
+                "First saves an automatic JSON Backup of your original values if one does not exist yet.",
+                "Applies ${VerifiedTweaksCatalog.masterProfileIds.size} verified tweaks: BLE/Offline Find, 12 sticky AdServices/Privacy Sandbox overrides, jank/latency/lock profilers OFF, looper/binder stats OFF, logd 64 KiB, timezone/Autofill telemetry, 30 min GPS, 250 ms touch timeout, and Android 17 auto-restriction.",
+                "Contains PowerInsight (#2 wakeups) and hidden daemons using Xiaomi Auto-Start 10008 + netpolicy, and compiles the Bluetooth stack with speed-profile.",
+                "Contains draining apps with appops + 10008 + kernel netpolicy firewall without force-stopping Asleep apps (lets the native freezer and greezer handle them).",
+                "Runs fstrim and pm art cleanup to keep flash storage latency in the optimal range."
             ),
-            whatItDoesNotTouch = "NO desactiva blur visual, NO bloquea Rodea para buscar (Circle to Search), NO apaga el Asistente ni Live Caption, NO toca xmsf, Joyose/PowerKeeper/GMS ni el Grabador de Pantalla nativo.",
+            whatItDoesNotTouch = "Does NOT disable visual blur, does NOT block Circle to Search, does NOT turn off Assistant or Live Caption, and does NOT touch xmsf, Joyose/PowerKeeper/GMS, or the native Screen Recorder.",
             tweakIds = VerifiedTweaksCatalog.masterProfileIds,
             runPostRebootCleanup = true,
             runStrictContainment = true,
@@ -42,16 +42,16 @@ object QuickProfilesCatalog {
         ),
         QuickProfile(
             id = "clean_telemetry_only",
-            name = "Solo Privacidad y Cero Escaneos",
-            tagline = "Corta BLE pasivo, AdServices y telemetría Xiaomi sin tocar apps",
-            badge = "LIGERO",
+            name = "Privacy Only & Zero Scans",
+            tagline = "Cuts passive BLE, AdServices, and Xiaomi telemetry without touching apps",
+            badge = "LIGHT",
             whatItDoesList = listOf(
-                "Apaga los 18 escaneos BLE/Offline Find/XiaoAi/TV/Gafas/AirPods/Sony.",
-                "Aplica los 8 kill switches sticky de Android 17 AdServices / Privacy Sandbox / Cobalt.",
-                "Corta send_action_app_error (Global + Secure), reportes de seguridad, quality_service, smart_replies y misettings_repost.",
-                "Desactiva Content Capture, Live Captions residente, Feed de noticias, Perfetto y reduce logcat a errores (E)."
+                "Turns off all 18 BLE/Offline Find/XiaoAi/TV/Glasses/AirPods/Sony scans.",
+                "Applies the 8 sticky Android 17 AdServices / Privacy Sandbox / Cobalt kill switches.",
+                "Cuts send_action_app_error (Global + Secure), security reports, quality_service, smart_replies, and misettings_repost.",
+                "Disables Content Capture, resident Live Captions, News Feed, and Perfetto, and trims logcat to errors (E)."
             ),
-            whatItDoesNotTouch = "No restringe apps de usuario, no modifica pantalla/blur ni Circle to Search ni juegos.",
+            whatItDoesNotTouch = "Does not restrict user apps, modify display/blur, Circle to Search, or games.",
             tweakIds = VerifiedTweaksCatalog.allTweaks
                 .filter { it.includeInMasterProfile && it.category.name in listOf("BLE_ECOSYSTEM", "TELEMETRY_AI") }
                 .map { it.id }
@@ -63,104 +63,104 @@ object MythsCatalog {
 
     val myths: List<MythEntry> = listOf(
         MythEntry(
-            claim = "device_idle_constants (Doze agresivo de XDA con idle_to=300000)",
-            verdict = "EMPEORA BATERÍA",
-            explanation = "HyperOS 4 ya entra en Deep Doze a los 15 s (inactive_to=15s) y duerme 1 hora; forzar idle_to=300000 despierta el teléfono 12× más seguido en reposo."
+            claim = "device_idle_constants (XDA aggressive Doze with idle_to=300000)",
+            verdict = "WORSENS BATTERY",
+            explanation = "HyperOS 4 already enters Deep Doze after 15 s (inactive_to=15s) and sleeps for 1 hour; forcing idle_to=300000 wakes the phone 12× more often during idle."
         ),
         MythEntry(
-            claim = "Desinstalar com.xiaomi.xmsf, Joyose o PowerKeeper da más FPS y batería",
-            verdict = "PELIGROSO / BOOTLOOP",
-            explanation = "Desinstalar xmsf puede causar bootloop en rodin (solo es seguro contenerlo con appops). Quitar Joyose/PowerKeeper rompe Game Turbo, 60–120 Hz y control térmico de 44 °C."
+            claim = "Uninstalling com.xiaomi.xmsf, Joyose, or PowerKeeper gives more FPS and battery",
+            verdict = "DANGEROUS / BOOTLOOP",
+            explanation = "Uninstalling xmsf can cause a bootloop on rodin (it is only safe to contain via appops). Removing Joyose/PowerKeeper breaks Game Turbo, 60–120 Hz, and 44 °C thermal control."
         ),
         MythEntry(
             claim = "settings put global cpu_boost / gpu_boost / touch_sampling_rate / speed_mode 1",
-            verdict = "PLACEBO PURO",
-            explanation = "Claves inventadas por scripts virales sin ningún lector en el kernel Linux 6.6 ni en TurboSched v2 de HyperOS 4."
+            verdict = "PURE PLACEBO",
+            explanation = "Made-up keys from viral scripts with no reader anywhere in Linux kernel 6.6 or HyperOS 4 TurboSched v2."
         ),
         MythEntry(
-            claim = "setprop debug.hwui.renderer skiavk mejora gráficos en POCO X7 Pro",
-            verdict = "REDUNDANTE / VOLÁTIL",
-            explanation = "ro.hwui.use_vulkan=true ya viene activo de fábrica para HWUI en Dimensity 8400-Ultra y las propiedades debug.* se borran al reiniciar."
+            claim = "setprop debug.hwui.renderer skiavk improves graphics on POCO X7 Pro",
+            verdict = "REDUNDANT / VOLATILE",
+            explanation = "ro.hwui.use_vulkan=true is already enabled by default for HWUI on Dimensity 8400-Ultra, and debug.* properties reset on reboot."
         ),
         MythEntry(
-            claim = "cmd power set-fixed-performance-mode-enabled true para uso diario",
-            verdict = "SOLO BENCHMARK",
-            explanation = "No salta los cortes térmicos de 44 °C/85 °C; solo calienta más el SoC y dispara el consumo si no usas cooler activo."
+            claim = "cmd power set-fixed-performance-mode-enabled true for daily use",
+            verdict = "BENCHMARK ONLY",
+            explanation = "It does not bypass the 44 °C/85 °C thermal cutoffs; it only heats the SoC faster and spikes drain unless you use an active cooler."
         ),
         MythEntry(
-            claim = "Restringir PowerKeeper porque 'despierta demasiado la CPU'",
-            verdict = "MITO EN HYPEROS 4",
-            explanation = "En auditoría real en HyperOS 4.0.2.0, PowerKeeper registró 0 wakeups en 214 alarmas (no despierta el equipo dormido). Bloquearlo puede descontrolar refresco y térmicas."
+            claim = "Restricting PowerKeeper because it 'wakes the CPU too much'",
+            verdict = "MYTH ON HYPEROS 4",
+            explanation = "In a live audit on HyperOS 4.0.2.0, PowerKeeper logged 0 wakeups across 214 alarms (it does not wake a sleeping phone). Blocking it can destabilize refresh rate and thermals."
         ),
         MythEntry(
-            claim = "cmd tare ahorra batería en HyperOS 4",
-            verdict = "NO EXISTE EN HYPEROS",
-            explanation = "Probado en vivo en POCO X7 Pro: el servicio TARE está desactivado porque Xiaomi usa PowerKeeper + Millet."
+            claim = "cmd tare saves battery on HyperOS 4",
+            verdict = "MISSING ON HYPEROS",
+            explanation = "Tested live on POCO X7 Pro: the TARE service is disabled because Xiaomi uses PowerKeeper + Millet."
         ),
         MythEntry(
             claim = "device_config set_sync_disabled_for_tests persistent",
-            verdict = "RIESGOSO (USA OVERRIDE)",
-            explanation = "Congela todas las actualizaciones globales de Phenotype. En Android 17 lo correcto es 'device_config override' (sticky solo para los flags que tocas)."
+            verdict = "RISKY (USE OVERRIDE)",
+            explanation = "Freezes all global Phenotype updates. On Android 17 the right approach is 'device_config override' (sticky only for the flags you change)."
         ),
         MythEntry(
-            claim = "Quitar Facebook Services / PowerInsight con 'deviceidle whitelist -'",
-            verdict = "USA SYS-WHITELIST",
-            explanation = "Los paquetes en sysconfig 'system,' ignoran 'deviceidle whitelist -' sin root. En Android 17 HyperSuck usa 'cmd deviceidle sys-whitelist -<pkg>' (verificado en vivo) además de appops/netpolicy."
+            claim = "Removing Facebook Services / PowerInsight with 'deviceidle whitelist -'",
+            verdict = "USE SYS-WHITELIST",
+            explanation = "Packages in sysconfig 'system,' ignore 'deviceidle whitelist -' without root. On Android 17 HyperSuck uses 'cmd deviceidle sys-whitelist -<pkg>' (verified live) alongside appops/netpolicy."
         ),
         MythEntry(
-            claim = "setprop persist.sys.enable_miui_coredump / perfdebug / computility sin root",
-            verdict = "BLOQUEADO SELINUX",
-            explanation = "Sin root (uid=2000) SELinux rechaza estas propiedades; modificarlas requiere root o explotar servicios OEM inseguros."
+            claim = "setprop persist.sys.enable_miui_coredump / perfdebug / computility without root",
+            verdict = "SELINUX BLOCKED",
+            explanation = "Without root (uid=2000) SELinux rejects these properties; modifying them requires root or exploiting insecure OEM services."
         ),
         MythEntry(
             claim = "debug.sf.hw=1 / windowsmgr.max_events_per_sec=300",
-            verdict = "PLACEBO OBSOLETO",
-            explanation = "Propiedades de Android 4 ignoradas por completo en Android 17."
+            verdict = "OBSOLETE PLACEBO",
+            explanation = "Android 4 properties completely ignored on Android 17."
         ),
         MythEntry(
-            claim = "Poner Google Play Services (GMS) en bucket restricted o appops ignore",
-            verdict = "ROMPE APPS",
-            explanation = "Retrasa notificaciones push de WhatsApp/Telegram y rompe validaciones de Nequi, Nu, Google Wallet y Play Integrity."
+            claim = "Putting Google Play Services (GMS) in restricted bucket or appops ignore",
+            verdict = "BREAKS APPS",
+            explanation = "Delays WhatsApp/Telegram push notifications and breaks banking, Google Wallet, and Play Integrity checks."
         ),
         MythEntry(
-            claim = "Apagar 'Optimización de MIUI/HyperOS' en Desarrollador",
-            verdict = "ROMPE PERMISOS",
-            explanation = "Desordena permisos, ventanas flotantes, menú compartir y gestión de memoria."
+            claim = "Turning off 'MIUI/HyperOS Optimization' in Developer options",
+            verdict = "BREAKS PERMISSIONS",
+            explanation = "Breaks permissions, floating windows, the share sheet, and memory management."
         ),
         MythEntry(
             claim = "cmd package compile --compile-layouts",
-            verdict = "ELIMINADO ANDROID 17",
-            explanation = "Opción eliminada en Android 17 (devuelve Unknown option: --compile-layouts)."
+            verdict = "REMOVED ANDROID 17",
+            explanation = "Flag removed in Android 17 (returns Unknown option: --compile-layouts)."
         ),
         MythEntry(
             claim = "cmd wifi force-low-latency-mode enabled",
-            verdict = "BLOQUEADO SIN ROOT",
-            explanation = "Android rechaza Uid 2000 (Shizuku/ADB) con SecurityException para forzar baja latencia Wi-Fi."
+            verdict = "BLOCKED WITHOUT ROOT",
+            explanation = "Android rejects UID 2000 (Shizuku/ADB) with SecurityException when forcing low-latency Wi-Fi mode."
         ),
         MythEntry(
             claim = "device_config override game_overlay / runtime_native / appsearch / aicore",
-            verdict = "BLOQUEADO ALLOWLIST",
-            explanation = "Android 17 bloquea flags fuera de allowlist con SecurityException ('must add flag to the allowlist')."
+            verdict = "ALLOWLIST BLOCKED",
+            explanation = "Android 17 blocks flags outside the allowlist with SecurityException ('must add flag to the allowlist')."
         ),
         MythEntry(
             claim = "device_config override activity_manager use_compaction true",
-            verdict = "IGNORADO HYPEROS 4",
-            explanation = "Aunque device_config lo acepta, dumpsys activity mantiene use_compaction=false bajo la gestión de memoria de HyperOS."
+            verdict = "IGNORED HYPEROS 4",
+            explanation = "Even though device_config accepts it, dumpsys activity keeps use_compaction=false under HyperOS memory management."
         ),
         MythEntry(
             claim = "settings put system deviceLevelList v:1,c:1,g:1",
-            verdict = "CENTRO DE CONTROL GRIS",
-            explanation = "No activa modo negro ni transparencia limpia: cae al respaldo de gama baja de HyperOS y vuelve gris sólido el Centro de Control."
+            verdict = "GRAY CONTROL CENTER",
+            explanation = "It does not enable dark mode or clean transparency: it falls back to HyperOS low-end rendering and turns Control Center solid gray."
         ),
         MythEntry(
             claim = "settings put global wifi_suspend_optimizations_enabled 1",
-            verdict = "PLACEBO ANDROID 17",
-            explanation = "Clave heredada deprecada desde Android 10 y ausente en el stack Wi-Fi moderno de HyperOS 4 (solo crea una fila huérfana sin efecto)."
+            verdict = "ANDROID 17 PLACEBO",
+            explanation = "Legacy key deprecated since Android 10 and absent in the modern HyperOS 4 Wi-Fi stack (only creates an orphaned row with no effect)."
         ),
         MythEntry(
-            claim = "Updatable Game Driver (UGD) cuando SUPPORT_UGD=false / stub 8 KB",
-            verdict = "NATIVO EN /VENDOR",
-            explanation = "En POCO X7 Pro (OS4.0.2.0) SUPPORT_UGD=false y el APK GpuGameDriver es un stub vacío de 8.6 KB: Mali-G720 ya usa el driver nativo de /vendor directamente."
+            claim = "Updatable Game Driver (UGD) when SUPPORT_UGD=false / 8 KB stub",
+            verdict = "NATIVE IN /VENDOR",
+            explanation = "On POCO X7 Pro (OS4.0.2.0), SUPPORT_UGD=false and the GpuGameDriver APK is an empty 8.6 KB stub: Mali-G720 already uses the native /vendor driver directly."
         )
     )
 }

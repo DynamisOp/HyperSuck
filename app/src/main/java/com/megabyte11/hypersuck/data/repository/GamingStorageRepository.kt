@@ -77,15 +77,15 @@ class GamingStorageRepository(
             val rawCfg = cfgMap[p].orEmpty()
             val downscaleLabel = when {
                 rawCfg.contains("Scaling:0.9") && rawCfg.contains("Fps:45") -> "Eco 45 · 0.90"
-                rawCfg.contains("Scaling:0.85") && rawCfg.contains("Fps:45") -> "Frío 45 · 0.85"
-                rawCfg.contains("Scaling:0.85") && rawCfg.contains("Fps:60") -> "Equil. 60 · 0.85"
+                rawCfg.contains("Scaling:0.85") && rawCfg.contains("Fps:45") -> "Cool 45 · 0.85"
+                rawCfg.contains("Scaling:0.85") && rawCfg.contains("Fps:60") -> "Bal. 60 · 0.85"
                 rawCfg.contains("Scaling:0.80") || rawCfg.contains("Scaling:0.8") -> "0.80 (~976p)"
                 rawCfg.contains("Scaling:0.85") -> "0.85 (~1080p)"
                 rawCfg.contains("Scaling:0.9") -> "0.90 (~1100p)"
-                rawCfg.contains("Fps:45") -> "Nativo · 45 FPS"
-                rawCfg.contains("Fps:60") -> "Nativo · 60 FPS"
-                rawCfg.contains("Fps:90") -> "Nativo · 90 FPS"
-                else -> "Nativo (100 %)"
+                rawCfg.contains("Fps:45") -> "Native · 45 FPS"
+                rawCfg.contains("Fps:60") -> "Native · 60 FPS"
+                rawCfg.contains("Fps:90") -> "Native · 90 FPS"
+                else -> "Native (100%)"
             }
             GameEntry(
                 packageName = p,
@@ -146,7 +146,7 @@ class GamingStorageRepository(
         }
         val joined = existing.joinToString(",")
         shell.exec("settings put system perf_proc_game_List '$joined'")
-        DebugLogger.ok("Gaming", "perf_proc_game_List sincronizado (${existing.size} juegos, remove=$remove)")
+        DebugLogger.ok("Gaming", "perf_proc_game_List synced (${existing.size} games, remove=$remove)")
     }
 
     /**
@@ -161,7 +161,7 @@ class GamingStorageRepository(
             .filter { it.isNotBlank() && it != "null" && it !in TURBO_SCHED_BLOAT }
         val joined = cleaned.joinToString(sep)
         shell.exec("settings put system turbo_sched_core_app_list '$joined'")
-        DebugLogger.ok("Gaming", "turbo_sched_core_app_list purgado sin mezclar juegos (${cleaned.size} apps UI)")
+        DebugLogger.ok("Gaming", "turbo_sched_core_app_list purged without mixing games (${cleaned.size} UI apps)")
     }
 
     suspend fun toggleFixedPerformanceMode(enable: Boolean): Boolean {
@@ -207,26 +207,26 @@ class GamingStorageRepository(
             // Clear Mode 4 interventions completely so fpsgo / magt v3 / ADPF run 100% natively
             val res = shell.exec("cmd game reset $packageName && cmd game mode standard $packageName")
             if (!res.isSuccess && res.exitCode == 255) {
-                return false to "Esta app no declara categoría de juego en Android; cmd game solo aplica a juegos oficiales."
+                return false to "This app does not declare a game category in Android; cmd game only applies to official games."
             }
-            return res.isSuccess to "Restaurado a Nativo 100 % (sin intervención cmd game)."
+            return res.isSuccess to "Restored to Native 100% (no cmd game intervention)."
         }
         val normalizedDownscale = if (downscale == "0.90") "0.9" else downscale
         val dsArg = if (normalizedDownscale == "disable") "--downscale disable" else "--downscale $normalizedDownscale"
         val res = shell.exec("cmd game set --mode 4 $dsArg --fps $fps $packageName")
         if (!res.isSuccess && res.exitCode == 255) {
-            return false to "Esta app no declara categoría de juego en Android; cmd game solo aplica a juegos oficiales."
+            return false to "This app does not declare a game category in Android; cmd game only applies to official games."
         }
         return res.isSuccess to res.combinedOutput.ifBlank {
-            "Perfil aplicado ($downscale · $fps FPS)."
+            "Profile applied ($downscale · $fps FPS)."
         }
     }
 
     suspend fun runFstrimAndArtCleanup(): String {
         val cleanup = shell.exec("pm art cleanup")
         val trim = shell.exec("sm idle-maint run")
-        val freedLine = cleanup.combinedOutput.ifBlank { "ART verificado" }
-        val trimLine = if (trim.isSuccess) "fstrim flash completado" else "fstrim: ${trim.stderr}"
+        val freedLine = cleanup.combinedOutput.ifBlank { "ART verified" }
+        val trimLine = if (trim.isSuccess) "flash fstrim completed" else "fstrim: ${trim.stderr}"
         DebugLogger.ok("Storage", "$freedLine | $trimLine")
         return "$freedLine · $trimLine"
     }
@@ -237,7 +237,7 @@ class GamingStorageRepository(
 
     suspend fun removeGhostUser999(): Pair<Boolean, String> {
         val res = shell.exec("pm remove-user 999")
-        return res.isSuccess to res.combinedOutput.ifBlank { "Usuario fantasma 999 eliminado." }
+        return res.isSuccess to res.combinedOutput.ifBlank { "Ghost user 999 removed." }
     }
 
     suspend fun loadCompiledAppsStatus(): List<CompiledAppInfo> {
@@ -267,6 +267,6 @@ class GamingStorageRepository(
 
     suspend fun compilePackage(packageName: String, mode: String): Pair<Boolean, String> {
         val res = shell.exec("cmd package compile -m $mode -f $packageName")
-        return res.isSuccess to res.combinedOutput.ifBlank { "Compilado ($mode)." }
+        return res.isSuccess to res.combinedOutput.ifBlank { "Compiled ($mode)." }
     }
 }

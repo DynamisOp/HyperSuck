@@ -265,9 +265,9 @@ class OptimizationRepository(
             after == target
         }
         if (verified) {
-            DebugLogger.ok("Tweak", "${tweak.id} (${tweak.key}): '$before' -> '$after' [VERIFICADO]")
+            DebugLogger.ok("Tweak", "${tweak.id} (${tweak.key}): '$before' -> '$after' [VERIFIED]")
         } else {
-            DebugLogger.warn("Tweak", "${tweak.id} (${tweak.key}): '$before' -> '$after' (esperado='$target', exit=${res.exitCode}, err=${res.stderr.take(80)})")
+            DebugLogger.warn("Tweak", "${tweak.id} (${tweak.key}): '$before' -> '$after' (expected='$target', exit=${res.exitCode}, err=${res.stderr.take(80)})")
         }
         return verified
     }
@@ -312,7 +312,7 @@ class OptimizationRepository(
         val verified = readAllTweakStates()
         val matched = items.count { verified[it.id] == enableOptimized }
         val failedIds = items.filter { verified[it.id] != enableOptimized }.map { it.id }
-        DebugLogger.info("Batch", "Aplicado lote ${items.size} ajustes: $matched OK | no verificados=$failedIds")
+        DebugLogger.info("Batch", "Applied batch of ${items.size} tweaks: $matched OK | unverified=$failedIds")
         return matched to items.size
     }
 
@@ -358,19 +358,19 @@ class OptimizationRepository(
             """.trimIndent()
         }
         val res = shell.exec(cmd)
-        DebugLogger.ok("Refresh", "Tasa de refresco -> $preset (exit=${res.exitCode})")
+        DebugLogger.ok("Refresh", "Refresh rate -> $preset (exit=${res.exitCode})")
         return res.isSuccess
     }
 
     suspend fun setRestrictBackground(enable: Boolean): Boolean {
         val res = shell.exec("cmd netpolicy set restrict-background $enable")
-        DebugLogger.ok("NetPolicy", "Silencio de red en fondo -> $enable (exit=${res.exitCode})")
+        DebugLogger.ok("NetPolicy", "Background network restriction -> $enable (exit=${res.exitCode})")
         return res.isSuccess
     }
 
     suspend fun restoreFromBackup(): Result<Int> {
         val snap = snapshotManager.loadSnapshot()
-            ?: return Result.failure(IllegalStateException("No existe un Backup previo guardado todavía."))
+            ?: return Result.failure(IllegalStateException("No previous backup has been saved yet."))
 
         val sb = StringBuilder()
         var count = 0

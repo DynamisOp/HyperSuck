@@ -35,7 +35,7 @@ object DebugLogger {
 
     fun init(context: Context) {
         logFile = File(context.filesDir, "hypersuck_debug.log")
-        log(LogLevel.INFO, "App", "HyperSuck v${BuildConfig.VERSION_NAME} DebugLogger iniciado")
+        log(LogLevel.INFO, "App", "HyperSuck v${BuildConfig.VERSION_NAME} DebugLogger started")
     }
 
     @Synchronized
@@ -63,7 +63,7 @@ object DebugLogger {
     fun clear() {
         _entries.value = emptyList()
         runCatching { logFile?.writeText("") }
-        info("Debug", "Registro limpiado manualmente")
+        info("Debug", "Log cleared manually")
     }
 
     fun exportAllText(): String {
@@ -72,7 +72,7 @@ object DebugLogger {
         }.getOrNull()
         if (!persisted.isNullOrBlank()) return persisted.trimEnd()
         val current = _entries.value
-        if (current.isEmpty()) return "Sin registros todavía."
+        if (current.isEmpty()) return "No log entries yet."
         return current.joinToString("\n") { it.formatLine() }
     }
 
@@ -86,13 +86,13 @@ object DebugLogger {
         val fileName = "HyperSuck_log_$dateStamp.txt"
 
         val report = buildString {
-            appendLine("=== HyperSuck · Registro de Diagnóstico ===")
-            appendLine("Fecha:       $humanDate")
+            appendLine("=== HyperSuck · Diagnostic Log ===")
+            appendLine("Date:        $humanDate")
             appendLine("App:         v${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE})")
-            appendLine("Dispositivo: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
+            appendLine("Device:      ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
             appendLine("Android:     ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
             appendLine("Shizuku:     $diagnosticsLine")
-            appendLine("============================================")
+            appendLine("==================================")
             appendLine()
             appendLine(exportAllText())
         }
@@ -104,12 +104,12 @@ object DebugLogger {
         }
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: error("No se pudo crear el archivo en Descargas")
+            ?: error("Could not create file in Downloads")
         resolver.openOutputStream(uri)?.use { out ->
             out.write(report.toByteArray(Charsets.UTF_8))
-        } ?: error("No se pudo abrir el flujo de salida")
+        } ?: error("Could not open output stream")
 
-        ok("Debug", "Log exportado en Descargas/$fileName")
-        "Descargas/$fileName"
+        ok("Debug", "Log exported to Downloads/$fileName")
+        "Downloads/$fileName"
     }
 }

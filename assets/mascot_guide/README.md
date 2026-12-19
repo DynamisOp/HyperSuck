@@ -1,14 +1,14 @@
-# Guía de Arte para los 4 Dibujos de la Mascota (HyperSuck)
+# Art Guide for the 4 Mascot Drawings (HyperSuck)
 
-Reemplaza cualquiera de estos 4 archivos PNG en `app/src/main/res/drawable/` conservando **exactamente el mismo nombre de archivo** y la app mostrará tus dibujos automáticamente:
+Replace any of these 4 PNG files in `app/src/main/res/drawable/` while keeping **the exact same filename**, and the app will display your artwork automatically:
 
-| Archivo en `app/src/main/res/drawable/` | Dónde aparece en la app | Pose sugerida |
+| File in `app/src/main/res/drawable/` | Where it appears in the app | Suggested pose |
 | :--- | :--- | :--- |
-| `mascot_icon.png` | Ícono de la app (Adaptive Icon) y cabecera | Busto/cara mirando al frente con actitud segura/traviesa (mantén la cabeza dentro del 66 % central del lienzo). |
-| `mascot_shizuku_idle.png` | Tarjeta de bienvenida cuando Shizuku está desconectado | Mascota sentada o curiosa sosteniendo un cable/enchufe desconectado o tocando un candado apagado. |
-| `mascot_optimizing.png` | Pantalla de progreso al optimizar, deblotear o limpiar | Pose dinámica barriendo o absorbiendo "fantasmitas de bloatware" con una herramienta luminosa cian/violeta. |
-| `mascot_chill.png` | Dashboard cuando el teléfono está optimizado y fresco (<38 °C) | Mascota relajada y orgullosa haciendo pulgar arriba junto a un copo/brisa cian fresca. |
+| `mascot_icon.png` | App icon (Adaptive Icon) and header | Bust/face looking straight ahead with a confident/mischievous expression (keep the head within the center 66% of the canvas). |
+| `mascot_shizuku_idle.png` | Welcome card when Shizuku is disconnected | Mascot sitting or curious, holding an unplugged cable or tapping an inactive lock. |
+| `mascot_optimizing.png` | Progress screen while optimizing, debloating, or cleaning | Dynamic pose sweeping or vacuuming up "bloatware ghosts" with a glowing cyan/violet tool. |
+| `mascot_chill.png` | Dashboard when the phone is optimized and cool (<38 °C) | Relaxed, proud mascot giving a thumbs-up next to a cool cyan snowflake/breeze. |
 
-### Especificaciones recomendadas
-- **Tamaño:** `1024 × 1024 px` (cuadrado), formato **PNG con fondo 100 % transparente**.
-- **Contraste sobre fondo Obsidian (`#060B16` – `#111C35`):** usa lineart azul oscuro profundo o agrega un borde de luz (*rim light*) cian `#00E5FF` / violeta `#8B5CF6` para que destaque sin perderse en el fondo oscuro.
+### Recommended specifications
+- **Size:** `1024 × 1024 px` (square), **PNG format with a 100% transparent background**.
+- **Contrast on Obsidian background (`#060B16` – `#111C35`):** use deep dark-blue lineart or add a cyan `#00E5FF` / violet `#8B5CF6` rim light so it stands out without blending into the dark background.

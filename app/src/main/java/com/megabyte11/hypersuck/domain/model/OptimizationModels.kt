@@ -1,11 +1,11 @@
 package com.megabyte11.hypersuck.domain.model
 
 enum class TweakCategory(val title: String, val subtitle: String) {
-    BLE_ECOSYSTEM("BLE y Ecosistema Xiaomi", "Escaneos pasivos, Offline Find, XiaoAi y accesorios"),
-    NETWORK_DNS("Red, Radio y DNS Privado", "Datos móviles, 5G dual, Wi-Fi wakeup y bloqueo AdGuard"),
-    TELEMETRY_AI("Telemetría, Logs e IA Invasiva", "Reportes de error, raspado de pantalla y Perfetto"),
-    DISPLAY_UX("Pantalla, Animaciones e Interfaz", "Tasa adaptativa 60–120 Hz, velocidad launcher y burbujas"),
-    ANDROID_ENGINE("Motor Android 17 y Doze", "Auto-restricción abusiva, Phantom Processes y Doze")
+    BLE_ECOSYSTEM("BLE & Xiaomi Ecosystem", "Passive scans, Offline Find, XiaoAi, and accessories"),
+    NETWORK_DNS("Network, Radio & Private DNS", "Mobile data, dual 5G, Wi-Fi wakeup, and AdGuard blocking"),
+    TELEMETRY_AI("Telemetry, Logs & Invasive AI", "Error reporting, screen scraping, and Perfetto"),
+    DISPLAY_UX("Display, Animations & UI", "Adaptive 60–120 Hz refresh rate, launcher speed, and bubbles"),
+    ANDROID_ENGINE("Android 17 Engine & Doze", "Aggressive auto-restriction, Phantom Processes, and Doze")
 }
 
 enum class TweakBackend {
@@ -40,16 +40,16 @@ data class TweakItem(
 
 enum class DebloatTier(val label: String, val bannerNote: String) {
     SAFE(
-        label = "Verde · Seguro",
-        bannerNote = "Telemetría, publicidad y stubs preinstalados. 100 % seguro quitarlos: cero impacto en estabilidad o actualizaciones OTA."
+        label = "Green · Safe",
+        bannerNote = "Telemetry, ads, and preinstalled stubs. 100% safe to remove: zero impact on stability or OTA updates."
     ),
     CAUTION_ECOSYSTEM(
-        label = "Amarillo · Solo sin Ecosistema",
-        bannerNote = "IMPORTANTE: Quítalos ÚNICAMENTE si NO usas otros dispositivos Xiaomi (tablet, PC, reloj, Mi Share, Cast) ni herramientas IA de Galería. Si usas ecosistema Xiaomi, déjalos activos."
+        label = "Yellow · Ecosystem Only",
+        bannerNote = "IMPORTANT: Remove these ONLY if you do NOT use other Xiaomi devices (tablet, PC, watch, Mi Share, Cast) or Gallery AI tools. If you use the Xiaomi ecosystem, leave them enabled."
     ),
     PROTECTED_LOCKED(
-        label = "Rojo · Prohibido Tocar",
-        bannerNote = "Protegidos con candado anti-bootloop. Controlan térmicas, carga rápida, 120 Hz, seguridad y arranque de HyperOS."
+        label = "Red · Do Not Touch",
+        bannerNote = "Protected by the anti-bootloop lock. They manage thermals, fast charging, 120 Hz, security, and HyperOS boot."
     )
 }
 
@@ -65,10 +65,10 @@ data class DebloatEntry(
 )
 
 enum class ContainmentLevel(val label: String) {
-    FREE("Libre"),
-    ON_DEMAND_RARE("Bajo demanda (Rare)"),
-    STRICT_RESTRICTED("Congelada (Strict)"),
-    HIBERNATED("Hibernada")
+    FREE("Free"),
+    ON_DEMAND_RARE("On demand (Rare)"),
+    STRICT_RESTRICTED("Frozen (Strict)"),
+    HIBERNATED("Hibernated")
 }
 
 data class AppContainmentItem(
@@ -93,7 +93,7 @@ data class GameEntry(
     val mtkDriverEnabled: Boolean = false,
     val angleEnabled: Boolean = false,
     val gameMode: String = "standard",
-    val downscaleInfo: String = "Nativo (100 %)",
+    val downscaleInfo: String = "Native (100%)",
     val aotStatus: String = "verify",
     val inTurboSched: Boolean = false
 )

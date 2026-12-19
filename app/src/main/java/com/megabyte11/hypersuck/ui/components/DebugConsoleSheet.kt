@@ -65,10 +65,10 @@ fun DebugConsoleSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Terminal, contentDescription = null, tint = ObsidianColors.CyanNeon)
                     Spacer(Modifier.width(8.dp))
-                    Text("Diagnóstico y Registro", style = MaterialTheme.typography.titleMedium, color = ObsidianColors.CyanNeon)
+                    Text("Diagnostics & Log", style = MaterialTheme.typography.titleMedium, color = ObsidianColors.CyanNeon)
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = ObsidianColors.TextSecondary)
+                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = ObsidianColors.TextSecondary)
                 }
             }
 
@@ -100,11 +100,11 @@ fun DebugConsoleSheet(
                         DebugLogger.exportToDownloads(context, diagnosticsLine)
                             .onSuccess { path ->
                                 exportIsError = false
-                                exportStatus = "Guardado en $path"
+                                exportStatus = "Saved to $path"
                             }
                             .onFailure { err ->
                                 exportIsError = true
-                                exportStatus = "Error al exportar: ${err.message}"
+                                exportStatus = "Export failed: ${err.message}"
                             }
                     },
                     modifier = Modifier.weight(1f),
@@ -117,7 +117,7 @@ fun DebugConsoleSheet(
                 ) {
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Exportar .txt", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Export .txt", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
@@ -132,7 +132,7 @@ fun DebugConsoleSheet(
                 ) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp), tint = ObsidianColors.CyanNeon)
                     Spacer(Modifier.width(6.dp))
-                    Text(if (copiedNotice) "Copiado ✓" else "Copiar", fontSize = 12.sp, color = ObsidianColors.CyanNeon)
+                    Text(if (copiedNotice) "Copied ✓" else "Copy", fontSize = 12.sp, color = ObsidianColors.CyanNeon)
                 }
             }
 
@@ -180,7 +180,7 @@ fun DebugConsoleSheet(
                     border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(8.dp)
-                ) { Text("Forzar Direct", fontSize = 11.sp, color = ObsidianColors.CyanNeon, maxLines = 1) }
+                ) { Text("Force Direct", fontSize = 11.sp, color = ObsidianColors.CyanNeon, maxLines = 1) }
 
                 OutlinedButton(
                     onClick = onRunSelfTest,
@@ -199,7 +199,7 @@ fun DebugConsoleSheet(
                     border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.5f)),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(8.dp)
-                ) { Text("Limpiar", fontSize = 11.sp, color = ObsidianColors.CoralDanger, maxLines = 1) }
+                ) { Text("Clear", fontSize = 11.sp, color = ObsidianColors.CoralDanger, maxLines = 1) }
             }
 
             Spacer(Modifier.height(10.dp))

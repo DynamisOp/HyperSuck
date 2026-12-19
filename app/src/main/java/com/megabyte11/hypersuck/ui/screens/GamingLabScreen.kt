@@ -45,7 +45,7 @@ fun GamingLabScreen(
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     val joy = state.joyoseInfo
-    val gpuLabel = state.telemetry.gpuName.ifBlank { "GPU del sistema" }
+    val gpuLabel = state.telemetry.gpuName.ifBlank { "System GPU" }
     val socLabel = state.telemetry.socName.ifBlank { "SoC" }
 
     LaunchedEffect(connected) {
@@ -63,11 +63,11 @@ fun GamingLabScreen(
             SectionHeader(
                 icon = Icons.Rounded.SportsEsports,
                 title = "Gaming Lab",
-                subtitle = "$gpuLabel · $socLabel · Inyección única (sin Game Launcher)",
+                subtitle = "$gpuLabel · $socLabel · One-time injection (no Game Launcher)",
                 accent = ObsidianColors.VioletCyber,
                 trailing = {
                     IconButton(onClick = onLoad, enabled = connected && !state.isBusy) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Recargar", tint = ObsidianColors.VioletCyber)
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Reload", tint = ObsidianColors.VioletCyber)
                     }
                 }
             )
@@ -83,7 +83,7 @@ fun GamingLabScreen(
                     LeadingIconBadge(icon = Icons.Rounded.Memory, accent = ObsidianColors.VioletCyber, size = 36.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Motor Gráfico en Vivo",
+                        text = "Live Graphics Engine",
                         style = MaterialTheme.typography.titleMedium,
                         fontSize = 15.5.sp,
                         modifier = Modifier.weight(1f)
@@ -91,10 +91,10 @@ fun GamingLabScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Motor Joyose + $socLabel",
-                                whatItDoes = "Verifica en tiempo real tus servicios gráficos:\n• Joyose ${joy.installedVersion} (Cloud ${joy.cloudVersion}, techo ${joy.thermalThresholdRaw})\n• Driver GPU: ${joy.gfxDriverPackage.ifBlank { "No declarado (ro.gfx.driver.0)" }}\n• FPSGO: estabiliza los FPS\n• MAGT ${joy.magtVersion} & TurboSched v2: reparto inteligente de núcleos\n• Lista HighFPS: ${joy.highFpsGamesCount} juegos.",
-                                whatItAffects = "Solo auditoría visual en vivo; no altera protecciones térmicas ni actúa como Game Launcher.",
-                                howToRevert = "No modifica nada."
+                                title = "Joyose Engine + $socLabel",
+                                whatItDoes = "Checks your graphics services in real time:\n• Joyose ${joy.installedVersion} (Cloud ${joy.cloudVersion}, ceiling ${joy.thermalThresholdRaw})\n• GPU Driver: ${joy.gfxDriverPackage.ifBlank { "Not declared (ro.gfx.driver.0)" }}\n• FPSGO: stabilizes FPS\n• MAGT ${joy.magtVersion} & TurboSched v2: smart core scheduling\n• HighFPS List: ${joy.highFpsGamesCount} games.",
+                                whatItAffects = "Live visual audit only; does not alter thermal protections or act as a Game Launcher.",
+                                howToRevert = "Does not modify anything."
                             )
                         )
                     })
@@ -103,14 +103,14 @@ fun GamingLabScreen(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MiniStackTile(
                         label = "FPSGO",
-                        value = if (joy.fpsgoRunning) "Activo" else "Inactivo",
+                        value = if (joy.fpsgoRunning) "Active" else "Inactive",
                         icon = Icons.Rounded.Speed,
                         accent = if (joy.fpsgoRunning) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted,
                         modifier = Modifier.weight(1f)
                     )
                     MiniStackTile(
                         label = "TurboSched v2",
-                        value = if (joy.turboSchedV2) "Activo" else "Inactivo",
+                        value = if (joy.turboSchedV2) "Active" else "Inactive",
                         icon = Icons.Rounded.DeveloperBoard,
                         accent = if (joy.turboSchedV2) ObsidianColors.CyanNeon else ObsidianColors.TextMuted,
                         modifier = Modifier.weight(1f)
@@ -119,16 +119,16 @@ fun GamingLabScreen(
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MiniStackTile(
-                        label = "Driver GPU",
-                        value = if (joy.mtkGameDriverInstalled) "UGD Activo" else "Nativo /vendor",
+                        label = "GPU Driver",
+                        value = if (joy.mtkGameDriverInstalled) "UGD Active" else "Native /vendor",
                         icon = Icons.Rounded.GraphicEq,
                         accent = if (joy.mtkGameDriverInstalled) ObsidianColors.VioletCyber else ObsidianColors.EmeraldCool,
                         modifier = Modifier.weight(1f)
                     )
                     MiniStackTile(
-                        label = "Margen 30 s",
+                        label = "30 s Margin",
                         value = if (state.telemetry.thermalMarginPercent >= 0) {
-                            "${state.telemetry.thermalMarginPercent}% libre"
+                            "${state.telemetry.thermalMarginPercent}% free"
                         } else joy.thermalThresholdRaw.ifBlank { "44 °C" },
                         icon = Icons.Rounded.Thermostat,
                         accent = if (state.telemetry.thermalMarginPercent in 0..35) ObsidianColors.CoralDanger else ObsidianColors.AmberWarn,
@@ -143,17 +143,17 @@ fun GamingLabScreen(
                         batTemp >= 42.0f || marginPct in 0..19 -> Triple(
                             ObsidianColors.CoralDanger,
                             Icons.Rounded.WarningAmber,
-                            "Pre-corte Joyose ($tempText °C / 44 °C): usa Frío 45·0.85 + 90 Hz"
+                            "Near Joyose cutoff ($tempText °C / 44 °C): use Cool 45·0.85 + 90 Hz"
                         )
                         batTemp >= 39.0f || marginPct in 20..35 -> Triple(
                             ObsidianColors.AmberWarn,
                             Icons.Rounded.Thermostat,
-                            "Aviso preventivo ($tempText °C): recomendado Eco 45·0.90 + 90 Hz"
+                            "Preventive warning ($tempText °C): Eco 45·0.90 + 90 Hz recommended"
                         )
                         else -> Triple(
                             ObsidianColors.EmeraldCool,
                             Icons.Rounded.VerifiedUser,
-                            "Térmica óptima ($tempText °C · margen lejos de 44 °C)"
+                            "Optimal thermals ($tempText °C · well below 44 °C)"
                         )
                     }
                     Spacer(Modifier.height(8.dp))
@@ -179,7 +179,7 @@ fun GamingLabScreen(
             }
         }
 
-        // ==================== EFICIENCIA EN GAMING (< 44 °C · 0% FONDO) ====================
+        // ==================== GAMING EFFICIENCY (< 44 °C · 0% BACKGROUND) ====================
         item {
             val refreshCurrent = when {
                 state.telemetry.refreshRateMode == 1 && state.telemetry.userRefreshRate in 85..95 -> "90hz"
@@ -194,9 +194,9 @@ fun GamingLabScreen(
                     LeadingIconBadge(icon = Icons.Rounded.Eco, accent = ObsidianColors.EmeraldCool, size = 38.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Eficiencia en Gaming (< 44 °C)", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                        Text("Gaming Efficiency (< 44 °C)", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                         Text(
-                            "Refresco exacto + silencio de red · sigue activo sin Shizuku",
+                            "Exact refresh + network mute · persists without Shizuku",
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -205,17 +205,17 @@ fun GamingLabScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Sesión Eficiente (< 44 °C · 0 % 2.º plano)",
-                                whatItDoes = "• Refresco de panel real (secure.miui_refresh_rate): en este panel discreto sin VRR (30/60/90/120 Hz), 90 Hz entrega cadencia exacta 2:1 para juegos a 45 FPS (22.2 ms fijos sin judder) y 60 Hz evita refrescar a 120 Hz innecesariamente.\n• Silencio de Red en Fondo (cmd netpolicy): activa el Ahorro de Datos nativo durante la sesión respetando el juego activo, GMS y WhatsApp/Telegram en lista blanca.",
-                                whatItAffects = "HyperSuck NO corre en segundo plano: todo queda aplicado en Android y persiste aunque desactives Shizuku. Respaldado en tu Backup JSON.",
-                                howToRevert = "Toca 'Adaptativo' y apaga 'Silencio de Red en Fondo' al terminar."
+                                title = "Efficient Session (< 44 °C · 0% background)",
+                                whatItDoes = "• Real panel refresh rate (secure.miui_refresh_rate): on this discrete non-VRR panel (30/60/90/120 Hz), 90 Hz delivers exact 2:1 cadence for 45 FPS games (fixed 22.2 ms, zero judder) and 60 Hz avoids refreshing unnecessarily at 120 Hz.\n• Background Network Mute (cmd netpolicy): enables native Data Saver during your session while keeping the active game, GMS, and WhatsApp/Telegram whitelisted.",
+                                whatItAffects = "HyperSuck does NOT run in the background: everything stays applied in Android and persists even if you stop Shizuku. Backed up in your JSON Backup.",
+                                howToRevert = "Tap 'Adaptive' and turn off 'Background Network Mute' when done."
                             )
                         )
                     })
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "Sincronización de pantalla para la sesión",
+                    text = "Display sync for this session",
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = ObsidianColors.TextSecondary
@@ -225,7 +225,7 @@ fun GamingLabScreen(
                     options = listOf(
                         SegmentOption("90hz", "90 Hz · 45 FPS", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
                         SegmentOption("60hz", "60 Hz · 60 FPS", Icons.Rounded.BatterySaver, ObsidianColors.EmeraldCool),
-                        SegmentOption("adaptive", "Adaptativo", Icons.Rounded.AutoAwesome, ObsidianColors.VioletCyber)
+                        SegmentOption("adaptive", "Adaptive", Icons.Rounded.AutoAwesome, ObsidianColors.VioletCyber)
                     ),
                     selected = refreshCurrent,
                     enabled = connected && !state.isBusy,
@@ -245,9 +245,9 @@ fun GamingLabScreen(
                     )
                     Spacer(Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Silencio de Red en Fondo", style = MaterialTheme.typography.bodyMedium)
+                        Text("Background Network Mute", style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            "Ahorro de datos nativo sin tocar GMS ni mensajería",
+                            "Native Data Saver without touching GMS or messaging",
                             style = MaterialTheme.typography.bodySmall,
                             color = ObsidianColors.TextMuted,
                             maxLines = 1,
@@ -274,9 +274,9 @@ fun GamingLabScreen(
                     LeadingIconBadge(icon = Icons.Rounded.RocketLaunch, accent = ObsidianColors.VioletCyber, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Protección RAM Juegos + Limpiar TurboSched", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                        Text("Game RAM Protection + Clean TurboSched", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                         Text(
-                            "Protege tus juegos en RAM y limpia bloatware de TurboSched",
+                            "Protects your games in RAM and cleans TurboSched bloatware",
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -285,10 +285,10 @@ fun GamingLabScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Protección RAM Juegos (Cero Game Launcher)",
-                                whatItDoes = "• Protección en RAM (system.perf_proc_game_List): registra tus juegos para que HyperOS no los mate en segundo plano.\n• Limpieza TurboSched v2 (system.turbo_sched_core_app_list): purga bloatware comercial (AliExpress, Shein, WPS) dejando TurboSched v2 libre para apps UI sin chocar con FPSGO/MAGT v3.\n• Driver GPU: ${if (joy.mtkGameDriverInstalled) "activa el paquete UGD detectado" else "tu ROM usa driver Mali nativo en /vendor (SUPPORT_UGD=false)"}.",
-                                whatItAffects = "Se configura una sola vez y queda guardado en el sistema: HyperSuck NO intercepta el lanzamiento de juegos ni corre en segundo plano.",
-                                howToRevert = "Apaga el interruptor en cualquier juego."
+                                title = "Game RAM Protection (Zero Game Launcher)",
+                                whatItDoes = "• RAM Protection (system.perf_proc_game_List): registers your games so HyperOS won't kill them in the background.\n• TurboSched v2 Cleanup (system.turbo_sched_core_app_list): purges commercial bloatware (AliExpress, Shein, WPS) so TurboSched v2 stays focused on UI apps without colliding with FPSGO/MAGT v3.\n• GPU Driver: ${if (joy.mtkGameDriverInstalled) "enables the detected UGD package" else "your ROM uses the native Mali driver in /vendor (SUPPORT_UGD=false)"}.",
+                                whatItAffects = "Configured once and saved in the system: HyperSuck does NOT intercept game launches or run in the background.",
+                                howToRevert = "Turn off the toggle on any game."
                             )
                         )
                     })
@@ -303,7 +303,7 @@ fun GamingLabScreen(
                 ) {
                     Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Activar en Todos (${state.gamesList.size})", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Enable for All (${state.gamesList.size})", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
@@ -316,7 +316,7 @@ fun GamingLabScreen(
                 ) {
                     Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Menú Oculto de Energía (HyperOS)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Hidden Power Mode Menu (HyperOS)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -337,12 +337,12 @@ fun GamingLabScreen(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Modo Rendimiento Fijo", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                            Text("Fixed Performance Mode", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                             Spacer(Modifier.width(6.dp))
-                            StatusPill("Opcional", ObsidianColors.CoralDanger, Icons.Rounded.WarningAmber)
+                            StatusPill("Optional", ObsidianColors.CoralDanger, Icons.Rounded.WarningAmber)
                         }
                         Text(
-                            "Fija relojes altos vía cmd power (se quita al reiniciar)",
+                            "Locks high clocks via cmd power (resets on reboot)",
                             style = MaterialTheme.typography.bodySmall,
                             color = ObsidianColors.TextSecondary,
                             maxLines = 1,
@@ -369,7 +369,7 @@ fun GamingLabScreen(
                     Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = ObsidianColors.CoralDanger, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "SOLO CON COOLER O BENCHMARK: sube calor y consumo sin saltar el techo térmico de 44 °C.",
+                        text = "COOLER OR BENCHMARK ONLY: raises heat and drain without bypassing the 44 °C thermal ceiling.",
                         fontSize = 11.sp,
                         color = ObsidianColors.CoralDanger,
                         lineHeight = 14.sp
@@ -385,8 +385,8 @@ fun GamingLabScreen(
             items(state.gamesList, key = { it.packageName }) { game ->
                 val currentProfileKey = when {
                     game.downscaleInfo.contains("Eco 45") -> "eco45"
-                    game.downscaleInfo.contains("Frío 45") -> "cold45"
-                    game.downscaleInfo.contains("Equil. 60") -> "bal60"
+                    game.downscaleInfo.contains("Cool 45") -> "cold45"
+                    game.downscaleInfo.contains("Bal. 60") -> "bal60"
                     game.downscaleInfo.contains("60 FPS") -> "native60"
                     game.downscaleInfo.contains("90 FPS") -> "native90"
                     else -> "native"
@@ -462,7 +462,7 @@ fun GamingLabScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Protección RAM + Opt-In", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text("RAM Protection + Opt-In", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         ObsidianGlowSwitch(
                             checked = game.mtkDriverEnabled,
                             enabled = connected && !state.isBusy,
@@ -490,9 +490,9 @@ fun GamingLabScreen(
                             onShowInfo(
                                 InfoDialogContent(
                                     title = "Google ANGLE (OpenGL → Vulkan)",
-                                    whatItDoes = "Traduce juegos/emuladores antiguos de OpenGL ES a Vulkan nativo.",
-                                    whatItAffects = "Útil solo en títulos viejos con tirones. Déjalo apagado en juegos modernos.",
-                                    howToRevert = "Apaga este interruptor."
+                                    whatItDoes = "Translates older OpenGL ES games/emulators to native Vulkan.",
+                                    whatItAffects = "Useful only for older titles with stutter. Leave it off for modern games.",
+                                    howToRevert = "Turn off this toggle."
                                 )
                             )
                         })
@@ -512,7 +512,7 @@ fun GamingLabScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Resolución y FPS",
+                            "Resolution & FPS",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = ObsidianColors.TextSecondary,
@@ -521,17 +521,17 @@ fun GamingLabScreen(
                         InfoIconButton(onClick = {
                             onShowInfo(
                                 InfoDialogContent(
-                                    title = "Eficiencia Térmica, FPS y Compilación AOT",
-                                    whatItDoes = "• Eco 45·0.90: 90 % resolución (~1100p, −19 % carga GPU) a 45 FPS estables (cadencia exacta 2:1 en 90 Hz sin tirones).\n• Frío 45·0.85: 85 % (~1080p, −27.8 % carga GPU) a 45 FPS para aguantar ports pesados bajo los 44 °C de Joyose.\n• Equil. 60·0.85: 85 % a 60 FPS (ideal con pantalla en 60 Hz).\n• Compilar Speed (cmd package compile -m speed): pre-compila código a ARM64 nativo.",
-                                    whatItAffects = "Persiste en el sistema sin Shizuku ni Game Launcher. AOT Speed usa unos MB extra sin tocar tu partida.",
-                                    howToRevert = "Toca 'Nativo' aquí mismo para restaurar 100 % resolución."
+                                    title = "Thermal Efficiency, FPS & AOT Compilation",
+                                    whatItDoes = "• Eco 45·0.90: 90% resolution (~1100p, −19% GPU load) at steady 45 FPS (exact 2:1 cadence at 90 Hz without stutter).\n• Cool 45·0.85: 85% (~1080p, −27.8% GPU load) at 45 FPS to keep heavy ports under Joyose's 44 °C ceiling.\n• Bal. 60·0.85: 85% at 60 FPS (ideal with display set to 60 Hz).\n• Compile Speed (cmd package compile -m speed): pre-compiles code to native ARM64.",
+                                    whatItAffects = "Persists in the system without Shizuku or Game Launcher. AOT Speed uses a few extra MB without touching save data.",
+                                    howToRevert = "Tap 'Native' right here to restore 100% resolution."
                                 )
                             )
                         })
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Nativo (100 % res)",
+                        text = "Native (100% res)",
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = ObsidianColors.TextMuted
@@ -539,7 +539,7 @@ fun GamingLabScreen(
                     Spacer(Modifier.height(3.dp))
                     ObsidianSegmentedBar(
                         options = listOf(
-                            SegmentOption("native", "Nativo", Icons.Rounded.Hd, ObsidianColors.EmeraldCool),
+                            SegmentOption("native", "Native", Icons.Rounded.Hd, ObsidianColors.EmeraldCool),
                             SegmentOption("native90", "90 FPS", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
                             SegmentOption("native60", "60 FPS", Icons.Rounded.BatterySaver, ObsidianColors.AmberWarn)
                         ),
@@ -556,7 +556,7 @@ fun GamingLabScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Eficiencia térmica (< 44 °C)",
+                        text = "Thermal efficiency (< 44 °C)",
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = ObsidianColors.TextMuted
@@ -565,8 +565,8 @@ fun GamingLabScreen(
                     ObsidianSegmentedBar(
                         options = listOf(
                             SegmentOption("eco45", "Eco 45·0.90", Icons.Rounded.Eco, ObsidianColors.EmeraldCool),
-                            SegmentOption("cold45", "Frío 45·0.85", Icons.Rounded.AcUnit, ObsidianColors.CobaltElectric),
-                            SegmentOption("bal60", "Equil. 60·0.85", Icons.Rounded.Bolt, ObsidianColors.VioletCyber)
+                            SegmentOption("cold45", "Cool 45·0.85", Icons.Rounded.AcUnit, ObsidianColors.CobaltElectric),
+                            SegmentOption("bal60", "Bal. 60·0.85", Icons.Rounded.Bolt, ObsidianColors.VioletCyber)
                         ),
                         selected = currentProfileKey,
                         enabled = connected && !state.isBusy,
@@ -581,12 +581,12 @@ fun GamingLabScreen(
                     )
                     Spacer(Modifier.height(5.dp))
                     val profileSummary = when (currentProfileKey) {
-                        "eco45" -> "90 % res (~1100p) · 45 FPS estables (cadencia 2:1 en 90 Hz)"
-                        "cold45" -> "85 % res (~1080p) · 45 FPS · aguanta bajo 44 °C"
-                        "bal60" -> "85 % res (~1080p) · 60 FPS · ideal con pantalla 60 Hz"
-                        "native90" -> "100 % res · techo 90 FPS (sin reescalado)"
-                        "native60" -> "100 % res · techo 60 FPS · menor consumo GPU"
-                        else -> "100 % res · sin límites cmd game (FPSGO / MAGT v3 nativo)"
+                        "eco45" -> "90% res (~1100p) · steady 45 FPS (2:1 cadence at 90 Hz)"
+                        "cold45" -> "85% res (~1080p) · 45 FPS · stays under 44 °C"
+                        "bal60" -> "85% res (~1080p) · 60 FPS · ideal with 60 Hz display"
+                        "native90" -> "100% res · 90 FPS cap (no downscaling)"
+                        "native60" -> "100% res · 60 FPS cap · lower GPU drain"
+                        else -> "100% res · no cmd game limits (native FPSGO / MAGT v3)"
                     }
                     Text(
                         text = profileSummary,
@@ -617,13 +617,13 @@ fun GamingLabScreen(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "ART optimizado en Speed",
+                                text = "ART optimized with Speed",
                                 fontSize = 11.5.sp,
                                 color = ObsidianColors.TextSecondary,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = "Re-compilar",
+                                text = "Re-compile",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ObsidianColors.TextMuted
@@ -641,7 +641,7 @@ fun GamingLabScreen(
                             Icon(Icons.Rounded.FlashOn, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(5.dp))
                             Text(
-                                text = "Compilar Speed (ART · menos tirones)",
+                                text = "Compile Speed (ART · less stutter)",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )

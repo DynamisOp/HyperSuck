@@ -77,7 +77,7 @@ class DebloatRepository(
                 uninstalled = false,
                 suspended = false,
                 neutralizedViaAppOps = false,
-                message = "Paquete protegido con candado anti-bootloop."
+                message = "Package protected by the anti-bootloop lock."
             )
         }
 
@@ -86,32 +86,32 @@ class DebloatRepository(
         if (binderOk) {
             val check = shell.exec("pm list packages | grep -x 'package:${entry.packageName}' || true")
             if (check.stdout.isBlank()) {
-                DebugLogger.ok("Debloat", "Nivel 1 (Shizuku Binder) desinstaló ${entry.packageName}")
+                DebugLogger.ok("Debloat", "Tier 1 (Shizuku Binder) uninstalled ${entry.packageName}")
                 return DebloatActionResult(
                     packageName = entry.packageName,
                     uninstalled = true,
                     suspended = false,
                     neutralizedViaAppOps = false,
-                    message = "Desinstalado limpiamente vía Shizuku (restaurable en Papelera)."
+                    message = "Cleanly uninstalled via Shizuku (restorable from Trash)."
                 )
             }
         } else {
-            DebugLogger.info("Debloat", "Nivel 1 Binder no aplicó en ${entry.packageName}: $binderMsg")
+            DebugLogger.info("Debloat", "Tier 1 Binder did not apply to ${entry.packageName}: $binderMsg")
         }
 
         // Tier 2: Classic pm uninstall --user 0
         val uninstall = shell.exec("pm uninstall --user 0 ${entry.packageName}")
         if (uninstall.isSuccess && uninstall.stdout.contains("Success", ignoreCase = true)) {
-            DebugLogger.ok("Debloat", "Nivel 2 (pm uninstall) desinstaló ${entry.packageName}")
+            DebugLogger.ok("Debloat", "Tier 2 (pm uninstall) uninstalled ${entry.packageName}")
             return DebloatActionResult(
                 packageName = entry.packageName,
                 uninstalled = true,
                 suspended = false,
                 neutralizedViaAppOps = false,
-                message = "Desinstalado limpiamente para usuario 0 (restaurable en Papelera)."
+                message = "Cleanly uninstalled for user 0 (restorable from Trash)."
             )
         }
-        DebugLogger.warn("Debloat", "pm uninstall bloqueado en ${entry.packageName}: ${uninstall.combinedOutput.take(120)} -> aplicando Nivel 3 (pm suspend + appops)")
+        DebugLogger.warn("Debloat", "pm uninstall blocked on ${entry.packageName}: ${uninstall.combinedOutput.take(120)} -> applying Tier 3 (pm suspend + appops)")
 
         // Tier 3: Full Android 17 / HyperOS 4 Freeze Stack (pm suspend + appops + restricted + stay_stopped)
         val freeze = shell.exec(
@@ -125,16 +125,16 @@ class DebloatRepository(
             """.trimIndent()
         )
         val suspendedOk = freeze.stdout.contains("suspended state: true", ignoreCase = true)
-        DebugLogger.ok("Debloat", "Nivel 3 en ${entry.packageName}: suspended=$suspendedOk exit=${freeze.exitCode}")
+        DebugLogger.ok("Debloat", "Tier 3 on ${entry.packageName}: suspended=$suspendedOk exit=${freeze.exitCode}")
         return DebloatActionResult(
             packageName = entry.packageName,
             uninstalled = false,
             suspended = suspendedOk,
             neutralizedViaAppOps = freeze.isSuccess,
             message = if (suspendedOk)
-                "HyperOS 4 protegió el borrado: congelada al 100 % con pm suspend + stay_stopped (movida a Papelera)."
+                "HyperOS 4 blocked deletion: 100% frozen with pm suspend + stay_stopped (moved to Trash)."
             else
-                "Neutralizada en segundo plano con appops + restricted + stay_stopped (0 % consumo)."
+                "Neutralized in the background with appops + restricted + stay_stopped (0% usage)."
         )
     }
 
@@ -150,11 +150,11 @@ class DebloatRepository(
             am set-standby-bucket $packageName active 2>/dev/null
             """.trimIndent()
         )
-        DebugLogger.ok("Debloat", "Restaurado $packageName (binder=$binderOk): ${res.stdout.replace("\n", " | ").take(140)}")
+        DebugLogger.ok("Debloat", "Restored $packageName (binder=$binderOk): ${res.stdout.replace("\n", " | ").take(140)}")
         val ok = binderOk ||
             res.stdout.contains("installed", ignoreCase = true) ||
             res.stdout.contains("suspended state: false", ignoreCase = true) ||
             res.isSuccess
-        return ok to "Restaurado y reactivado correctamente."
+        return ok to "Restored and re-enabled successfully."
     }
 }

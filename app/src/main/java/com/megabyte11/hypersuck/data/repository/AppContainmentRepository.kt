@@ -550,7 +550,7 @@ class AppContainmentRepository(
                 if (uid > 0) sb.appendLine("cmd netpolicy add restrict-background-blacklist $uid 2>/dev/null")
                 sb.appendLine("am force-stop $p 2>/dev/null")
             } else {
-                // Allow use_freezer / greezer to freeze Dormida apps in RAM without cold-start eviction
+                // Allow use_freezer / greezer to freeze Asleep apps in RAM without cold-start eviction
                 sb.appendLine("am set-standby-bucket $p rare 2>/dev/null")
             }
         }
@@ -596,7 +596,7 @@ class AppContainmentRepository(
             if (uid > 0) sb.appendLine("cmd netpolicy remove restrict-background-blacklist $uid 2>/dev/null")
         }
         shell.exec(sb.toString())
-        DebugLogger.ok("Containment", "Restauradas ${items.size} apps de usuario a estado Libre.")
+        DebugLogger.ok("Containment", "Restored ${items.size} user apps to Free state.")
         return items.size
     }
 
